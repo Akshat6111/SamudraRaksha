@@ -17,14 +17,11 @@ def main(path: str) -> int:
         msg = f.read()
     lines = [line for line in msg.splitlines() if not line.startswith("#")]
     if any(BLOCKED.search(line) for line in lines):
-        print(
-            "✗ Commit rejected: remove AI attribution lines "
-            "(Co-Authored-By / Generated with ...)."
-        )
+        print("Commit rejected: remove AI attribution lines (Co-Authored-By / Generated with ...).")
         return 1
     first = next((line for line in lines if line.strip()), "")
     if not CONVENTIONAL.match(first) and not first.startswith(("Merge ", "Revert ")):
-        print("✗ Commit rejected: use Conventional Commits, e.g. 'feat(api): add drift job queue'.")
+        print("Commit rejected: use Conventional Commits, e.g. 'feat(api): add drift job queue'.")
         return 1
     return 0
 
