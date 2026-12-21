@@ -1,0 +1,227 @@
+# SamudraRaksha — Build Roadmap
+
+**Budget:** ~4 weeks × 6+ hours/day. **Demo region:** Andhra Pradesh + Odisha coast (Bay of Bengal), box `lat 12–22 N, lon 79–90 E`.
+**Rule:** finish every 🟥 MUST step before any 🟦 EXTRA step. Stop at every 🛑 gate and wait for Akshat.
+
+Legend: 🟥 MUST (core, never skip) · 🟦 EXTRA (only if on schedule) · 🛑 ASK AKSHAT · ✅ Done when · 🔁 Fallback
+
+---
+
+## Week 0 — Day 1: prove the data works (½ day)
+
+### Step 0.1 🟥 Accounts + git identity (done by hand)
+- Create free accounts, **no credit card**: GitHub, Supabase, Vercel, Render.
+- Set **your own** git identity in this repo: `git config user.name "Your Name"` and `git config user.email "the email on your GitHub account"`.
+- Turn on the project's checks: `pip install pre-commit` then `pre-commit install --hook-type pre-commit --hook-type commit-msg`.
+✅ Akshat confirms the accounts are open. `git config user.name` shows his name. A test commit whose message contains an AI attribution line is **rejected**, and a message like `chore: test` is accepted (then undo it with `git reset --soft HEAD~1`).
+
+### Step 0.2 🟥 Run the data check
+```
+cd phase0 && python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python check_data.py
+```
+It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy data opens from AWS anonymously and has Bay of Bengal buoys, (b) Open-Meteo currents for a Bay of Bengal point, (c) Open-Meteo ERA5 wind history, (d) Open-Meteo wave forecast, (e) the OpenDrift leeway table.
+✅ All five lines print `OK`.
+🔁 (a) fails → try `clouddrift.datasets.gdp1h()`; if that fails too → NOAA ERDDAP `drifter_hourly_qc` CSV for the box. (b) fails → Copernicus Marine (free registration). (e) fails → copy the 3 rows we use (FISHING-VESSEL-1, SKIFF-1, SKIFF-3) by hand into `ml/leeway.csv`.
+🛑 **Gate 0:** show the output. Don't continue until every line is OK or has a fallback that works.
+
+---
+
+## Week 1 — Data + AI (the proof). Days 2–7
+
+### Step 1.1 🟥 Repo skeleton
+- Create the project folders (`ml`, `api`, `web`, `supabase`, `.github/workflows`), a root `README.md` (placeholder) and `.env.example`. (`.gitignore`, `ruff.toml`, `.editorconfig` and `.pre-commit-config.yaml` already exist; keep them.)
+- Push to a **public** GitHub repo `samudraraksha` (public = free Actions minutes).
+✅ Repo exists on GitHub; `git status` clean.
+
+### Step 1.2 🟥 Download buoys → `ml/data/buoys_bob.parquet`
+- Script `ml/01_get_buoys.py`: open GDP hourly (anonymous S3), keep the box `lat 5–23, lon 78–99` (wider than the demo box, for more training data) and the years 2005–2025.
+- Keep columns: `id, time, lat, lon, ve, vn, drogue_lost_date`. Add `drogued = time < drogue_lost_date`.
+- Resample to 1 h, drop gaps > 3 h (split into segments), drop segments < 72 h.
+✅ Prints the number of buoys, segments, and hours per year. Expect hundreds of buoys; if < 50 → 🛑 ask.
+
+### Step 1.3 🟥 Download forcing history → `ml/data/forcing/`
+- Script `ml/02_get_forcing.py`, two parts:
+  1. **Currents** from Copernicus SMOC with the `copernicusmarine` toolbox (`utotal`, `vtotal`). One request per merged **window around each buoy segment** (segment time range + 72 h, bounding box + ~1.5°), not the full box. For every request run `--dry-run` with the default service and with `--service arco-time-series`, keep whichever reads less data, **print the grand total, and wait for Akshat's OK before downloading**. Resumable (skip files already present), cached in `ml/data/forcing/currents/`, with a manifest recording the dataset version.
+  2. **Wind** ERA5 10 m (2005 → 2025) from Open-Meteo on a 0.5° grid, hourly, `wind_speed_unit=ms`. Respect limits: batch several coordinates per request, sleep between calls, cache every response to disk, resume if interrupted, and stop at ~8,000 calls/day. Expect 1–3 days of wall time; it runs while you do Step 1.4+.
+- Convert to `xarray` cubes (`time, lat, lon`) saved as NetCDF; write a helper `sample(lat, lon, t)` with bilinear space + linear time interpolation.
+✅ `pytest ml/tests/test_forcing.py` checks that interpolating at a grid point returns the stored value, and that there are no NaNs in the box.
+🔁 SMOC history starts 2020-11, so **training with hourly currents uses 2021–2025**. For older years use GLORYS daily (optional), or train the no-current model.
+
+### Step 1.4 🟥 Build forecast cases → `ml/data/cases.parquet`
+- From buoy segments, every 6 h make a case: start position + time; truth positions at +24, +48, +72 h; past 24 h track (may be missing).
+- Split **by year, set from the verified SMOC coverage (2020-11 → present)**. Default: train = all full years before 2024 (2021–2023), validate 2024, test 2025. If SMOC turns out shorter in practice, use GLORYS daily for the older training years and say so in the README. Also keep all segments of one buoy in one split. Also a "hard" test: buoys whose IDs never appear in training.
+✅ Prints case counts per split and confirms no buoy ID overlaps across splits.
+
+### Step 1.5 🟥 Baselines (`ml/03_baselines.py`)
+Compute for each test case the error (km) at 24/48/72 h and the **area needed to contain the truth** (km²):
+1. **Circle:** stays at the start point, error grows with time.
+2. **Current only:** particles moved by the Open-Meteo current.
+3. **Current + windage:** plus a single windage fraction fitted on train.
+4. **Persistence:** keeps the last-24 h velocity (only when a track exists).
+✅ Table saved to `docs/EVALUATION.md` with bootstrap confidence intervals (resample by buoy).
+
+### Step 1.6 🟥 AI correction model (`ml/04_train.py`)
+- Target: the hourly residual velocity = buoy velocity − current − fitted windage·wind.
+- Features: lat, lon, sin/cos day-of-year, current u/v, wind u/v, drogued flag, and (track model only) last-24 h mean velocity.
+- LightGBM, two models (`no_track`, `with_track`), early stopping on 2024. Save as text files `api/models/*.txt` (< 5 MB each).
+- Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on 2024 so that the 90% area contains the truth ≈ 90% of the time (calibration).
+✅ On the **2025 test**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. The AI must beat **Current + windage** on area at 48 h with a CI that excludes 0. If not → 🛑 ask (try: drop features, fit per season, or present the honest result).
+🛑 **Gate 1:** show the evaluation table. Akshat decides which numbers go on the website.
+
+### Step 1.7 🟥 Boat leeway layer
+- `ml/leeway.py`: read OBJECTPROP rows for FISHING-VESSEL-1 (default), SKIFF-1 (small outboard boat), SKIFF-3 (swamped/capsized).
+- Unit test: 10 m/s wind for 24 h → downwind distance ≈ slope × 10 m/s × 86,400 s (+ offset).
+- For boats: velocity = current + AI correction + **boat leeway** (replaces buoy windage). Write the reason in `docs/DECISIONS.md`.
+✅ Tests pass. A plot `docs/img/leeway_demo.png` shows buoy vs boat spread for the same case.
+
+### Step 1.8 🟦 Real-incident sanity check
+- Collect 5–10 news cases (Andhra/Odisha/Bay of Bengal) with a last-known area and a found location + dates. Put them in `ml/data/news_cases.csv` with source links.
+- Run the boat drift; report whether the found spot fell inside the 50%/90% areas. Small sample: call it a "sanity check", not accuracy.
+
+---
+
+## Week 2 — Drift API + database. Days 8–14
+
+### Step 2.1 🟥 Drift engine as a library (`api/sim/`)
+- Pure NumPy functions: `run_drift(start, start_uncertainty, t0, hours, boat_type, n=5000, track=None) -> particles[t]`, `prob_grid(particles, cell_km=2)`, `apply_search(particles, weights, polygon, pod)`, `apply_sighting(...)`, `plan_search(...)`.
+- Forcing comes from an interface: `HistoricalForcing` (for replays) and `ForecastForcing` (for live cases).
+✅ `pytest api/tests` — tests cover: zero current + zero wind → particles stay put; uniform current moves the cloud by the right distance; searched area with POD 1 → probability inside becomes 0; total weight stays 1.
+
+### Step 2.2 🟥 FastAPI service (`api/main.py`)
+Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
+- `POST /drift` {case_id} → queues a job, returns job id.
+- `GET /drift/{id}` → status + GeoJSON probability cells + 50/90% outlines.
+- `POST /search/plan` {case_id, teams[]} → areas + expected success.
+- `POST /search/update` {case_id, sorties[], sightings[]} → new map.
+- `GET /health`.
+- A background worker thread inside the same process takes jobs from the Supabase `jobs` table (`FOR UPDATE SKIP LOCKED`).
+✅ Local: `uvicorn` runs; `pytest` API tests pass; a 72 h, 5,000-particle job finishes in < 5 s locally. Peak RAM < 300 MB (`/usr/bin/time -v`).
+
+### Step 2.3 🟥 Supabase project
+- Migrations in `supabase/migrations/`: enable PostGIS; tables from ARCHITECTURE §6; RLS policies per role; `jobs` table.
+- Seed: ~15 Andhra/Odisha fishing harbours (Visakhapatnam, Kakinada, Nizampatnam, Machilipatnam, Paradip, Gopalpur, Puri, Dhamara, …), 20 demo boats, demo users for every role.
+✅ An RLS test script proves: a `family` user can't read another boat's trip; a `searcher` sees only assigned sorties.
+
+### Step 2.4 🟥 Overdue alerts
+- `pg_cron` every 5 min: trips with `now() > expected_return_at + grace` and status `at_sea` → status `overdue`, insert `alerts` rows, open a `case` with LKP = last fix (or the planned area polygon).
+- Edge Function `send-push` sends Web Push (VAPID keys in Supabase secrets) for new alerts; email backup via Supabase Auth's email is only for login, so alerts show in-app + push.
+✅ Create a trip with return time 2 min ago → within ~5 min a case appears and a push reaches an Android phone.
+
+### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
+- `.github/workflows/forcing.yml`, daily at a jittered time: fetch Open-Meteo forecast currents + wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
+- The API loads the latest forcing at startup and every 6 h.
+- If a job ever needs Copernicus (e.g. the backup current forecast), it reads the credentials from **GitHub Secrets**, never from the repo.
+✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
+
+### Step 2.6 🟥 Deploy API to Render (free)
+- `render.yaml` with `plan: free`, Python 3.12, start `uvicorn main:app`. Env vars: Supabase URL, service key, JWT settings.
+✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; Render metrics show RAM < 450 MB.
+🛑 **Gate 2:** demo the API from a script: open case → drift → plan → "searched, nothing found" → updated map. Akshat approves before the frontend starts.
+
+---
+
+## Week 3 — Website (the product). Days 15–21
+
+### Step 3.0 🟥 Frontend design discussion (before ANY UI code) — ½ to 1 day
+**No UI code** in this step. It is a design discussion:
+1. **Who and where:** go through each role's screen and device (control room = laptop, big map, dense info; fisher/family = cheap Android phone, sunlight, big text, local language later; search team = phone, offline, one-hand use).
+2. **Visual direction:** propose **3 distinct directions** in words, each with a name, mood, colour palette (hex codes), typography pairing (free Google Fonts), map style and 2–3 real-world references. For example:
+   - "Coast Guard Ops": dark navy chart room, amber/orange alerts, monospace numbers, nautical-chart map.
+   - "Harbour Daylight": warm off-white, deep sea-green, high contrast for sunlight, bold large type.
+   - "Paper Chart": cream nautical-chart look, ink lines, red/blue annotations.
+3. **Map styling:** sea colour, depth feel, how probability cells look (heat cells vs contour lines), how alerts and sightings are marked, light/dark.
+4. **Key screens as wireframes:** control room, start-trip (phone), search-team (phone), case replay, `/proof`. Plain boxes in ASCII or simple static HTML, no styling yet.
+5. **Design rules written down** in `docs/DESIGN.md`: palette, type scale, spacing, components list, icon set (e.g. Lucide or Phosphor), motion rules, accessibility (contrast ≥ 4.5:1, touch targets ≥ 44 px).
+6. Build **one static HTML mockup of the control room** in the chosen direction. Akshat reviews it; iterate until he is happy.
+🛑 **Gate 3.0:** Akshat picks a direction and approves `docs/DESIGN.md` + the mockup. Only then does Step 3.1 start, and every screen afterwards must follow DESIGN.md.
+
+### Step 3.1 🟥 Next.js app + map
+- `web/`: Next.js + TS + Tailwind + supabase-js + MapLibre + `pmtiles` protocol.
+- PMTiles: extract the demo box from the Protomaps daily build with the `pmtiles extract` CLI (max zoom 13), upload to Supabase Storage (public bucket, CORS allowed for your domains). Target < 200 MB.
+✅ Map loads fast, coastline and harbours are visible, OSM attribution shown.
+
+### Step 3.2 🟥 Auth + role routing
+Login, role-based home pages, and a demo-login panel ("Try as Control Room / Family / Searcher …").
+✅ Each demo role lands on its own dashboard; direct URL to another role's page is blocked.
+
+### Step 3.3 🟥 Fisher + family screens
+- Fisher: my boats, **start trip** (harbour, area drawn on map, crew, expected return; captures phone GPS while online), **end trip**, today's sea-risk card.
+- Family: boat status timeline, "not back yet" button (opens a case early).
+✅ The full trip flow works on a phone browser.
+
+### Step 3.4 🟥 Control room (the main screen)
+- Left: case list (overdue / searching / closed). Centre: map with probability heat-cells, 50/90% outlines, drift animation over time (slider 0–72 h), harbours, sorties, sightings. Right: case details, "Run drift", "Plan search" (teams form), "Mark searched", timeline.
+- Realtime: new alerts, sorties and sightings appear without refresh (Supabase Realtime).
+✅ Two browser windows: a searcher marks an area → the controller's map updates in < 3 s.
+
+### Step 3.5 🟥 Search team app (PWA, offline)
+- Assigned area + suggested sweep route, "start/finish sweep" (records GPS track when available), "report sighting" (photo → Storage).
+- Offline: Serwist service worker; pre-cache the app shell, the assigned area's tiles and the case data; queue actions in IndexedDB and sync when back online.
+✅ In Chrome DevTools "Offline": the app opens, the map of the assigned area shows, a sighting is queued and syncs when you're back online.
+
+### Step 3.6 🟥 Replay mode (makes the demo real)
+- "Replay a real buoy as a missing boat": pick a 2025 test buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
+✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
+
+### Step 3.7 🟦 Sea-risk card
+- From the forecast: max wave height, wind speed and gusts next 24 h at each harbour's offshore point. Thresholds written in `docs/DECISIONS.md` (e.g. DON'T GO if waves ≥ 2.5 m or wind ≥ 45 km/h). Clearly labelled "Not an official warning: check INCOIS / IMD", with links.
+✅ Card shows for every harbour; the thresholds are unit-tested.
+
+### Step 3.8 🟦 Public evaluation page
+The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-only, area to find the buoy, calibration plot, honest limits.
+🛑 **Gate 3:** full click-through of all roles on the deployed site.
+
+---
+
+## Week 4 — Deploy, harden, tell the story. Days 22–28
+
+### Step 4.1 🟥 Deploy web to Vercel (Hobby)
+Env vars: Supabase URL + anon key, API URL. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
+✅ Production URL works on a phone; Lighthouse PWA installable.
+
+### Step 4.2 🟥 Cold-start + failure handling
+- On the first page load, ping Render `/health`; if slow, show "Waking the drift engine (≈1 min)". Retry with backoff.
+- Every API error is shown to the user in plain words; no silent failures.
+✅ After 20 min idle, the first drift still succeeds, with the banner shown.
+
+### Step 4.3 🟥 Tests + CI
+- GitHub Action on push: `pytest` (ml + api), `tsc --noEmit`, `eslint`, Playwright smoke test (login as controller → open demo case → run drift → map shows cells).
+✅ CI green.
+
+### Step 4.4 🟥 Security pass
+RLS for every table, service key only on Render/Actions, rate-limit `/drift` per user, file-type and size check on photo uploads, no secrets in git (`git log -p | grep -i key` check).
+✅ Checklist in `docs/DECISIONS.md` all ticked.
+
+### Step 4.5 🟥 README + demo video
+- README: problem (Kerala's official death/missing numbers; phones lose signal 12–15 km out), what it does, architecture diagram, **evaluation table**, honest limits, how to run, credits (NOAA, Open-Meteo, Copernicus Marine SMOC, OpenStreetMap/Protomaps, OpenDrift/USCG).
+- 2–3 min demo video: overdue alert → drift map → plan → "nothing found" → map updates → replay reveals the true buoy position.
+✅ Akshat can explain every number in the README.
+
+### Step 4.6 🟦 Extras if time remains
+Hindi/Telugu/Odia UI text · case replay timeline export (PDF) · response-time stats · Arabian Sea second region.
+
+🛑 **Final gate:** Akshat does a mock interview walkthrough (20-second pitch, architecture, the ML evaluation, the limits).
+
+---
+
+## Risk register
+| Risk | Early sign | Fix |
+|---|---|---|
+| Buoy data download fails | Step 0.2 (a) | clouddrift → ERDDAP CSV |
+| Open-Meteo daily call limit | 429 errors in 1.3 | Coarser grid, resume next day, cache |
+| AI doesn't beat current + windage | Gate 1 | Simplify features, per-season model, or show the honest result; the product still works with physics |
+| Render 512 MB exceeded | Step 2.6 metrics | Fewer particles (2,000), float32, load only the forcing window needed |
+| Supabase paused | site errors after a quiet week | Daily Action pings it; unpause in the dashboard |
+| iPhone push doesn't arrive | Step 2.4 | Needs "Add to Home Screen" (iOS 16.4+); in-app alerts still work |
+| Running out of time | behind by Day 14 | Drop all 🟦 steps; replay mode + control room are the demo |
+
+## What the final demo shows (3 minutes)
+1. Fisher starts a trip from Kakinada → expected back 18:00.
+2. 18:30: system marks the boat OVERDUE → family and control room get alerts.
+3. Control room runs drift → probability map + 50/90% areas.
+4. Plans a search for 2 boats → teams see their areas offline.
+5. Team 1 marks "searched, nothing found" → map shifts live.
+6. Replay mode: the same flow on a real 2025 buoy → reveal its true position inside the 90% area.
+7. `/proof` page: AI vs simpler methods on real buoys.

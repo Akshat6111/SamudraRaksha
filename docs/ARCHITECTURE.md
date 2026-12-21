@@ -1,0 +1,94 @@
+# SamudraRaksha — Architecture
+
+## 1. What the product does (4 stages)
+| Stage | What happens | Who uses it |
+|---|---|---|
+| 1. Before trip | Sea-risk card for a harbour: GO / CAREFUL / DON'T GO from wave height + wind forecast | Fisherman, harbour officer |
+| 2. Trip register | Boat registers crew, harbour, fishing area, expected return. Last phone GPS is saved before signal is lost | Fisherman / boat owner |
+| 3. Late alert | If the boat is not back by expected return + grace period → automatic OVERDUE alert → case opened | System → harbour officer, control room, family |
+| 4. Search (core AI) | Probability map of where the boat is now. Search areas assigned to teams. "Searched, nothing found" / "debris seen" → the map updates | Control room, search teams, nearby fishermen |
+| 5. After | Case replay, timeline, response-time stats, public evaluation page | Officials, public, interviewers |
+
+## 2. Roles
+| Role | Can do |
+|---|---|
+| `fisher` (boat owner) | Register boat, start/end trips, see sea-risk |
+| `family` | See own boat's trip/case status, report "not back" |
+| `harbour_officer` | See all trips from their harbour, confirm returns, escalate |
+| `controller` (control room) | Open/close cases, run drift, plan & assign searches, see everything |
+| `searcher` (search team) | See assigned area offline, log "searched", report sightings with photo |
+| `public` | Public evaluation page, anonymised stats |
+
+Demo accounts for every role are seeded. Email + password login (no SMS OTP; it costs money).
+
+## 3. System diagram
+```
+                 ┌─────────────── Vercel (Next.js PWA) ───────────────┐
+ Users ─────────▶│ MapLibre + PMTiles map │ role dashboards │ offline SW │
+                 └───────┬──────────────────────────────┬─────────────┘
+                         │ supabase-js (auth, RLS,      │ HTTPS (JWT)
+                         │ realtime)                    ▼
+               ┌─────────▼──────────┐       ┌──────────────────────────┐
+               │ Supabase (free)    │◀─────▶│ Render: FastAPI drift API │
+               │ Postgres+PostGIS   │ jobs  │ - particle drift sim      │
+               │ Auth, RLS          │ table │ - ML current correction   │
+               │ Realtime           │       │ - Bayesian search update  │
+               │ Storage (photos,   │       │ - search-plan optimiser   │
+               │  pmtiles, forcing) │       └──────────────────────────┘
+               │ pg_cron (overdue)  │                 ▲
+               │ Edge Fn (web push) │                 │ reads forcing files
+               └─────────▲──────────┘                 │
+                         │ upload daily forcing       │
+               ┌─────────┴─────────────────────────────┘
+               │ GitHub Actions (cron): Open-Meteo forecast wind/currents/waves
+               │ for the Bay of Bengal box → compact .npz → Supabase Storage
+               └──────────────────────────────────────────────────────
+ Laptop (ml/): NOAA GDP buoys + Copernicus SMOC currents + ERA5 wind → train + evaluate → model file → api/
+```
+
+## 4. Data sources (all free)
+| Data | Source | Use | Notes |
+|---|---|---|---|
+| Real drifting buoys (hourly) | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `clouddrift` or `xarray`+`s3fs` | Training + **evaluation ground truth** | Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
+| Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Training, physics drift, features | Free account, no quota. Downloaded in **small windows around each buoy segment** with the `copernicusmarine` toolbox. It is the analysis/forecast archive, not a reanalysis. Record the dataset version in the download manifest. Credit Copernicus Marine |
+| Older currents (daily, 1993+, optional) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | Extra training years before 2021, only if needed | Daily, so coarser in time than SMOC |
+| Live currents (forecast) | Open-Meteo Marine forecast `ocean_current_velocity` / `ocean_current_direction`. Backup: Copernicus SMOC analysis-forecast | Live drift + sea-risk card | Open-Meteo has **no current history before 2026-01-01**, so it is used only for forecasts. Free non-commercial, no key. Credit Open-Meteo |
+| Wind 10 m (history) | Open-Meteo Historical Weather API (ERA5) | Leeway + features | `wind_speed_unit=ms` |
+| Wind/waves (forecast) | Open-Meteo Forecast + Marine APIs | Live drift + sea-risk card | Daily GitHub Action |
+| Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
+| Base map | Protomaps PMTiles extract (OpenStreetMap) of the Andhra/Odisha coast, on Supabase Storage | Online + offline map | Attribute OSM |
+| Harbours | OpenStreetMap (`harbour`, `fishing` tags) + manual list of ~15 Andhra/Odisha fishing harbours | Trip start points | |
+
+## 5. Core algorithms
+### 5.1 Drift model (per particle, time step 10 min)
+```
+v_particle = current(x,t) + ml_correction(features) + leeway(wind(x,t), boat_type) + random_walk
+```
+- `leeway`: downwind = slope·W + offset; crosswind = ±(slope·W + offset), side chosen once per particle (jibing optional); each particle also draws coefficient noise from the table's std.
+- `ml_correction`: LightGBM model trained on buoys to predict (buoy velocity − model current − buoy windage), from lat, lon, day-of-year sin/cos, current u/v, wind u/v, and (if a recent track exists) last-24 h mean velocity. Two models: with-track and no-track.
+- Uncertainty of the start point: a point (last GPS) or a polygon (planned fishing area), sampled uniformly.
+- N = 5,000 particles by default. Each 72 h run takes about 0.6 s of CPU on Render (estimated from a local benchmark).
+
+### 5.2 Probability map
+- Bin particles into a 2 km grid → probability per cell (POC). Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
+
+### 5.3 Search update (Bayesian, like the US Coast Guard's SAROPS)
+- A searched polygon with probability of detection POD (default 0.7, depends on visibility/boat size): for particles inside, `w ← w·(1−POD)`; renormalise.
+- Sighting of debris at point P at time t: reweight particles by a Gaussian kernel around P at t, then continue the drift.
+
+### 5.4 Search plan (greedy, explainable)
+- Inputs: teams (speed, hours, sweep width). Candidate rectangles cover high-POC cells. Greedily give each team the rectangle with the highest probability per hour, then remove its probability and repeat. Output: per-team area + "expected probability of success".
+
+## 6. Database (Supabase / PostGIS), main tables
+`profiles(id, role, name, harbour_id)` · `harbours(id, name, geom)` · `boats(id, owner_id, reg_no, type, length_m, leeway_class)` · `trips(id, boat_id, harbour_id, crew_count, area geom, depart_at, expected_return_at, last_fix geom, last_fix_at, status)` · `cases(id, trip_id, opened_at, status, lkp geom, lkp_time)` · `drift_runs(id, case_id, params jsonb, status, result_path, created_at)` · `search_sorties(id, case_id, team_id, area geom, pod, done_at)` · `sightings(id, case_id, geom, seen_at, kind, photo_path)` · `alerts(id, user_id, kind, payload, sent_at)` · `push_subscriptions(...)` · `jobs(id, kind, payload, status, locked_at)`.
+RLS: each role sees only what the role table above allows.
+
+## 7. Free-tier limits and how we stay inside them
+| Service | Limit | Our use |
+|---|---|---|
+| Render free | 512 MB RAM, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
+| Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
+| Vercel Hobby | non-commercial, 100 GB transfer | Fine |
+| Open-Meteo | 10,000 calls/day non-commercial; big requests count as several calls | Forecasts + ERA5 wind history only; coarse 0.5° grid, cache everything, spread the wind download over 2–3 days |
+| Copernicus Marine | No quota; free account; credentials in GitHub Secrets if a job needs it | Dry-run every request first (compare services), cache every file, never download the full box |
+| GitHub Actions | free on public repos; scheduled jobs stop after 60 days with no repo activity | Keep committing; re-enable if needed |

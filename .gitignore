@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+# python
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+.next/
+# data and big artefacts
+ml/data/
+*.nc
+*.zarr
+*.parquet
+*.pmtiles
+# copernicus toolbox credentials/cache (normally in the home folder)
+.copernicusmarine/
+.copernicusmarine-credentials
+copernicusmarine_credentials*
+.netrc
+_netrc
+# os
+.DS_Store
