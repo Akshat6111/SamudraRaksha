@@ -88,6 +88,15 @@ def test_gap_in_time_raises(tmp_path: Path) -> None:
         value(cube, 10.5, 80.5, "2020-01-02")
 
 
+def test_window_returns_the_same_values_as_the_full_cube(cube: Cube) -> None:
+    window = cube.window(np.datetime64("2020-01-02T06"), np.datetime64("2020-01-02T18"))
+    assert len(window.times) == 2  # the days either side of the window
+    for point in [(10.75, 80.75, "2020-01-02T12"), (10.0, 80.0, "2020-01-03T00")]:
+        assert value(window, *point) == value(cube, *point)
+    with pytest.raises(ValueError, match="outside"):
+        value(window, 10.5, 80.5, "2020-01-04")
+
+
 def test_daily_mean_is_placed_at_midday(tmp_path: Path) -> None:
     path = write(tmp_path / "a.nc", DAYS, slice(0, 4), None)
     cube = Cube([path], ("uo",), step_h=24, offset_h=GLORYS_OFFSET_H)

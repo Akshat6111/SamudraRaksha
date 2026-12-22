@@ -4,6 +4,7 @@ A cube is a set of NetCDF tiles (time, lat, lon) that share one regular lat/lon 
 read only when a requested point needs them, so memory stays small.
 """
 
+import copy
 from collections import OrderedDict
 from collections.abc import Sequence
 from itertools import product
@@ -54,6 +55,7 @@ class Cube:
                 _index(self.lats, la[0]),
                 _index(self.lons, lo[0]),
                 (len(t), len(la), len(lo)),
+                0,  # first time step of the file that is used
             )
             for path, t, la, lo in coords
         ]
@@ -84,6 +86,26 @@ class Cube:
         values = self._gather(t, y, x)
         return {v: (values[v] * weight).sum(axis=0) for v in self.variables}
 
+    def window(self, start: np.datetime64, end: np.datetime64) -> "Cube":
+        """A cube limited to the steps needed between ``start`` and ``end``, kept in memory.
+
+        Only that slice of each tile is read, so repeated sampling stays small and fast.
+        """
+        self._sea_mask()  # taken from the full cube, so every window treats land the same way
+        low_ns, high_ns = (np.datetime64(t, "ns").astype("int64") for t in (start, end))
+        low = max(int(np.searchsorted(self.times, low_ns, side="right")) - 1, 0)
+        high = int(np.searchsorted(self.times, high_ns, side="left")) + 1
+        out = copy.copy(self)
+        out.times = self.times[low:high]
+        out.tiles = []
+        for path, first, y, x, (nt, ny, nx), skip in self.tiles:
+            a, b = max(first, low), min(first + nt, high)
+            if a < b:
+                out.tiles.append((path, a - low, y, x, (b - a, ny, nx), skip + a - first))
+        out.cache_size = len(out.tiles)
+        out._cache = OrderedDict()
+        return out
+
     def is_sea(self, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
         """True where the nearest grid cell is sea."""
         sea = self._sea_mask()
@@ -108,7 +130,7 @@ class Cube:
         if self._sea is None:
             sea = np.zeros((len(self.lats), len(self.lons)), dtype=bool)
             first = min(t[1] for t in self.tiles)
-            for path, start, y, x, (_, ny, nx) in self.tiles:
+            for path, start, y, x, (_, ny, nx), _ in self.tiles:
                 if start != first:
                     continue
                 with xr.open_dataset(path, engine="h5netcdf") as ds:
@@ -136,13 +158,14 @@ class Cube:
             y[i], x[i] = self._nearest[key]
         return y, x
 
-    def _load(self, path: Path) -> dict[str, np.ndarray]:
+    def _load(self, path: Path, skip: int, steps: int) -> dict[str, np.ndarray]:
         if path not in self._cache:
             while len(self._cache) >= self.cache_size:
                 self._cache.popitem(last=False)
             with xr.open_dataset(path, engine="h5netcdf") as ds:
+                part = ds.isel(time=slice(skip, skip + steps))
                 self._cache[path] = {
-                    v: ds[v].transpose("time", "latitude", "longitude").values
+                    v: part[v].transpose("time", "latitude", "longitude").values
                     for v in self.variables
                 }
         self._cache.move_to_end(path)
@@ -151,12 +174,12 @@ class Cube:
     def _gather(self, t: np.ndarray, y: np.ndarray, x: np.ndarray) -> dict[str, np.ndarray]:
         out = {v: np.full(t.shape, np.nan) for v in self.variables}
         found = np.zeros(t.shape, dtype=bool)
-        for path, t0, y0, x0, (nt, ny, nx) in self.tiles:
+        for path, t0, y0, x0, (nt, ny, nx), skip in self.tiles:
             mine = (t >= t0) & (t < t0 + nt) & (y >= y0) & (y < y0 + ny)
             mine &= (x >= x0) & (x < x0 + nx) & ~found
             if not mine.any():
                 continue
-            data = self._load(path)
+            data = self._load(path, skip, nt)
             for v in self.variables:
                 out[v][mine] = data[v][t[mine] - t0, y[mine] - y0, x[mine] - x0]
             found |= mine
