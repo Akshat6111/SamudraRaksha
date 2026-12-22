@@ -1,0 +1,66 @@
+{
+  "windage": {
+    "one": 0.0025743157247355487,
+    "drogued": -0.0030062730670247194,
+    "undrogued": 0.009206987396245115
+  },
+  "models": {
+    "no_track": {
+      "features": [
+        "doy_sin",
+        "doy_cos",
+        "cur_u",
+        "cur_v",
+        "wind_u",
+        "wind_v",
+        "drogued"
+      ],
+      "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 200
+      },
+      "noise": {
+        "sigma": 0.168,
+        "tau_h": 48
+      }
+    },
+    "with_track": {
+      "features": [
+        "doy_sin",
+        "doy_cos",
+        "cur_u",
+        "cur_v",
+        "wind_u",
+        "wind_v",
+        "drogued",
+        "past_u",
+        "past_v",
+        "fix_age_h",
+        "err_u",
+        "err_v"
+      ],
+      "params": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 5000
+      },
+      "noise": {
+        "sigma": 0.113,
+        "tau_h": 96
+      }
+    }
+  },
+  "live_sources": {
+    "doy_sin": "the clock",
+    "doy_cos": "the clock",
+    "cur_u": "current forecast (Open-Meteo or Copernicus; chosen in Step 2.5)",
+    "cur_v": "current forecast (Open-Meteo or Copernicus; chosen in Step 2.5)",
+    "wind_u": "Open-Meteo forecast wind at 10 m",
+    "wind_v": "Open-Meteo forecast wind at 10 m",
+    "drogued": "always false for a boat",
+    "past_u": "the boat's saved GPS fixes of the last 24 h",
+    "past_v": "the boat's saved GPS fixes of the last 24 h",
+    "fix_age_h": "time since the last GPS fix",
+    "err_u": "a GPS fix 24 h before the last one, plus stored past current and wind",
+    "err_v": "a GPS fix 24 h before the last one, plus stored past current and wind"
+  }
+}
