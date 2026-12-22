@@ -3,9 +3,10 @@
 Cases from one buoy overlap and share its behaviour, so the buoy is the unit that is resampled.
 """
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 
 import numpy as np
+import pandas as pd
 
 DRAWS = 2000
 SEED = 0
@@ -61,3 +62,49 @@ def ratio_interval(
     totals = sums[picks].sum(axis=1)
     low, high = interval(totals[:, 0] / totals[:, 1])
     return float(low), float(high)
+
+
+def score(
+    errors: pd.DataFrame,
+    methods: Sequence[str],
+    hours: Sequence[int],
+    references: Sequence[str],
+) -> dict:
+    """Median error and area of each method, and paired median-area differences.
+
+    ``errors`` has one row per case, a buoy ``id`` and a ``{method}_{hour}`` column in km.
+    """
+    columns = [f"{m}_{h}" for m in methods for h in hours]
+    values = errors[columns].to_numpy()
+    point, resampled = area_quantiles(values, buoy_draws(errors["id"].to_numpy()))
+    low, high = interval(resampled)
+
+    def triple(q: int, i: int, scale=lambda x: x) -> list[float]:
+        return [float(scale(v)) for v in (point[q, i], low[q, i], high[q, i])]
+
+    def radius(area: float) -> float:
+        return np.sqrt(area / np.pi)
+
+    out = {"cases": len(errors), "buoys": int(errors["id"].nunique()), "methods": {}}
+    for m in methods:
+        out["methods"][m] = {
+            str(h): {
+                "error_km": triple(0, columns.index(f"{m}_{h}"), radius),
+                "area_km2": triple(0, columns.index(f"{m}_{h}")),
+                "area90_km2": triple(1, columns.index(f"{m}_{h}")),
+            }
+            for h in hours
+        }
+    out["differences"] = {}
+    for reference in references:
+        out["differences"][reference] = {}
+        for m in methods:
+            if m == reference:
+                continue
+            by_hour = {}
+            for h in hours:
+                i, j = columns.index(f"{m}_{h}"), columns.index(f"{reference}_{h}")
+                low_d, high_d = interval(resampled[:, 0, i] - resampled[:, 0, j])
+                by_hour[str(h)] = [float(point[0, i] - point[0, j]), float(low_d), float(high_d)]
+            out["differences"][reference][m] = by_hour
+    return out

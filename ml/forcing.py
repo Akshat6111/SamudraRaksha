@@ -6,11 +6,12 @@ read only when a requested point needs them, so memory stays small.
 
 import copy
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from itertools import product
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xarray as xr
 
 HOUR_NS = 3_600_000_000_000
@@ -186,6 +187,17 @@ class Cube:
         if not found.all():
             raise ValueError("a tile needed for these points is missing")
         return out
+
+
+def months(rows: pd.DataFrame, time: str) -> Iterator[pd.DataFrame]:
+    """Rows one calendar month at a time, so only that month of forcing is in memory."""
+    for _, part in rows.groupby(rows[time].dt.to_period("M"), sort=True):
+        yield part
+
+
+def windows(current: Cube, wind: Cube, start: pd.Timestamp, end: pd.Timestamp) -> tuple[Cube, Cube]:
+    """Both cubes cut to one period."""
+    return current.window(start, end), wind.window(start, end)
 
 
 def _axis(values: np.ndarray) -> np.ndarray:

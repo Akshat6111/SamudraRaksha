@@ -6,7 +6,6 @@ Writes data/baselines.json, data/baseline_errors.parquet and the table in docs/E
 
 import json
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -15,28 +14,18 @@ from baseline_report import render, write_section
 from buoys import distance_km
 from check_forcing import at, fit_windage, glorys_cube, wind_cube
 from drift import HOURS, advect, persist
-from forcing import Cube
-from scoring import area_quantiles, buoy_draws, interval, ratio_interval
+from forcing import Cube, months, windows
+from scoring import ratio_interval, score
 
 ML = Path(__file__).parent
 DATA = ML / "data"
 EVALUATION = ML.parent / "docs" / "EVALUATION.md"
 DRIFTS = ("current", "windage", "windage_drogue")
+WINDAGES = ("windage", "windage_drogue")
 ALL_CASE_METHODS = ("circle", *DRIFTS)  # persistence needs a past track
 STEP_CHECK_CASES = 500
 STEP_CHECK_MIN = 10
 GATE_HOURS = 48
-
-
-def months(rows: pd.DataFrame, time: str) -> Iterator[pd.DataFrame]:
-    """Rows one calendar month at a time, so only that month of forcing is in memory."""
-    for _, part in rows.groupby(rows[time].dt.to_period("M"), sort=True):
-        yield part
-
-
-def windows(current: Cube, wind: Cube, start: pd.Timestamp, end: pd.Timestamp) -> tuple[Cube, Cube]:
-    """Both cubes cut to one period."""
-    return current.window(start, end), wind.window(start, end)
 
 
 def fit(current: Cube, wind: Cube, rows: pd.DataFrame) -> dict:
@@ -122,44 +111,6 @@ def step_check(current: Cube, wind: Cube, cases: pd.DataFrame, windage: float) -
     }
 
 
-def score(errors: pd.DataFrame, methods: tuple[str, ...]) -> dict:
-    """Median error and area, and paired differences of median area against both windages."""
-    columns = [f"{m}_{h}" for m in methods for h in HOURS]
-    values = errors[columns].to_numpy()
-    point, resampled = area_quantiles(values, buoy_draws(errors["id"].to_numpy()))
-    low, high = interval(resampled)
-
-    def triple(q: int, i: int, scale=lambda x: x) -> list[float]:
-        return [float(scale(v)) for v in (point[q, i], low[q, i], high[q, i])]
-
-    def radius(area: float) -> float:
-        return np.sqrt(area / np.pi)
-
-    out = {"cases": len(errors), "buoys": int(errors["id"].nunique()), "methods": {}}
-    for m in methods:
-        out["methods"][m] = {
-            str(h): {
-                "error_km": triple(0, columns.index(f"{m}_{h}"), radius),
-                "area_km2": triple(0, columns.index(f"{m}_{h}")),
-                "area90_km2": triple(1, columns.index(f"{m}_{h}")),
-            }
-            for h in HOURS
-        }
-    out["differences"] = {}
-    for reference in ("windage", "windage_drogue"):
-        out["differences"][reference] = {}
-        for m in methods:
-            if m == reference:
-                continue
-            by_hour = {}
-            for h in HOURS:
-                i, j = columns.index(f"{m}_{h}"), columns.index(f"{reference}_{h}")
-                low_d, high_d = interval(resampled[:, 0, i] - resampled[:, 0, j])
-                by_hour[str(h)] = [float(point[0, i] - point[0, j]), float(low_d), float(high_d)]
-            out["differences"][reference][m] = by_hour
-    return out
-
-
 def gate(group: dict) -> dict:
     """The bar Step 1.6 has to beat at 48 h, on all test cases."""
     hour = str(GATE_HOURS)
@@ -217,8 +168,10 @@ def main() -> None:
     for name, rows in groups.items():
         print(f"bootstrap: {name} ({len(rows):,} cases) ...", flush=True)
         results["groups"][name] = {
-            "all_cases": score(rows, ALL_CASE_METHODS),
-            "has_past": score(rows[rows["has_past"]], (*ALL_CASE_METHODS, "persistence")),
+            "all_cases": score(rows, ALL_CASE_METHODS, HOURS, WINDAGES),
+            "has_past": score(
+                rows[rows["has_past"]], (*ALL_CASE_METHODS, "persistence"), HOURS, WINDAGES
+            ),
         }
     results["gate"] = gate(results["groups"]["all"])
 

@@ -1,5 +1,6 @@
 """Single-path drift forecasts used as baselines: water plus wind, and persistence."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,6 +10,8 @@ from forcing import Cube
 PAST_H = 24
 HOURS = (24, 48, 72)
 EARTH_RADIUS_M = EARTH_RADIUS_KM * 1000
+# (lat, lon, time, current (n, 2), wind (n, 2)) -> extra velocity (n, 2), east and north in m/s
+Correction = Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray], np.ndarray]
 
 
 @dataclass
@@ -29,8 +32,9 @@ def advect(
     windage: np.ndarray | float,
     hours: tuple[int, ...] = HOURS,
     step_min: int = 60,
+    correction: Correction | None = None,
 ) -> Forecast:
-    """Move each start with current + ``windage`` x wind, using midpoint steps."""
+    """Move each start with current, ``windage`` x wind and ``correction``, by midpoint steps."""
     lat = np.array(lat0, dtype=float)
     lon = np.array(lon0, dtype=float)
     start = np.asarray(t0, dtype="datetime64[ns]")
@@ -49,7 +53,12 @@ def advect(
             got = cube.sample(y, x, when)
             parts.append([got[name] for name in cube.variables])
         (cu, cv), (wu, wv) = parts
-        return [cu + windage * wu, cv + windage * wv]
+        east, north = cu + windage * wu, cv + windage * wv
+        if correction is not None:
+            current_uv, wind_uv = np.column_stack([cu, cv]), np.column_stack([wu, wv])
+            extra = correction(at_lat, at_lon, when, current_uv, wind_uv)
+            east, north = east + extra[:, 0], north + extra[:, 1]
+        return [east, north]
 
     positions = {}
     for k in range(1, max(hours) * 60 // step_min + 1):
