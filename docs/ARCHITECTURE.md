@@ -40,7 +40,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
                └─────────▲──────────┘                 │
                          │ upload daily forcing       │
                ┌─────────┴─────────────────────────────┘
-               │ GitHub Actions (cron): Open-Meteo forecast wind/currents/waves
+               │ GitHub Actions (cron): Copernicus currents, Open-Meteo wind/waves
                │ for the Bay of Bengal box → compact .npz → Supabase Storage
                └──────────────────────────────────────────────────────
  Laptop (ml/): NOAA GDP buoys + Copernicus currents + wind → train + evaluate → model file → api/
@@ -52,7 +52,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 | Real drifting buoys | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `xarray`+`s3fs` | Training + **evaluation ground truth** | Hourly product ends Oct 2022 (box data: Dec 2021); a 6-hourly file reaches mid-2025 with few buoys. Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
 | Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Comparison only, Dec 2020 – Dec 2021 | Free account, no quota. Analysis/forecast archive, not a reanalysis |
 | Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | **Training and evaluation source** | Daily means, so no tides. Whole padded box, May 2005 – Jun 2025. Credit Copernicus Marine |
-| Live currents (forecast) | Open-Meteo Marine forecast `ocean_current_velocity` / `ocean_current_direction`. Backup: Copernicus SMOC analysis-forecast | Live drift + sea-risk card | Open-Meteo has **no current history before 2026-01-01**, so it is used only for forecasts. Free non-commercial, no key. Credit Open-Meteo |
+| Live currents (forecast) | Copernicus global analysis-forecast `cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m`. Backup: Open-Meteo Marine | Live drift + sea-risk card | Closer to the GLORYS training data than Open-Meteo (`ml/check_live_current.py`). Free account. Credit Copernicus Marine |
 | Wind 10 m (history) | Copernicus `cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H` (0.25° product before 2007) | Leeway + features | Hourly ERA5 corrected with satellite scatterometers, "stress-equivalent" wind, averaged to 0.5°. Credit Copernicus Marine |
 | Wind/waves (forecast) | Open-Meteo Forecast + Marine APIs | Live drift + sea-risk card | Daily GitHub Action |
 | Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
@@ -80,7 +80,7 @@ v_particle = current(x,t) + ml_correction(features) + leeway(wind(x,t), boat_typ
 - Inputs: teams (speed, hours, sweep width). Candidate rectangles cover high-POC cells. Greedily give each team the rectangle with the highest probability per hour, then remove its probability and repeat. Output: per-team area + "expected probability of success".
 
 ## 6. Database (Supabase / PostGIS), main tables
-`profiles(id, role, name, harbour_id)` · `harbours(id, name, geom)` · `boats(id, owner_id, reg_no, type, length_m, leeway_class)` · `trips(id, boat_id, harbour_id, crew_count, area geom, depart_at, expected_return_at, last_fix geom, last_fix_at, status)` · `cases(id, trip_id, opened_at, status, lkp geom, lkp_time)` · `drift_runs(id, case_id, params jsonb, status, result_path, created_at)` · `search_sorties(id, case_id, team_id, area geom, pod, done_at)` · `sightings(id, case_id, geom, seen_at, kind, photo_path)` · `alerts(id, user_id, kind, payload, sent_at)` · `push_subscriptions(...)` · `jobs(id, kind, payload, status, locked_at)`.
+`profiles(id, role, name, harbour_id)` · `harbours(id, name, geom)` · `boats(id, owner_id, reg_no, type, length_m, leeway_class)` · `trip_fixes(id, trip_id, at, geom, drifting)` · `trips(id, boat_id, harbour_id, crew_count, area geom, depart_at, expected_return_at, last_fix geom, last_fix_at, status)` · `cases(id, trip_id, opened_at, status, lkp geom, lkp_time)` · `drift_runs(id, case_id, params jsonb, status, result_path, created_at)` · `search_sorties(id, case_id, team_id, area geom, pod, done_at)` · `sightings(id, case_id, geom, seen_at, kind, photo_path)` · `alerts(id, user_id, kind, payload, sent_at)` · `push_subscriptions(...)` · `jobs(id, kind, payload, status, locked_at)`.
 RLS: each role sees only what the role table above allows.
 
 ## 7. Free-tier limits and how we stay inside them

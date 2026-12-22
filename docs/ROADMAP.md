@@ -111,6 +111,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 
 ### Step 2.3 🟥 Supabase project
 - Migrations in `supabase/migrations/`: enable PostGIS; tables from ARCHITECTURE §6; RLS policies per role; `jobs` table.
+- Store **every** GPS fix of a trip (a `trip_fixes` table), not only the last one; mark which were taken while drifting.
 - Seed: ~15 Andhra/Odisha fishing harbours (Visakhapatnam, Kakinada, Nizampatnam, Machilipatnam, Paradip, Gopalpur, Puri, Dhamara, …), 20 demo boats, demo users for every role.
 ✅ An RLS test script proves: a `family` user can't read another boat's trip; a `searcher` sees only assigned sorties.
 
@@ -120,10 +121,10 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 ✅ Create a trip with return time 2 min ago → within ~5 min a case appears and a push reaches an Android phone.
 
 ### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
-- `.github/workflows/forcing.yml`, daily at a jittered time: fetch Open-Meteo forecast currents + wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
+- `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents and Open-Meteo wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
 - Training wind is Copernicus (bias-corrected ERA5, 0.5°) and live wind is a forecast. Record that difference in the limits.
 - The API loads the latest forcing at startup and every 6 h.
-- If a job ever needs Copernicus (e.g. the backup current forecast), it reads the credentials from **GitHub Secrets**, never from the repo.
+- The job reads the Copernicus credentials from **GitHub Secrets**, never from the repo.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
 ### Step 2.6 🟥 Deploy API to Render (free)
