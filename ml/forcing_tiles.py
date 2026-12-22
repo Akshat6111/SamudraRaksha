@@ -1,7 +1,7 @@
 """Which tiles to request from Copernicus Marine, aligned to the server's storage chunks."""
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -23,12 +23,12 @@ class Product:
     chunk_x: int
     step_h: int
     mb_per_chunk: float  # mean compressed size, sampled on 2026-12-22
-    has_depth: bool = False
+    depth_m: float | None = None  # model level to take, for datasets that have depth
 
 
 GLORYS = Product(
     "cmems_mod_glo_phy_my_0.083deg_P1D-m", "202311", ("uo", "vo"), "1993-01-01",
-    -80.0, -180.0, 1 / 12, 2081, 16, 16, 24, 0.43, has_depth=True,
+    -80.0, -180.0, 1 / 12, 2081, 16, 16, 24, 0.43, depth_m=0.49402499198913574,
 )  # fmt: skip
 WIND_NEW = Product(
     "cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H", "202211",
@@ -43,8 +43,16 @@ WIND_OLD = Product(
 
 SMOC = Product(
     "cmems_mod_glo_phy_anfc_merged-uv_PT1H-i", "202211", ("utotal", "vtotal"), "2020-11-01",
-    -80.0, -180.0, 1 / 12, 4272, 16, 8, 1, 0.818, has_depth=True,
+    -80.0, -180.0, 1 / 12, 4272, 16, 8, 1, 0.818, depth_m=0.49402499198913574,
 )  # fmt: skip
+# the GLORYS level nearest to the 15 m at which a drifter's drogue sits
+GLORYS_15M = replace(GLORYS, depth_m=15.810072898864746)
+# WAVERYS reanalysis; the chunk size is the toolbox's uncompressed figure, so an upper bound
+WAVES = Product(
+    "cmems_mod_glo_wav_my_0.2deg_PT3H-i", "202411", ("VSDX", "VSDY"), "1980-01-01",
+    -89.8, -180.0, 0.2, 17720, 8, 4, 3, 4.3,
+)  # fmt: skip
+STOKES_SPAN = ("2005-05-22T00", "2021-12-05T21")
 SMOC_MARGIN = 0.25  # degrees: the comparison only samples at buoy positions
 # where the two wind products overlap, to compare them
 WIND_CHECK_SPAN = ("2007-01-11T00", "2007-12-31T23")
@@ -117,9 +125,18 @@ def _chunk_span(low: float, high: float, origin: float, res: float, chunk: int) 
     return first // chunk, last // chunk
 
 
-def glorys_tiles() -> list[Tile]:
+def glorys_tiles(p: Product = GLORYS) -> list[Tile]:
+    """GLORYS over the whole box."""
+    return box_tiles(p, GLORYS_SPAN, "glorys")
+
+
+def stokes_tiles() -> list[Tile]:
+    """Stokes drift over the whole box."""
+    return box_tiles(WAVES, STOKES_SPAN, "stokes")
+
+
+def box_tiles(p: Product, span: tuple[str, str], prefix: str) -> list[Tile]:
     """Whole box, one tile per server time chunk and band of four latitude chunks."""
-    p = GLORYS
     y_first, y_last = _chunk_span(*LAT_RANGE, p.lat0, p.res, p.chunk_y)
     x_first, x_last = _chunk_span(*LON_RANGE, p.lon0, p.res, p.chunk_x)
     lon = (
@@ -127,12 +144,17 @@ def glorys_tiles() -> list[Tile]:
         p.lon0 + ((x_last + 1) * p.chunk_x - 1) * p.res,
     )
     tiles = []
-    for k, start, end in time_blocks(p, *GLORYS_SPAN):
+    for k, start, end in time_blocks(p, *span):
         for y in range(y_first, y_last + 1, 4):
             top = min(y + 3, y_last)
             lat = (p.lat0 + y * p.chunk_y * p.res, p.lat0 + ((top + 1) * p.chunk_y - 1) * p.res)
-            tiles.append(Tile(f"glorys_t{k}_y{y:03d}", p, start, end, lat, lon))
+            tiles.append(Tile(f"{prefix}_t{k}_y{y:03d}", p, start, end, lat, lon))
     return tiles
+
+
+def glorys_15m_tiles() -> list[Tile]:
+    """The same tiles at about 15 m depth."""
+    return glorys_tiles(GLORYS_15M)
 
 
 def wind_tiles(

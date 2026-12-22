@@ -19,8 +19,10 @@ from forcing_tiles import (
     LAT_RANGE,
     LON_RANGE,
     Tile,
+    glorys_15m_tiles,
     glorys_tiles,
     smoc_tiles,
+    stokes_tiles,
     wind_check_tiles,
     wind_tiles,
 )
@@ -39,12 +41,21 @@ def smoc_windows() -> list[Tile]:
 
 PARTS = {
     "currents": glorys_tiles,
+    "currents_15m": glorys_15m_tiles,
     "wind": wind_tiles,
     "smoc": smoc_windows,
+    "stokes": stokes_tiles,
     "wind_check": wind_check_tiles,
 }
 # m/s per int16 step
-SCALE = {"currents": 0.001, "wind": 0.01, "smoc": 0.001, "wind_check": 0.01}
+SCALE = {
+    "currents": 0.001,
+    "currents_15m": 0.001,
+    "wind": 0.01,
+    "smoc": 0.001,
+    "wind_check": 0.01,
+    "stokes": 0.001,
+}
 
 
 def free_gb() -> float:
@@ -68,8 +79,9 @@ def fetch(tile: Tile, part: str) -> None:
     check_space(tile)
     TMP.mkdir(parents=True, exist_ok=True)
     product = tile.product
-    # the top model level; asking from 0 m makes the toolbox warn on every tile
-    depth = {"minimum_depth": 0.49402499198913574, "maximum_depth": 1} if product.has_depth else {}
+    # one model level; a narrow range around it, as asking from 0 m makes the toolbox warn
+    level = product.depth_m
+    depth = {} if level is None else {"minimum_depth": level, "maximum_depth": level + 0.01}
     started = time.monotonic()
     try:
         response = copernicusmarine.subset(
