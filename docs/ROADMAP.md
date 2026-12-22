@@ -42,12 +42,15 @@ It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy dat
 ✅ Prints the number of buoys, segments, and hours per year. Expect hundreds of buoys; if < 50 → 🛑 ask.
 
 ### Step 1.3 🟥 Download forcing history → `ml/data/forcing/`
-- Script `ml/02_get_forcing.py`, two parts:
-  1. **Currents:** prefer one source for all training years, **Copernicus GLORYS daily** (`uo`, `vo`), with hourly SMOC (`utotal`, `vtotal`) only as a comparison on the overlap (Nov 2020 – Dec 2021). Decide here, with numbers. Use the `copernicusmarine` toolbox, one request per merged **window around each buoy segment** (segment time range + 72 h, bounding box + ~1.5°), not the full box. For every request run `--dry-run` with the default service and with `--service arco-time-series`, keep whichever reads less data, **print the grand total, and wait for Akshat's OK before downloading**. Resumable (skip files already present), cached in `ml/data/forcing/currents/`, with a manifest recording the dataset version.
-  2. **Wind** ERA5 10 m (the years covered by the buoy files) from Open-Meteo on a 0.5° grid, hourly, `wind_speed_unit=ms`. Respect limits: batch several coordinates per request, sleep between calls, cache every response to disk, resume if interrupted, and stop at ~8,000 calls/day. Expect 1–3 days of wall time; it runs while you do Step 1.4+.
-- Convert to `xarray` cubes (`time, lat, lon`) saved as NetCDF; write a helper `sample(lat, lon, t)` with bilinear space + linear time interpolation.
-✅ `pytest ml/tests/test_forcing.py` checks that interpolating at a grid point returns the stored value, and that there are no NaNs in the box.
-🔁 SMOC history starts 2020-11, so it overlaps the hourly buoys only from Nov 2020 to Dec 2021 (few buoys). Daily GLORYS misses tides and short-lived motion; say so in the README.
+- Script `ml/02_get_forcing.py` (`--part currents|wind|smoc|wind_check`), all from **Copernicus Marine** with the `copernicusmarine` toolbox, `arco-time-series` service:
+  1. **Currents:** **GLORYS daily** (`uo`, `vo`, surface) for all training years, the whole padded box (lat 3.5–24.5, lon 76.5–100.5) once, in tiles aligned to the server's chunks. Hourly SMOC (`utotal`, `vtotal`) only around the buoys on the overlap (Dec 2020 – Dec 2021), as a comparison.
+  2. **Wind:** hourly 10 m wind from `WIND_GLO_PHY_L4_MY_012_006` (ERA5 corrected with scatterometers): 0.25° before 11 Jan 2007, 0.125° after, both block-averaged to 0.5°.
+  - Open-Meteo is not used for history: its weighted limits made the 0.5° wind download about 22 days.
+  - `--dry-run` prints our own estimate from chunk sizes (the toolbox's figure counts uncompressed values). Resumable per tile, temp files deleted after each tile, 8 GB kept free, dataset versions recorded in `data/forcing/manifest.json`.
+  - `ml/check_forcing.py` reproduces the comparison numbers.
+- Keep the tiles as NetCDF cubes (`time, lat, lon`); `ml/forcing.py` provides `Cube.sample(lat, lon, time)` with bilinear space + linear time interpolation. A GLORYS daily mean is placed at 12:00 of its date. Land cells take the nearest sea value.
+✅ `pytest ml/tests` checks that a grid point returns the stored value, that sea cells never have gaps, and that every buoy position gets a current and a wind value (the box includes land, so "no NaNs in the box" can't hold).
+🔁 SMOC history starts 2020-11, so it overlaps the hourly buoys only from Dec 2020 to Dec 2021 (few buoys). Daily GLORYS misses tides and short-lived motion; say so in the README.
 
 ### Step 1.4 🟥 Build forecast cases → `ml/data/cases.parquet`
 - Before building cases: drop the hourly rows whose position-implied speed is above 3 m/s (104 rows in the Step 1.2 build), and decide with numbers what to do with rows where `gap_h > 3` (1.0%, interpolated by NOAA).
@@ -58,7 +61,7 @@ It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy dat
 ### Step 1.5 🟥 Baselines (`ml/03_baselines.py`)
 Compute for each test case the error (km) at 24/48/72 h and the **area needed to contain the truth** (km²):
 1. **Circle:** stays at the start point, error grows with time.
-2. **Current only:** particles moved by the Open-Meteo current.
+2. **Current only:** particles moved by the GLORYS current.
 3. **Current + windage:** plus a single windage fraction fitted on train.
 4. **Persistence:** keeps the last-24 h velocity (only when a track exists).
 ✅ Table saved to `docs/EVALUATION.md` with bootstrap confidence intervals (resample by buoy).
@@ -112,6 +115,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 
 ### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
 - `.github/workflows/forcing.yml`, daily at a jittered time: fetch Open-Meteo forecast currents + wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
+- Training wind is Copernicus (bias-corrected ERA5, 0.5°) and live wind is a forecast. Record that difference in the limits.
 - The API loads the latest forcing at startup and every 6 h.
 - If a job ever needs Copernicus (e.g. the backup current forecast), it reads the credentials from **GitHub Secrets**, never from the repo.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
@@ -196,7 +200,7 @@ RLS for every table, service key only on Render/Actions, rate-limit `/drift` per
 ✅ Checklist in `docs/DECISIONS.md` all ticked.
 
 ### Step 4.5 🟥 README + demo video
-- README: problem (Kerala's official death/missing numbers; phones lose signal 12–15 km out), what it does, architecture diagram, **evaluation table**, honest limits, how to run, credits (NOAA, Open-Meteo, Copernicus Marine SMOC, OpenStreetMap/Protomaps, OpenDrift/USCG).
+- README: problem (Kerala's official death/missing numbers; phones lose signal 12–15 km out), what it does, architecture diagram, **evaluation table**, honest limits, how to run, credits (NOAA, Open-Meteo, Copernicus Marine currents and wind, OpenStreetMap/Protomaps, OpenDrift/USCG).
 - 2–3 min demo video: overdue alert → drift map → plan → "nothing found" → map updates → replay reveals the true buoy position.
 ✅ Akshat can explain every number in the README.
 
@@ -211,7 +215,7 @@ Hindi/Telugu/Odia UI text · case replay timeline export (PDF) · response-time 
 | Risk | Early sign | Fix |
 |---|---|---|
 | Buoy data download fails | Step 0.2 (a) | clouddrift → ERDDAP CSV |
-| Open-Meteo daily call limit | 429 errors in 1.3 | Coarser grid, resume next day, cache |
+| Open-Meteo daily call limit | 429 errors in the forecast job | Fewer points, coarser grid, cache |
 | AI doesn't beat current + windage | Gate 1 | Simplify features, per-season model, or show the honest result; the product still works with physics |
 | Render 512 MB exceeded | Step 2.6 metrics | Fewer particles (2,000), float32, load only the forcing window needed |
 | Supabase paused | site errors after a quiet week | Daily Action pings it; unpause in the dashboard |

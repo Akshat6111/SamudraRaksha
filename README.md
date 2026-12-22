@@ -11,6 +11,8 @@ built yet. Demo region: Andhra Pradesh and Odisha coast (Bay of Bengal).
 - Drift accuracy will be measured on **real NOAA drifting buoys**, not on real missing boats.
 - Boat wind-push uses published **US Coast Guard leeway coefficients** (via OpenDrift's table), not
   measurements of Indian boats.
+- Ocean currents for training are **daily means** (Copernicus GLORYS), so tides and short-lived
+  motion are missing.
 - Demo emergencies are **replays**.
 - The sea-risk card is **not an official warning**. Check [INCOIS](https://incois.gov.in) and
   [IMD](https://mausam.imd.gov.in).
@@ -25,6 +27,11 @@ built yet. Demo region: Andhra Pradesh and Odisha coast (Bay of Bengal).
 | `api/` | Drift and search service (FastAPI) |
 | `web/` | Web app (Next.js) |
 | `supabase/` | Database migrations, seed data, edge functions |
+
+## Data credits
+
+Ocean currents and wind: E.U. Copernicus Marine Service Information. Drifting buoys: NOAA Global
+Drifter Program.
 
 ## License
 

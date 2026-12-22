@@ -43,17 +43,17 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
                │ GitHub Actions (cron): Open-Meteo forecast wind/currents/waves
                │ for the Bay of Bengal box → compact .npz → Supabase Storage
                └──────────────────────────────────────────────────────
- Laptop (ml/): NOAA GDP buoys + Copernicus currents + ERA5 wind → train + evaluate → model file → api/
+ Laptop (ml/): NOAA GDP buoys + Copernicus currents + wind → train + evaluate → model file → api/
 ```
 
 ## 4. Data sources (all free)
 | Data | Source | Use | Notes |
 |---|---|---|---|
 | Real drifting buoys | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `xarray`+`s3fs` | Training + **evaluation ground truth** | Hourly product ends Oct 2022 (box data: Dec 2021); a 6-hourly file reaches mid-2025 with few buoys. Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
-| Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Comparison on Nov 2020 – Dec 2021 (decided in Step 1.3) | Free account, no quota. Analysis/forecast archive, not a reanalysis. Record the dataset version in the download manifest. Credit Copernicus Marine |
-| Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | Preferred training source for all years | Daily means, so no tides. Downloaded in **small windows around each buoy segment** |
+| Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Comparison only, Dec 2020 – Dec 2021 | Free account, no quota. Analysis/forecast archive, not a reanalysis |
+| Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | **Training and evaluation source** | Daily means, so no tides. Whole padded box, May 2005 – Jun 2025. Credit Copernicus Marine |
 | Live currents (forecast) | Open-Meteo Marine forecast `ocean_current_velocity` / `ocean_current_direction`. Backup: Copernicus SMOC analysis-forecast | Live drift + sea-risk card | Open-Meteo has **no current history before 2026-01-01**, so it is used only for forecasts. Free non-commercial, no key. Credit Open-Meteo |
-| Wind 10 m (history) | Open-Meteo Historical Weather API (ERA5) | Leeway + features | `wind_speed_unit=ms` |
+| Wind 10 m (history) | Copernicus `cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H` (0.25° product before 2007) | Leeway + features | Hourly ERA5 corrected with satellite scatterometers, "stress-equivalent" wind, averaged to 0.5°. Credit Copernicus Marine |
 | Wind/waves (forecast) | Open-Meteo Forecast + Marine APIs | Live drift + sea-risk card | Daily GitHub Action |
 | Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
 | Base map | Protomaps PMTiles extract (OpenStreetMap) of the Andhra/Odisha coast, on Supabase Storage | Online + offline map | Attribute OSM |
@@ -89,6 +89,6 @@ RLS: each role sees only what the role table above allows.
 | Render free | 512 MB RAM, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
 | Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
 | Vercel Hobby | non-commercial, 100 GB transfer | Fine |
-| Open-Meteo | 10,000 calls/day non-commercial; big requests count as several calls | Forecasts + ERA5 wind history only; coarse 0.5° grid, cache everything, spread the wind download over 2–3 days |
-| Copernicus Marine | No quota; free account; credentials in GitHub Secrets if a job needs it | Dry-run every request first (compare services), cache every file, never download the full box |
+| Open-Meteo | 10,000 calls/day non-commercial; each location and each 14 days counts as a call | Forecasts, plus a small one-off ERA5 comparison |
+| Copernicus Marine | No quota; free account; credentials in GitHub Secrets if a job needs it | Surface level of the padded box only, chunk-aligned tiles, cache every file (about 2.1 GB on disk) |
 | GitHub Actions | free on public repos; scheduled jobs stop after 60 days with no repo activity | Keep committing; re-enable if needed |
