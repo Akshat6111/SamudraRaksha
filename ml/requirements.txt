@@ -5,3 +5,5 @@ numpy>=1.26
 pandas>=2.2
 pyarrow>=17
 pytest>=8
+copernicusmarine>=2.5
+h5netcdf>=1.4
