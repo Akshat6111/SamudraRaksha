@@ -125,7 +125,7 @@ def process(source: Source, raw: pd.DataFrame) -> pd.DataFrame:
         rows = rows.assign(gap_h=rows.pop("gap") / 3600)
     out = build_segments(rows, source.step_h, source.max_gap_h)
     if "gap_h" in out:
-        print(f"Rows more than 3 h from real fixes (gap_h > 3): {(out['gap_h'] > 3).mean():.1%}")
+        print(f"Rows in a gap of more than 3 h between real fixes: {(out['gap_h'] > 3).mean():.1%}")
     return out
 
 

@@ -7,6 +7,8 @@ LAT_MIN, LAT_MAX = 5.0, 23.0
 LON_MIN, LON_MAX = 78.0, 99.0
 MIN_SEGMENT_H = 72
 MAX_SPEED_MS = 5.0  # faster than any real surface current: a bad fix or a fill value
+MAX_JUMP_MS = 3.0  # a position change this fast is a bad satellite fix, not drift
+EARTH_RADIUS_KM = 6371.0
 
 
 def in_box(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
@@ -71,8 +73,48 @@ def _on_grid(part: pd.DataFrame, grid: pd.DatetimeIndex) -> pd.DataFrame:
     both[others] = both[others].bfill().ffill()
     out = both.loc[grid].rename_axis("time").reset_index()
     out["id"] = out["id"].astype("int64")
+    if "drogued" in out:
+        out["drogued"] = out["drogued"].astype(bool)
     out["seg_start"] = grid[0]
     return out
+
+
+def distance_km(
+    lat1: np.ndarray, lon1: np.ndarray, lat2: np.ndarray, lon2: np.ndarray
+) -> np.ndarray:
+    """Great-circle distance between two sets of positions given in degrees."""
+    lat1, lon1, lat2, lon2 = (np.radians(v) for v in (lat1, lon1, lat2, lon2))
+    half = np.sin((lat2 - lat1) / 2) ** 2
+    half += np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(half))
+
+
+def implied_speed(df: pd.DataFrame) -> pd.Series:
+    """Speed (m/s) that each row's move from the row before it needs; NaN at segment starts."""
+    ordered = df.sort_values(["segment_id", "time"])
+    before = ordered.groupby("segment_id")[["lat", "lon", "time"]].shift()
+    seconds = (ordered["time"] - before["time"]).dt.total_seconds()
+    km = distance_km(before["lat"], before["lon"], ordered["lat"], ordered["lon"])
+    return (km * 1000 / seconds).reindex(df.index)
+
+
+def drop_fast_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, list[int]]:
+    """Remove hourly rows that jump faster than ``MAX_JUMP_MS`` and rebuild those buoys.
+
+    Removing a bad fix can leave its neighbour looking too fast, so this repeats until no row
+    is left. Returns the clean tracks and the number of rows removed on each pass.
+    """
+    removed = []
+    while True:
+        fast = implied_speed(df) > MAX_JUMP_MS
+        if not fast.any():
+            return df, removed
+        removed.append(int(fast.sum()))
+        touched = df["id"].isin(df.loc[fast, "id"])
+        kept = df[touched & ~fast].drop(columns="segment_id")
+        rebuilt = build_segments(kept, step_h=1, max_gap_h=3)
+        df = pd.concat([df[~touched], rebuilt], ignore_index=True)
+        df = df.sort_values(["id", "time"], ignore_index=True)
 
 
 def yearly_summary(df: pd.DataFrame, step_h: int) -> pd.DataFrame:

@@ -1,6 +1,14 @@
 import numpy as np
 import pandas as pd
-from buoys import build_segments, clean, drogued_flag, in_box, yearly_summary
+from buoys import (
+    build_segments,
+    clean,
+    drogued_flag,
+    drop_fast_rows,
+    implied_speed,
+    in_box,
+    yearly_summary,
+)
 
 T0 = pd.Timestamp("2015-01-01")
 
@@ -79,3 +87,29 @@ def test_yearly_summary_counts_hours() -> None:
     out = build_segments(track(list(range(0, 97, 6))), step_h=6, max_gap_h=12)
     row = yearly_summary(out, step_h=6).loc[2015]
     assert (row["buoys"], row["segments"], row["hours"]) == (1, 1, 102)
+
+
+def test_implied_speed_from_positions() -> None:
+    out = build_segments(track(list(range(80))), step_h=1, max_gap_h=3)
+    speed = implied_speed(out)
+    assert np.isnan(speed.iloc[0])
+    assert np.allclose(speed.iloc[1:], 0.298, atol=0.001)
+
+
+def test_single_bad_fix_is_removed_and_filled() -> None:
+    raw = track(list(range(150)))
+    raw.loc[75, "lat"] = 15.3
+    out, removed = drop_fast_rows(build_segments(raw, step_h=1, max_gap_h=3))
+    assert removed == [2]  # the jump out and the jump back
+    assert len(out) == 150
+    assert np.allclose(out["lat"], 15.0)
+    assert out["drogued"].dtype == bool
+
+
+def test_lasting_jump_takes_several_passes_and_splits() -> None:
+    raw = track(list(range(200)))
+    raw.loc[100:, "lat"] = 15.3
+    out, removed = drop_fast_rows(build_segments(raw, step_h=1, max_gap_h=3))
+    assert len(removed) > 1
+    assert out["segment_id"].nunique() == 2
+    assert implied_speed(out).max() <= 3.0
