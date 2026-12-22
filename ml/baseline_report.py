@@ -11,6 +11,8 @@ NAMES = {
     "windage": "3a. Current + windage",
     "windage_drogue": "3b. Current + windage by drogue state",
     "persistence": "4. Persistence",
+    "no_track": "AI, no track",
+    "with_track": "AI, with track",
 }
 GROUPS = {
     "all": "All test cases",
