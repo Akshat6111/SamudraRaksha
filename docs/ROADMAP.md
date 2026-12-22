@@ -61,19 +61,23 @@ It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy dat
 ✅ Prints case counts per split and confirms no buoy ID overlaps across splits.
 
 ### Step 1.5 🟥 Baselines (`ml/03_baselines.py`)
-Compute for each test case the error (km) at 24/48/72 h and the **area needed to contain the truth** (km²):
+Compute for each test case the error (km) at 24/48/72 h and the **area needed to contain the truth** (km²), defined as π × error²: the circle searched outward from the forecast until the buoy is reached. Report its median and 90th percentile.
 1. **Circle:** stays at the start point, error grows with time.
-2. **Current only:** particles moved by the GLORYS current.
-3. **Current + windage:** plus a single windage fraction fitted on train.
+2. **Current only:** moved by the GLORYS current (one path: a symmetric cloud has the same centre).
+3. **Current + windage:** plus a single windage fraction fitted on train (3a), and one fraction per drogue state (3b).
 4. **Persistence:** keeps the last-24 h velocity (only when a track exists).
-✅ Table saved to `docs/EVALUATION.md` with bootstrap confidence intervals (resample by buoy).
+✅ Table saved to `docs/EVALUATION.md` with bootstrap confidence intervals (resample by buoy), with the undrogued and demo-box subgroups shown separately.
 
 ### Step 1.6 🟥 AI correction model (`ml/04_train.py`)
 - Target: the hourly residual velocity = buoy velocity − current − fitted windage·wind.
 - Features: lat, lon, sin/cos day-of-year, current u/v, wind u/v, drogued flag, and (track model only) last-24 h mean velocity.
+- To test: GLORYS current near 15 m depth as a feature for drogued buoys (their fitted wind fraction on the surface current is negative). Needs a new download; keep it only if it helps on the validation years.
 - LightGBM, two models (`no_track`, `with_track`), early stopping on the validation years from 1.4. Save as text files `api/models/*.txt` (< 5 MB each).
 - Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on the validation years so that the 90% area contains the truth ≈ 90% of the time (calibration).
-✅ On the **test years**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. The AI must beat **Current + windage** on area at 48 h with a CI that excludes 0. If not → 🛑 ask (try: drop features, fit per season, or present the honest result).
+✅ On the **test years**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. **Gate 1 definition** (test split, median area at 48 h; "beats" = the 95% buoy-bootstrap interval of AI − baseline lies entirely below 0):
+  1. On all test cases, the **no-track** model beats **3b**, the better windage baseline (1,906 km²).
+  2. On the 26,652 cases with a past track, the **with-track** model beats both **3b** (1,908 km²) and **persistence** (1,632 km²). Persistence is in the bar because it beat 3b there (difference −275, interval −489 to −2).
+  If any of these fails → 🛑 ask (try: drop features, fit per season, or present the honest result).
 🛑 **Gate 1:** show the evaluation table. Akshat decides which numbers go on the website.
 
 ### Step 1.7 🟥 Boat leeway layer
