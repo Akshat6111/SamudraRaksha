@@ -53,9 +53,11 @@ It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy dat
 🔁 SMOC history starts 2020-11, so it overlaps the hourly buoys only from Dec 2020 to Dec 2021 (few buoys). Daily GLORYS misses tides and short-lived motion; say so in the README.
 
 ### Step 1.4 🟥 Build forecast cases → `ml/data/cases.parquet`
-- Before building cases: drop the hourly rows whose position-implied speed is above 3 m/s (104 rows in the Step 1.2 build), and decide with numbers what to do with rows where `gap_h > 3` (1.0%, interpolated by NOAA).
-- From buoy segments, every 6 h make a case: start position + time; truth positions at +24, +48, +72 h; past 24 h track (may be missing).
-- Split **by year**, decided here from the Step 1.2 counts. Starting point: train on early years, validate on one, test on the last hourly years (about 2019–2021). Keep all segments of one buoy in one split. Also a "hard" test: buoys whose IDs never appear in training. The recent 6-hourly file is only a small extra check, reported separately.
+- `ml/build_cases.py`, then `ml/check_cases.py` for the numbers behind the rules.
+- Drop hourly rows whose position-implied speed is above 3 m/s and rebuild the tracks, repeating until none are left (154 rows in three passes). The result is `data/buoys_clean.parquet`, which later steps read.
+- `gap_h` is the time between the real fixes around a row. Rows with `gap_h > 3` stay inside tracks, but a case is dropped if its start or a truth position has one.
+- From buoy segments, start a case every 6 h: start position + time; truth positions at +24, +48, +72 h; position 24 h earlier (may be missing).
+- Split **by year**: train 2005–2015, validation 2016–2018, test 2019–2021. A buoy belongs to the latest split it reaches; its earlier cases are dropped, so every test buoy is unseen in training. Report the undrogued and demo-box subgroups too. The recent 6-hourly file is only a small extra check, reported separately.
 ✅ Prints case counts per split and confirms no buoy ID overlaps across splits.
 
 ### Step 1.5 🟥 Baselines (`ml/03_baselines.py`)
@@ -69,8 +71,8 @@ Compute for each test case the error (km) at 24/48/72 h and the **area needed to
 ### Step 1.6 🟥 AI correction model (`ml/04_train.py`)
 - Target: the hourly residual velocity = buoy velocity − current − fitted windage·wind.
 - Features: lat, lon, sin/cos day-of-year, current u/v, wind u/v, drogued flag, and (track model only) last-24 h mean velocity.
-- LightGBM, two models (`no_track`, `with_track`), early stopping on the validation year from 1.4. Save as text files `api/models/*.txt` (< 5 MB each).
-- Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on the validation year so that the 90% area contains the truth ≈ 90% of the time (calibration).
+- LightGBM, two models (`no_track`, `with_track`), early stopping on the validation years from 1.4. Save as text files `api/models/*.txt` (< 5 MB each).
+- Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on the validation years so that the 90% area contains the truth ≈ 90% of the time (calibration).
 ✅ On the **test years**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. The AI must beat **Current + windage** on area at 48 h with a CI that excludes 0. If not → 🛑 ask (try: drop features, fit per season, or present the honest result).
 🛑 **Gate 1:** show the evaluation table. Akshat decides which numbers go on the website.
 
