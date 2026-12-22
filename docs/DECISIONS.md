@@ -8,3 +8,6 @@
 | 2026-12-21 | Render free for the drift API, not Hugging Face Spaces | Docker Spaces now need a paid plan for new accounts |
 | 2026-12-21 | Email/password login, no SMS OTP | SMS costs money |
 | 2026-12-22 | Historical currents from Copernicus SMOC (hourly) instead of Open-Meteo; Open-Meteo only for live forecasts; windowed downloads around buoy segments | Open-Meteo Marine returned empty current history for every date before 2026-01-01 (checked 2022–2025, several points, `models=meteofrance_currents`), while forecasts work. Copernicus has no daily call quota and SMOC is built for drift (currents + tide + Stokes). Full box 2021–2025 would be ~8.2 GB of files and ~100 GB read, so windows are used |
+| 2026-12-22 | Buoys: hourly 2005 – Oct 2022 as the main set, 6-hourly Nov 2022 – 2025 as a separate extra file | NOAA's hourly product ends Oct 2022; the 6-hourly one has only a few box buoys after 2022 |
+| 2026-12-22 | Prefer GLORYS daily currents for all training years; SMOC only as a comparison on Nov 2020 – Dec 2021 (to be confirmed with numbers in Step 1.3) | SMOC overlaps the hourly box data only Nov 2020 – Dec 2021; one source keeps training consistent |
+| 2026-12-22 | NOAA's 1970-01-01 drogue-loss date means undrogued; a missing date means drogued | Matches NOAA's per-row `drogue_status` on every row of both files |

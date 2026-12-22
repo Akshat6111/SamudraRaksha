@@ -43,15 +43,15 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
                │ GitHub Actions (cron): Open-Meteo forecast wind/currents/waves
                │ for the Bay of Bengal box → compact .npz → Supabase Storage
                └──────────────────────────────────────────────────────
- Laptop (ml/): NOAA GDP buoys + Copernicus SMOC currents + ERA5 wind → train + evaluate → model file → api/
+ Laptop (ml/): NOAA GDP buoys + Copernicus currents + ERA5 wind → train + evaluate → model file → api/
 ```
 
 ## 4. Data sources (all free)
 | Data | Source | Use | Notes |
 |---|---|---|---|
-| Real drifting buoys (hourly) | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `clouddrift` or `xarray`+`s3fs` | Training + **evaluation ground truth** | Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
-| Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Training, physics drift, features | Free account, no quota. Downloaded in **small windows around each buoy segment** with the `copernicusmarine` toolbox. It is the analysis/forecast archive, not a reanalysis. Record the dataset version in the download manifest. Credit Copernicus Marine |
-| Older currents (daily, 1993+, optional) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | Extra training years before 2021, only if needed | Daily, so coarser in time than SMOC |
+| Real drifting buoys | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `xarray`+`s3fs` | Training + **evaluation ground truth** | Hourly product ends Oct 2022 (box data: Dec 2021); a 6-hourly file reaches mid-2025 with few buoys. Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
+| Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Comparison on Nov 2020 – Dec 2021 (decided in Step 1.3) | Free account, no quota. Analysis/forecast archive, not a reanalysis. Record the dataset version in the download manifest. Credit Copernicus Marine |
+| Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | Preferred training source for all years | Daily means, so no tides. Downloaded in **small windows around each buoy segment** |
 | Live currents (forecast) | Open-Meteo Marine forecast `ocean_current_velocity` / `ocean_current_direction`. Backup: Copernicus SMOC analysis-forecast | Live drift + sea-risk card | Open-Meteo has **no current history before 2026-01-01**, so it is used only for forecasts. Free non-commercial, no key. Credit Open-Meteo |
 | Wind 10 m (history) | Open-Meteo Historical Weather API (ERA5) | Leeway + features | `wind_speed_unit=ms` |
 | Wind/waves (forecast) | Open-Meteo Forecast + Marine APIs | Live drift + sea-risk card | Daily GitHub Action |

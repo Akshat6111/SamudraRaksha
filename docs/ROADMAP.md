@@ -36,22 +36,23 @@ It checks (and saves the leeway table to `ml/OBJECTPROP.DAT`): (a) NOAA buoy dat
 ✅ Repo exists on GitHub; `git status` clean.
 
 ### Step 1.2 🟥 Download buoys → `ml/data/buoys_bob.parquet`
-- Script `ml/01_get_buoys.py`: open GDP hourly (anonymous S3), keep the box `lat 5–23, lon 78–99` (wider than the demo box, for more training data) and the years 2005–2025.
-- Keep columns: `id, time, lat, lon, ve, vn, drogue_lost_date`. Add `drogued = time < drogue_lost_date`.
-- Resample to 1 h, drop gaps > 3 h (split into segments), drop segments < 72 h.
+- Script `ml/01_get_buoys.py`: open GDP from anonymous S3, keep the box `lat 5–23, lon 78–99` (wider than the demo box, for more training data). Two files, never merged: hourly 2005 → 2021 (`buoys_bob.parquet`, training and main test; the product runs to Oct 2022 but its box data stops on 1 Dec 2021) and 6-hourly Nov 2022 → 2025 (`buoys_bob_recent_6h.parquet`, replays and a small extra check; few buoys).
+- Keep columns: `id, segment_id, time, lat, lon, ve, vn, drogue_lost_date`, plus NOAA's `gap_h` (hourly only). Add `drogued = time < drogue_lost_date`; a missing date counts as drogued, NOAA's 1970-01-01 as undrogued.
+- Hourly: 1 h grid, split at gaps > 3 h. 6-hourly: keep the 6 h step, split at gaps > 12 h. Drop segments < 72 h.
 ✅ Prints the number of buoys, segments, and hours per year. Expect hundreds of buoys; if < 50 → 🛑 ask.
 
 ### Step 1.3 🟥 Download forcing history → `ml/data/forcing/`
 - Script `ml/02_get_forcing.py`, two parts:
-  1. **Currents** from Copernicus SMOC with the `copernicusmarine` toolbox (`utotal`, `vtotal`). One request per merged **window around each buoy segment** (segment time range + 72 h, bounding box + ~1.5°), not the full box. For every request run `--dry-run` with the default service and with `--service arco-time-series`, keep whichever reads less data, **print the grand total, and wait for Akshat's OK before downloading**. Resumable (skip files already present), cached in `ml/data/forcing/currents/`, with a manifest recording the dataset version.
-  2. **Wind** ERA5 10 m (2005 → 2025) from Open-Meteo on a 0.5° grid, hourly, `wind_speed_unit=ms`. Respect limits: batch several coordinates per request, sleep between calls, cache every response to disk, resume if interrupted, and stop at ~8,000 calls/day. Expect 1–3 days of wall time; it runs while you do Step 1.4+.
+  1. **Currents:** prefer one source for all training years, **Copernicus GLORYS daily** (`uo`, `vo`), with hourly SMOC (`utotal`, `vtotal`) only as a comparison on the overlap (Nov 2020 – Dec 2021). Decide here, with numbers. Use the `copernicusmarine` toolbox, one request per merged **window around each buoy segment** (segment time range + 72 h, bounding box + ~1.5°), not the full box. For every request run `--dry-run` with the default service and with `--service arco-time-series`, keep whichever reads less data, **print the grand total, and wait for Akshat's OK before downloading**. Resumable (skip files already present), cached in `ml/data/forcing/currents/`, with a manifest recording the dataset version.
+  2. **Wind** ERA5 10 m (the years covered by the buoy files) from Open-Meteo on a 0.5° grid, hourly, `wind_speed_unit=ms`. Respect limits: batch several coordinates per request, sleep between calls, cache every response to disk, resume if interrupted, and stop at ~8,000 calls/day. Expect 1–3 days of wall time; it runs while you do Step 1.4+.
 - Convert to `xarray` cubes (`time, lat, lon`) saved as NetCDF; write a helper `sample(lat, lon, t)` with bilinear space + linear time interpolation.
 ✅ `pytest ml/tests/test_forcing.py` checks that interpolating at a grid point returns the stored value, and that there are no NaNs in the box.
-🔁 SMOC history starts 2020-11, so **training with hourly currents uses 2021–2025**. For older years use GLORYS daily (optional), or train the no-current model.
+🔁 SMOC history starts 2020-11, so it overlaps the hourly buoys only from Nov 2020 to Dec 2021 (few buoys). Daily GLORYS misses tides and short-lived motion; say so in the README.
 
 ### Step 1.4 🟥 Build forecast cases → `ml/data/cases.parquet`
+- Before building cases: drop the hourly rows whose position-implied speed is above 3 m/s (104 rows in the Step 1.2 build), and decide with numbers what to do with rows where `gap_h > 3` (1.0%, interpolated by NOAA).
 - From buoy segments, every 6 h make a case: start position + time; truth positions at +24, +48, +72 h; past 24 h track (may be missing).
-- Split **by year, set from the verified SMOC coverage (2020-11 → present)**. Default: train = all full years before 2024 (2021–2023), validate 2024, test 2025. If SMOC turns out shorter in practice, use GLORYS daily for the older training years and say so in the README. Also keep all segments of one buoy in one split. Also a "hard" test: buoys whose IDs never appear in training.
+- Split **by year**, decided here from the Step 1.2 counts. Starting point: train on early years, validate on one, test on the last hourly years (about 2019–2021). Keep all segments of one buoy in one split. Also a "hard" test: buoys whose IDs never appear in training. The recent 6-hourly file is only a small extra check, reported separately.
 ✅ Prints case counts per split and confirms no buoy ID overlaps across splits.
 
 ### Step 1.5 🟥 Baselines (`ml/03_baselines.py`)
@@ -65,9 +66,9 @@ Compute for each test case the error (km) at 24/48/72 h and the **area needed to
 ### Step 1.6 🟥 AI correction model (`ml/04_train.py`)
 - Target: the hourly residual velocity = buoy velocity − current − fitted windage·wind.
 - Features: lat, lon, sin/cos day-of-year, current u/v, wind u/v, drogued flag, and (track model only) last-24 h mean velocity.
-- LightGBM, two models (`no_track`, `with_track`), early stopping on 2024. Save as text files `api/models/*.txt` (< 5 MB each).
-- Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on 2024 so that the 90% area contains the truth ≈ 90% of the time (calibration).
-✅ On the **2025 test**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. The AI must beat **Current + windage** on area at 48 h with a CI that excludes 0. If not → 🛑 ask (try: drop features, fit per season, or present the honest result).
+- LightGBM, two models (`no_track`, `with_track`), early stopping on the validation year from 1.4. Save as text files `api/models/*.txt` (< 5 MB each).
+- Ensemble drift: particles move with current + correction + windage + a random walk whose size is fitted on the validation year so that the 90% area contains the truth ≈ 90% of the time (calibration).
+✅ On the **test years**, report the same table as 1.5 plus: "found within X km²" and 50%/90% containment coverage. The AI must beat **Current + windage** on area at 48 h with a CI that excludes 0. If not → 🛑 ask (try: drop features, fit per season, or present the honest result).
 🛑 **Gate 1:** show the evaluation table. Akshat decides which numbers go on the website.
 
 ### Step 1.7 🟥 Boat leeway layer
@@ -162,7 +163,7 @@ Login, role-based home pages, and a demo-login panel ("Try as Control Room / Fam
 ✅ In Chrome DevTools "Offline": the app opens, the map of the assigned area shows, a sighting is queued and syncs when you're back online.
 
 ### Step 3.6 🟥 Replay mode (makes the demo real)
-- "Replay a real buoy as a missing boat": pick a 2025 test buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
+- "Replay a real buoy as a missing boat": pick a test-year buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
 ✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
 
 ### Step 3.7 🟦 Sea-risk card
@@ -223,5 +224,5 @@ Hindi/Telugu/Odia UI text · case replay timeline export (PDF) · response-time 
 3. Control room runs drift → probability map + 50/90% areas.
 4. Plans a search for 2 boats → teams see their areas offline.
 5. Team 1 marks "searched, nothing found" → map shifts live.
-6. Replay mode: the same flow on a real 2025 buoy → reveal its true position inside the 90% area.
+6. Replay mode: the same flow on a real test buoy → reveal its true position inside the 90% area.
 7. `/proof` page: AI vs simpler methods on real buoys.
