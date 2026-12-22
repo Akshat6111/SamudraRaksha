@@ -62,10 +62,11 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 ## 5. Core algorithms
 ### 5.1 Drift model (per particle, time step 10 min)
 ```
-v_particle = current(x,t) + ml_correction(features) + leeway(wind(x,t), boat_type) + random_walk
+v_particle = current(x,t) + leeway(wind(x,t), boat_type) + noise   [+ ml_correction with 24 h of drifting fixes]
 ```
 - `leeway`: downwind = slope·W + offset; crosswind = ±(slope·W + offset), side chosen once per particle (jibing optional); each particle also draws coefficient noise from the table's std.
-- `ml_correction`: LightGBM model trained on buoys to predict (buoy velocity − model current − buoy windage), from lat, lon, day-of-year sin/cos, current u/v, wind u/v, and (if a recent track exists) last-24 h mean velocity. Two models: with-track and no-track.
+- `ml_correction`: LightGBM models trained on buoys to predict (buoy velocity − model current − buoy windage). Both use day of year, current u/v, wind u/v and the drogue flag (false for a boat). The with-track model adds the last-24 h velocity, hours since the last fix and the last-24 h error of current + windage. Features and settings are in `api/models/settings.json`. **On the test split only the with-track model beat its baselines, so the product uses physics alone unless fixes taken while drifting span at least 24 h.**
+- Particle noise: a slowly changing velocity error per particle (strength and memory time fitted on validation), in place of an independent random walk.
 - Uncertainty of the start point: a point (last GPS) or a polygon (planned fishing area), sampled uniformly.
 - N = 5,000 particles by default. Each 72 h run takes about 0.6 s of CPU on Render (estimated from a local benchmark).
 

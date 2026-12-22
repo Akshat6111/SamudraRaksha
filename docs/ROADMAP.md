@@ -78,12 +78,13 @@ Compute for each test case the error (km) at 24/48/72 h and the **area needed to
   1. On all test cases, the **no-track** model beats **3b**, the better windage baseline (1,906 km²).
   2. On the 26,652 cases with a past track, the **with-track** model beats both **3b** (1,908 km²) and **persistence** (1,632 km²). Persistence is in the bar because it beat 3b there (difference −275, interval −489 to −2).
   If any of these fails → 🛑 ask (try: drop features, fit per season, or present the honest result).
+**Outcome (23 Dec 2026):** no-track failed condition 1; with-track passed condition 2 (`docs/EVALUATION.md`). Lat/lon, the 15 m current, Stokes drift, smoothed targets and coast/depth did not earn a place.
 🛑 **Gate 1:** show the evaluation table. Akshat decides which numbers go on the website.
 
 ### Step 1.7 🟥 Boat leeway layer
 - `ml/leeway.py`: read OBJECTPROP rows for FISHING-VESSEL-1 (default), SKIFF-1 (small outboard boat), SKIFF-3 (swamped/capsized).
 - Unit test: 10 m/s wind for 24 h → downwind distance ≈ slope × 10 m/s × 86,400 s (+ offset).
-- For boats: velocity = current + AI correction + **boat leeway** (replaces buoy windage). Write the reason in `docs/DECISIONS.md`.
+- For boats: velocity = current + **boat leeway** (replaces buoy windage). Add the with-track AI correction only when fixes taken while drifting span at least 24 h (Gate 1). The correction was trained on top of buoy windage, so using it with boat leeway is untested; say so. Write the reason in `docs/DECISIONS.md`.
 ✅ Tests pass. A plot `docs/img/leeway_demo.png` shows buoy vs boat spread for the same case.
 
 ### Step 1.8 🟦 Real-incident sanity check
