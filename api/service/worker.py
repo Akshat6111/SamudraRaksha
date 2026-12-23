@@ -1,0 +1,106 @@
+"""One background thread that takes drift jobs and runs them, one at a time."""
+
+import logging
+import threading
+
+from sim.engine import DriftResult, run_drift
+from sim.forcing import Forcing
+from sim.leeway import BOAT_TYPES
+
+from service.results import Results
+from service.store import Case, Job, Store
+
+POLL_S = 0.5
+EDGE_SHARE = 0.01  # say so when more than this share of particles met an edge rule
+log = logging.getLogger(__name__)
+
+
+class BadInputError(ValueError):
+    """The job cannot run as asked; the message is safe to show."""
+
+
+class Worker:
+    """Claims jobs from the store and saves what ``run_drift`` returns."""
+
+    def __init__(self, store: Store, results: Results, forcing: Forcing | None) -> None:
+        self.store = store
+        self.results = results
+        self.forcing = forcing
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    @property
+    def alive(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> None:
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._loop, name="drift-worker", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=30)
+
+    def run_once(self) -> bool:
+        """Run one waiting job; False if there was none."""
+        job = self.store.claim()
+        if job is None:
+            return False
+        try:
+            self.results.save(job.id, self._drift(job))
+        except ValueError as error:  # bad input, such as forcing that does not reach the drift
+            self.store.fail(job.id, job.attempts, str(error))
+        except Exception:
+            log.exception("drift job %s failed", job.id)
+            self.store.fail(job.id, job.attempts, "the drift run failed", retry=True)
+        else:
+            self.store.finish(job.id, job.attempts)
+        return True
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                busy = self.run_once()
+            except Exception:  # the store itself failed; keep the thread alive and try again
+                log.exception("the worker could not reach the job store")
+                busy = False
+            if not busy:
+                self._stop.wait(POLL_S)
+
+    def _drift(self, job: Job) -> DriftResult:
+        case = self.store.get_case(job.case_id)
+        if case is None:
+            raise BadInputError("the case no longer exists")
+        if self.forcing is None:
+            raise BadInputError("no current and wind data is loaded")
+        self._check(case, self.forcing)
+        result = run_drift(
+            case.lkp,
+            case.uncertainty_km,
+            case.lkp_time,
+            job.hours,
+            case.boat_type,
+            track=case.track or None,
+            forcing=self.forcing,
+        )
+        for share, what in (
+            (result.left_box_share, "left the area covered by the current and wind data"),
+            (result.land_share, "passed over land; beaching is not modelled"),
+        ):
+            if share > EDGE_SHARE:
+                result.warnings.append(f"{share:.0%} of particles {what}")
+        return result
+
+    @staticmethod
+    def _check(case: Case, forcing: Forcing) -> None:
+        if case.boat_type not in BOAT_TYPES:
+            raise BadInputError(f"unknown boat type {case.boat_type}")
+        # outside the box the engine would silently reuse the edge values
+        points = [case.lkp] if isinstance(case.lkp[0], float | int) else list(case.lkp)
+        for cube in (forcing.current, forcing.wind):
+            for lat, lon in points:
+                inside_lat = cube.lats[0] <= lat <= cube.lats[-1]
+                if not (inside_lat and cube.lons[0] <= lon <= cube.lons[-1]):
+                    raise BadInputError("the start is outside the current and wind data")
