@@ -7,11 +7,11 @@ synthetic boat given buoy windage instead of leeway retraces the buoy.
 
 import numpy as np
 import pandas as pd
-from boat_drift import NO_WINDAGE, leeway_correction
-from drift import EARTH_RADIUS_M, PAST_H, Correction, advect
-from features import velocity_between
 from forcing import Cube, months, windows
-from leeway import BoatType, draw, jibes
+from sim.boat_drift import NO_WINDAGE, leeway_correction
+from sim.drift import EARTH_RADIUS_M, PAST_H, Correction, advect
+from sim.features import velocity_between
+from sim.leeway import BoatType, draw, jibes
 
 FUTURE_H = 72
 STEPS = PAST_H + FUTURE_H

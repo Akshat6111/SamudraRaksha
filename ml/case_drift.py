@@ -6,11 +6,11 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from buoys import distance_km
-from drift import HOURS, Correction, advect
-from features import build
 from forcing import Cube, months, windows
 from geography import Shore
-from model import predict
+from sim.correction import predict
+from sim.drift import HOURS, Correction, advect
+from sim.features import build
 
 # (the month's cases, its 15 m current) -> the correction for exactly those cases, in order
 Factory = Callable[[pd.DataFrame, Cube], Correction]

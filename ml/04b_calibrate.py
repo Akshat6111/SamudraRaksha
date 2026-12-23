@@ -12,12 +12,12 @@ import pandas as pd
 from buoys import distance_km
 from case_drift import drift_errors, model_correction
 from check_forcing import glorys_cube, wind_cube
-from drift import HOURS, persist
 from ensemble import PARTICLES, calibrate, fit_noise
-from features import SHORE, STOKES
 from geography import Shore
-from model import load
 from scoring import score
+from sim.correction import load
+from sim.drift import HOURS, persist
+from sim.features import SHORE, STOKES
 from training_data import add_past, deep_cube, fit_cases, stokes_cube
 
 ML = Path(__file__).parent

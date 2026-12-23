@@ -2,8 +2,8 @@
 
 import numpy as np
 import pytest
-from probability import area_km2, containment, prob_grid
 from scipy.ndimage import label
+from sim.probability import area_km2, containment, prob_grid
 
 
 def cloud(lat: float, lon: float, n: int = 5000, sd: float = 0.05) -> tuple:

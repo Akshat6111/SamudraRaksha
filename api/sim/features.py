@@ -5,7 +5,8 @@ live source cannot be added to a model: ``build`` rejects it.
 """
 
 import numpy as np
-from drift import EARTH_RADIUS_M, PAST_H
+
+from sim.drift import EARTH_RADIUS_M, PAST_H
 
 BASE = ("lat", "lon", "doy_sin", "doy_cos", "cur_u", "cur_v", "wind_u", "wind_v", "drogued")
 PLACE = ("lat", "lon")

@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from leeway import BOAT_TYPES, FISHING, boat_type, draw, jibes, velocity
+from sim.leeway import BOAT_TYPES, FISHING, boat_type, draw, jibes, velocity
 
 DAY_S = 86_400
 

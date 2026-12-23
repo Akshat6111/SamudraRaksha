@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from case_drift import deep_correction
-from test_drift import uniform
+from netcdf_cubes import uniform
 
 
 def test_deep_correction_changes_drogued_buoys_only(tmp_path: Path) -> None:

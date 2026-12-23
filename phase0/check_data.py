@@ -138,10 +138,10 @@ try:
     wanted = ("FISHING-VESSEL-1", "SKIFF-1", "SKIFF-3")
     rows = [line.strip() for line in text.splitlines() if line.strip().startswith(wanted)]
     os.makedirs("../ml", exist_ok=True)
-    with open("../ml/OBJECTPROP.DAT", "w", encoding="utf-8") as f:
+    with open("../api/sim/OBJECTPROP.DAT", "w", encoding="utf-8") as f:
         f.write(text)
     names = ", ".join(r.split()[0] for r in rows)
-    report("Leeway table (OpenDrift)", len(rows) == 3, f"{names} (saved to ml/OBJECTPROP.DAT)")
+    report("Leeway table (OpenDrift)", len(rows) == 3, f"{names} (saved to api/sim/OBJECTPROP.DAT)")
 except Exception as e:  # noqa: BLE001
     report(
         "Leeway table (OpenDrift)",

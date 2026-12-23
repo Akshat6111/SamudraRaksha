@@ -5,11 +5,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from check_forcing import at
-from drift import PAST_H, advect
-from features import velocity_between
 from forcing import Cube, months, windows
 from forcing_tiles import glorys_15m_tiles, stokes_tiles
 from geography import Shore
+from sim.drift import PAST_H, advect
+from sim.features import velocity_between
 
 DATA = Path(__file__).parent / "data"
 FIT_SPLITS = ("train", "validation")

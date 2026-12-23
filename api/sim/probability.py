@@ -7,8 +7,9 @@ the most probable cells, not from an ellipse around the mean.
 from dataclasses import dataclass
 
 import numpy as np
-from buoys import EARTH_RADIUS_KM
 from scipy.ndimage import gaussian_filter
+
+from sim.geo import EARTH_RADIUS_KM
 
 CELL_KM = 2.0
 SMOOTH_CELLS = 1.0  # a few thousand particles are thin over thousands of cells

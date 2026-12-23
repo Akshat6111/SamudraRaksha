@@ -3,7 +3,8 @@
 import numpy as np
 import pandas as pd
 import pytest
-from features import (
+from model import matrix
+from sim.features import (
     BASE,
     DEEP,
     ERROR,
@@ -14,7 +15,6 @@ from features import (
     build,
     velocity_between,
 )
-from model import matrix
 from training_data import fit_cases, fit_rows, smoothed, track_rows
 
 ALL = (*BASE, *DEEP, *TRACK, *ERROR, *STOKES, *SHORE)

@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from drift import advect
-from leeway import FISHING, boat_type
+from netcdf_cubes import TIMES, uniform
+from sim.drift import advect
+from sim.leeway import FISHING, boat_type
 from synthetic_boats import model_error, replay_error, sail, track_inputs, track_matrix
-from test_drift import TIMES, uniform
 
 HOUR = np.timedelta64(1, "h")
 

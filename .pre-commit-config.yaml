@@ -3,12 +3,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
-      # ml/OBJECTPROP.DAT is a third-party table (OpenDrift/USCG) that check_data.py rewrites
+      # api/sim/OBJECTPROP.DAT is a third-party table (OpenDrift/USCG) that check_data.py rewrites
       # byte for byte, so the whitespace hooks must leave it alone.
       - id: trailing-whitespace
-        exclude: ^ml/OBJECTPROP\.DAT$
+        exclude: ^api/sim/OBJECTPROP\.DAT$
       - id: end-of-file-fixer
-        exclude: ^ml/OBJECTPROP\.DAT$
+        exclude: ^api/sim/OBJECTPROP\.DAT$
       - id: check-yaml
       - id: check-added-large-files
         args: ["--maxkb=5000"]

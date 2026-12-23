@@ -13,9 +13,9 @@ import pandas as pd
 from baseline_report import render, write_section
 from buoys import distance_km
 from check_forcing import at, fit_windage, glorys_cube, wind_cube
-from drift import HOURS, advect, persist
 from forcing import Cube, months, windows
 from scoring import ratio_interval, score
+from sim.drift import HOURS, advect, persist
 
 ML = Path(__file__).parent
 DATA = ML / "data"

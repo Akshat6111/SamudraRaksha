@@ -3,7 +3,8 @@
 from pathlib import Path
 
 import numpy as np
-from model import load, predict, save, train
+from model import save, train
+from sim.correction import load, predict
 
 
 def test_a_saved_model_reloads_with_the_same_predictions(tmp_path: Path) -> None:

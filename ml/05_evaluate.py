@@ -19,11 +19,11 @@ from baseline_report import write_section
 from buoys import distance_km
 from case_drift import drift_errors, model_correction
 from check_forcing import glorys_cube, wind_cube
-from drift import HOURS, persist
 from ensemble import PARTICLES, particle_scores
-from model import load
 from model_report import END, START, render
 from scoring import area_km2, ratio_interval, score
+from sim.correction import load
+from sim.drift import HOURS, persist
 from training_data import add_past, deep_cube
 
 ML = Path(__file__).parent

@@ -48,6 +48,6 @@ Drifter Program.
 
 ## License
 
-[MIT](LICENSE) for this project's own code. `ml/OBJECTPROP.DAT` is a third-party table from
+[MIT](LICENSE) for this project's own code. `api/sim/OBJECTPROP.DAT` is a third-party table from
 [OpenDrift](https://github.com/OpenDrift/opendrift) (US Coast Guard leeway coefficients) and keeps
 its own terms.

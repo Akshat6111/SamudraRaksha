@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pandas as pd
 from check_forcing import glorys_cube, wind_cube
-from features import LIVE_SOURCES, SHORE, STOKES
 from geography import Shore
 from model import save
 from selection import Trials, area48, earns_its_place
+from sim.features import LIVE_SOURCES, SHORE, STOKES
 from training_data import (
     add_extras,
     add_past,

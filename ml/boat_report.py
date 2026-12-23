@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 
 from baseline_report import table, write_section
-from drift import HOURS
-from leeway import BOAT_TYPES
+from sim.drift import HOURS
+from sim.leeway import BOAT_TYPES
 
 ML = Path(__file__).parent
 DATA = ML / "data"

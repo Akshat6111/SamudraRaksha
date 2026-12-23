@@ -1,4 +1,4 @@
-"""The LightGBM correction models: one booster for east, one for north."""
+"""Train and save the LightGBM correction models (``sim.correction`` runs them)."""
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from features import build
+from sim.correction import PARTS
+from sim.features import build
 
-PARTS = ("u", "v")
 FIXED = {
     "objective": "regression",
     "learning_rate": 0.02,
@@ -75,11 +75,6 @@ def train(
     return boosters, float(np.sqrt(squared.mean()))
 
 
-def predict(boosters: Sequence[lgb.Booster], features: np.ndarray) -> np.ndarray:
-    """Correction velocity (n, 2) in m/s."""
-    return np.column_stack([b.predict(features) for b in boosters])
-
-
 def save(boosters: Sequence[lgb.Booster], folder: Path, name: str) -> list[int]:
     """Write the two boosters as text files and return their sizes in bytes."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -89,11 +84,3 @@ def save(boosters: Sequence[lgb.Booster], folder: Path, name: str) -> list[int]:
         path.write_text(booster.model_to_string(), encoding="utf-8", newline="\n")
         sizes.append(path.stat().st_size)
     return sizes
-
-
-def load(folder: Path, name: str) -> list[lgb.Booster]:
-    """Read the two boosters back."""
-    return [
-        lgb.Booster(model_str=(folder / f"{name}_{part}.txt").read_text(encoding="utf-8"))
-        for part in PARTS
-    ]

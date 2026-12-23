@@ -15,15 +15,16 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from boat_drift import NO_WINDAGE, leeway_correction
 from boat_report import write_boat_section
 from buoys import distance_km
 from case_drift import Factory, drift_errors, model_correction
 from check_forcing import glorys_cube, wind_cube
-from drift import HOURS, persist
-from leeway import BOAT_TYPES, BoatType, boat_type, draw
-from model import FIXED, load, matrix
+from model import FIXED, matrix
 from scoring import score
+from sim.boat_drift import NO_WINDAGE, leeway_correction
+from sim.correction import load
+from sim.drift import HOURS, persist
+from sim.leeway import BOAT_TYPES, BoatType, boat_type, draw
 from synthetic_boats import model_error, sail, track_inputs, track_matrix
 from training_data import (
     add_past,

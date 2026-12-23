@@ -9,10 +9,10 @@ from pathlib import Path
 import copernicusmarine
 import numpy as np
 import xarray as xr
-from buoys import EARTH_RADIUS_KM
 from forcing_tiles import LAT_RANGE, LON_RANGE
 from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial import cKDTree
+from sim.geo import EARTH_RADIUS_KM
 
 STATIC = Path(__file__).parent / "data" / "forcing" / "static" / "deptho.nc"
 DATASET = "cmems_mod_glo_phy_my_0.083deg_static"

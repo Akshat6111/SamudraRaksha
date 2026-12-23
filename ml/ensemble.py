@@ -7,8 +7,9 @@ fitted on the validation years so that the 90% ellipse holds the buoy about 90% 
 
 import numpy as np
 import pandas as pd
-from drift import HOURS, Correction, advect
 from forcing import Cube, months, windows
+from sim.drift import HOURS, advect
+from sim.noise import noise, with_noise
 
 CHI2 = {50: 2 * np.log(2), 90: 2 * np.log(10)}  # squared Mahalanobis radius in two dimensions
 TAUS_H = (0, 3, 6, 12, 24, 48, 96)
@@ -24,15 +25,6 @@ def step_variance(sigma: float, tau_h: float, hours: int) -> float:
     lag = np.arange(1, hours)
     total = hours + 2 * ((hours - lag) * a**lag).sum()
     return float((sigma * STEP_S / 1000) ** 2 * total)
-
-
-def noise(n: int, steps: int, sigma: float, tau_h: float, rng: np.random.Generator) -> np.ndarray:
-    """Velocity errors (n, steps, 2) in m/s, stationary with the given strength and memory."""
-    a = np.exp(-1 / tau_h) if tau_h else 0.0
-    out = rng.standard_normal((n, steps, 2)).astype(np.float32) * sigma
-    for k in range(1, steps):
-        out[:, k] = a * out[:, k - 1] + np.sqrt(1 - a**2) * out[:, k]
-    return out
 
 
 def fit_noise(error_km: dict[int, np.ndarray]) -> dict:
@@ -58,18 +50,6 @@ def fit_noise(error_km: dict[int, np.ndarray]) -> dict:
         by_tau[tau] = {"sigma": round(sigma, 3), "miss": miss, "coverage90": covered}
     tau = min(by_tau, key=lambda t: by_tau[t]["miss"])
     return {"tau_h": tau, "sigma": by_tau[tau]["sigma"], "by_tau": by_tau}
-
-
-def with_noise(base: Correction | None, start: np.ndarray, errors: np.ndarray) -> Correction:
-    """``base`` plus each particle's own velocity error for the hour it is in."""
-    start = start.astype("datetime64[ns]")
-
-    def correction(lat, lon, when, current, wind):  # noqa: ANN001, ANN202
-        hour = ((when - start) / np.timedelta64(1, "h")).astype(int)
-        extra = errors[np.arange(len(lat)), hour]
-        return extra if base is None else extra + base(lat, lon, when, current, wind)
-
-    return correction
 
 
 def ellipse(

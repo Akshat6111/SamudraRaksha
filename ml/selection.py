@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from case_drift import drift_errors, model_correction
-from drift import HOURS
 from geography import Shore
 from model import matrix, train
 from scoring import area_km2
+from sim.drift import HOURS
 from training_data import smoothed, target
 
 SELECT_HOURS = 48

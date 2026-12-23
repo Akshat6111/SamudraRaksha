@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from ensemble import CHI2, ellipse, fit_noise, noise, step_variance
+from ensemble import CHI2, ellipse, fit_noise, step_variance
+from sim.noise import noise
 
 
 @pytest.mark.parametrize("tau_h", [0, 12])

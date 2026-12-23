@@ -25,3 +25,5 @@ copernicusmarine_credentials*
 _netrc
 # os
 .DS_Store
+*.egg-info/
+build/

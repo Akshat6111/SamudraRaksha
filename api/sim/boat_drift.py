@@ -5,10 +5,11 @@ set to zero, so boats and buoys are moved by the same integrator.
 """
 
 import numpy as np
-from drift import HOURS, Correction, Forecast, advect
-from ensemble import noise, with_noise
-from forcing import Cube
-from leeway import JIBE_PER_HOUR, BoatType, Coefficients, draw, jibes, velocity
+
+from sim.drift import HOURS, Correction, Forecast, advect
+from sim.forcing import GridSampler
+from sim.leeway import JIBE_PER_HOUR, BoatType, Coefficients, draw, jibes, velocity
+from sim.noise import noise, with_noise
 
 NO_WINDAGE = {"drogued": 0.0, "undrogued": 0.0}
 ONE_HOUR = np.timedelta64(1, "h")
@@ -38,8 +39,8 @@ def leeway_correction(
 
 
 def boat_cloud(
-    current: Cube,
-    wind: Cube,
+    current: GridSampler,
+    wind: GridSampler,
     lat0: np.ndarray,
     lon0: np.ndarray,
     t0: np.ndarray,

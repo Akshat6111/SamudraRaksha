@@ -4,12 +4,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from buoys import EARTH_RADIUS_KM
-from forcing import Cube
+
+from sim.forcing import GridSampler
+from sim.geo import EARTH_RADIUS_M
 
 PAST_H = 24
 HOURS = (24, 48, 72)
-EARTH_RADIUS_M = EARTH_RADIUS_KM * 1000
 # (lat, lon, time, current (n, 2), wind (n, 2)) -> extra velocity (n, 2), east and north in m/s
 Correction = Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray], np.ndarray]
 
@@ -24,8 +24,8 @@ class Forecast:
 
 
 def advect(
-    current: Cube,
-    wind: Cube,
+    current: GridSampler,
+    wind: GridSampler,
     lat0: np.ndarray,
     lon0: np.ndarray,
     t0: np.ndarray,

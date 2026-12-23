@@ -15,9 +15,9 @@ from pathlib import Path
 import pandas as pd
 from case_drift import drift_errors
 from check_forcing import glorys_cube, wind_cube
-from drift import HOURS
 from ensemble import calibrate, fit_noise, particle_scores
 from scoring import ratio_interval
+from sim.drift import HOURS
 from training_data import deep_cube
 
 ML = Path(__file__).parent

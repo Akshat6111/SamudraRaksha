@@ -2,13 +2,13 @@
 
 import numpy as np
 import pandas as pd
+from sim.geo import distance_km
 
 LAT_MIN, LAT_MAX = 5.0, 23.0
 LON_MIN, LON_MAX = 78.0, 99.0
 MIN_SEGMENT_H = 72
 MAX_SPEED_MS = 5.0  # faster than any real surface current: a bad fix or a fill value
 MAX_JUMP_MS = 3.0  # a position change this fast is a bad satellite fix, not drift
-EARTH_RADIUS_KM = 6371.0
 
 
 def in_box(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
@@ -77,16 +77,6 @@ def _on_grid(part: pd.DataFrame, grid: pd.DatetimeIndex) -> pd.DataFrame:
         out["drogued"] = out["drogued"].astype(bool)
     out["seg_start"] = grid[0]
     return out
-
-
-def distance_km(
-    lat1: np.ndarray, lon1: np.ndarray, lat2: np.ndarray, lon2: np.ndarray
-) -> np.ndarray:
-    """Great-circle distance between two sets of positions given in degrees."""
-    lat1, lon1, lat2, lon2 = (np.radians(v) for v in (lat1, lon1, lat2, lon2))
-    half = np.sin((lat2 - lat1) / 2) ** 2
-    half += np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
-    return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(half))
 
 
 def implied_speed(df: pd.DataFrame) -> pd.Series:

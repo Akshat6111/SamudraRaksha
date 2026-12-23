@@ -11,10 +11,10 @@ import pandas as pd
 from buoys import distance_km
 from case_drift import deep_correction, drift_errors
 from check_forcing import fit_windage, glorys_cube, wind_cube
-from drift import HOURS, persist
-from features import BASE, DEEP, ERROR, LIVE_SOURCES, PLACE, TRACK
 from model import save
 from selection import Trials, area48, areas, earns_its_place
+from sim.drift import HOURS, persist
+from sim.features import BASE, DEEP, ERROR, LIVE_SOURCES, PLACE, TRACK
 from training_data import (
     add_past,
     deep_cube,

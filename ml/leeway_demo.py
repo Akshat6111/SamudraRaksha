@@ -15,15 +15,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from boat_drift import boat_cloud
 from boat_report import write_boat_section
 from buoys import distance_km
 from check_forcing import glorys_cube, wind_cube
-from drift import HOURS, advect
-from ensemble import noise, with_noise
-from leeway import FISHING, boat_type
 from matplotlib.lines import Line2D
-from probability import KM_PER_DEG, area_km2, containment, prob_grid
+from sim.boat_drift import boat_cloud
+from sim.drift import HOURS, advect
+from sim.leeway import FISHING, boat_type
+from sim.noise import noise, with_noise
+from sim.probability import KM_PER_DEG, area_km2, containment, prob_grid
 
 ML = Path(__file__).parent
 DATA = ML / "data"
