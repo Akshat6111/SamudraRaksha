@@ -27,3 +27,5 @@ _netrc
 .DS_Store
 *.egg-info/
 build/
+# supabase CLI cache
+supabase/.temp/
