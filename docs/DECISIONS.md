@@ -43,3 +43,9 @@
 | 2026-12-23 | `searcher` may post searches and sightings, nothing else | The people on the water are the ones who know an area was searched. Limited to assigned cases once assignments exist (2.3) |
 | 2026-12-23 | Particle paths are saved and weights rebuilt from all evidence | Forcing changes daily, so a rerun would move the map for reasons unrelated to the search. Rebuilding cannot count a report twice |
 | 2026-12-23 | A report that cannot be applied (outside the run, or removing all probability) is refused and not saved | A silent skip would let the control room think the map includes it |
+| 2026-12-24 | One `jobs` table, no `drift_runs`; no `last_fix` column on `trips` | Each would be a second copy that could disagree. The result file is named by the job id, and the last fix is read from `trip_fixes` |
+| 2026-12-24 | Field reports are written only through the API; families and fishers do not see them | Each report must be checked against the map, and an unconfirmed debris report should not reach a family through an app |
+| 2026-12-24 | Withdrawal is a soft delete logged by a database trigger into an append-only table | The log cannot be skipped by a code path. Whoever holds the database password can still disable the trigger |
+| 2026-12-24 | Drift runs are saved uncompressed (about 3 MB) | Compression saved 0.9 MB but cost 0.3 s, and one of 7 runs on Supabase missed the 5 s target. 1 GB holds about 330 runs; old ones are not yet deleted |
+| 2026-12-24 | An idle worker asks the database every 5 s, and is woken at once by a new request | 0.5 s polling would use a large part of the free egress |
+| 2026-12-24 | Database tests run on the one Supabase project, with their own job kind | No Docker or local Postgres. RLS tests are rolled back; other tests remove what they make |

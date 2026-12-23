@@ -76,7 +76,7 @@ ml_correction inputs for a boat: past velocity and error with the boat's average
 - Over 72 h: physics only, with a "not evaluated beyond 72 h" warning (final behaviour in Step 2.4).
 - N = 5,000 particles by default. On the development laptop a 72 h run takes 0.9 s (physics) or 2.6 s (AI) with a peak of 94 MB (`api/benchmark.py`). Hosted times are measured in Step 2.6.
 
-- **API** (`api/main.py`, `api/service/`): one process with one worker thread. A drift is a queued job; its particle paths are saved, so later searches update exactly the cloud that was shown. Weights are rebuilt on every read from all the case's searches and sightings, which have client-made ids so a retry is not counted twice. Login is the Supabase token; the role comes from `profiles`. All endpoints need `controller`, except `/health` (public) and `/search/update` (also `searcher`). Jobs and cases are in memory until Step 2.3.
+- **API** (`api/main.py`, `api/service/`): one process with one worker thread. A drift is a queued job; its particle paths are saved, so later searches update exactly the cloud that was shown. Weights are rebuilt on every read from all the case's searches and sightings, which have client-made ids so a retry is not counted twice. Login is the Supabase token; the role comes from `profiles`. All endpoints need `controller`, except `/health` (public) and `/search/update` (also a `searcher` whose team is assigned to the case). `/search/withdraw` takes a wrong report out of the map; it stays in the database, the database itself writes the audit log, and resending it does not bring it back. Jobs, cases and reports are in Postgres (`service/postgres_store.py`, jobs claimed with `FOR UPDATE SKIP LOCKED`); particle paths are in the private Storage bucket `drift-results`, with the local disk as a cache. Without `DATABASE_URL` everything is kept in memory, for tests.
 
 ### 5.2 Probability map
 - Bin particles into a 2 km grid, smoothed by one cell → probability per cell (POC). The 50% / 90% areas are the most probable cells. Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
@@ -88,9 +88,21 @@ ml_correction inputs for a boat: past velocity and error with the boat's average
 ### 5.4 Search plan (greedy, explainable)
 - Inputs: teams (speed, hours on scene, sweep width; travel time is not counted). Effort = speed × hours × sweep width. Greedily pick the team and rectangle with the highest probability of success per hour, remove that probability and repeat. Output: per-team area + "expected probability of success". The map is smoothed by one cell, which makes a small rectangle's expected success a little low.
 
-## 6. Database (Supabase / PostGIS), main tables
-`profiles(id, role, name, harbour_id)` · `harbours(id, name, geom)` · `boats(id, owner_id, reg_no, type, length_m, leeway_class)` · `trip_fixes(id, trip_id, at, geom, drifting)` · `trips(id, boat_id, harbour_id, crew_count, area geom, depart_at, expected_return_at, last_fix geom, last_fix_at, status)` · `cases(id, trip_id, opened_at, status, lkp geom, lkp_time)` · `drift_runs(id, case_id, params jsonb, status, result_path, created_at)` · `search_sorties(id, case_id, team_id, area geom, pod, done_at)` · `sightings(id, case_id, geom, seen_at, kind, photo_path)` · `alerts(id, user_id, kind, payload, sent_at)` · `push_subscriptions(...)` · `jobs(id, kind, payload, status, locked_at)`.
-RLS: each role sees only what the role table above allows.
+## 6. Database (Supabase / PostGIS)
+Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
+
+| Table | Holds |
+|---|---|
+| `profiles` | role and officer's harbour, one per login; new sign-ups are `public` |
+| `harbours`, `boats`, `boat_family` | 16 harbours (OpenStreetMap town or village points, not harbour mouths), boats, who may follow a boat |
+| `trips`, `trip_fixes` | trips and **every** GPS fix, marked if taken while drifting; the last fix is read from here |
+| `cases`, `jobs` | missing boats (start point or area) and the drift queue |
+| `teams`, `team_members`, `assignments` | which search team has which case |
+| `search_sorties`, `sightings` | field reports, with who sent them and any withdrawal |
+| `audit_log` | withdrawals; append-only |
+| `alerts`, `push_subscriptions` | filled in Step 2.4 |
+
+**Row-level security** applies to the website, which uses the signed-in user's token. A fisher sees their own boats, a family the boat they follow (no search reports), an officer their harbour, a searcher what their team is assigned, a controller everything, a visitor only harbours. Field reports and jobs can be written only through the API. The API connects as the database owner, so RLS does not limit it; its own role checks do. Tests: `supabase/tests/`.
 
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |

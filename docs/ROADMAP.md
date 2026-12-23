@@ -121,6 +121,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - A `controller` can **withdraw** a wrong search report or sighting: a soft delete (who, when, why) kept in an audit log, and the map is rebuilt without it. A retry of a withdrawn report must not bring it back.
 - Seed: ~15 Andhra/Odisha fishing harbours (Visakhapatnam, Kakinada, Nizampatnam, Machilipatnam, Paradip, Gopalpur, Puri, Dhamara, …), 20 demo boats, demo users for every role.
 ✅ An RLS test script proves: a `family` user can't read another boat's trip; a `searcher` sees only assigned sorties.
+**Outcome (24 Dec 2026):** done. 8 migrations, 16 harbours, 20 made-up boats, 9 demo logins; 171 tests pass. Both checks also pass from outside, with real logins against Supabase's API. Over 7 runs of `api/smoke.py --supabase` (laptop to Mumbai, made-up forcing) a 72 h AI job took 4.1–4.7 s (median 4.5) and a physics job 2.7–3.5 s; server peak 155–157 MB.
 
 ### Step 2.4 🟥 Overdue alerts
 - `pg_cron` every 5 min: trips with `now() > expected_return_at + grace` and status `at_sea` → status `overdue`, insert `alerts` rows, open a `case` with LKP = last fix (or the planned area polygon).
@@ -134,11 +135,12 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - The API loads the latest forcing at startup and every 6 h.
 - The file must also hold **past** days, in the format of `sim/forcing.py`: a drift starts at the last fix, which may be days old, and the AI needs the 24 h before that.
 - The job reads the Copernicus credentials from **GitHub Secrets**, never from the repo.
+- **Clean up old drift results** before Storage fills (about 3 MB a run, 1 GB free): keep the latest few runs of each case and delete older files from the `drift-results` bucket. Never delete a case's latest finished run, which search updates use.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
 ### Step 2.6 🟥 Deploy API (likely Heroku Basic; Render free as backup)
 - Before signing up: check whether Heroku asks for a card even with the Student Pack credit (if so, 🛑 ask) and what happens when the credit ends. Check that LightGBM's system library (libgomp) is present.
-- Measure the run time on the host with `api/benchmark.py`.
+- Measure the run time on the host with `api/benchmark.py`, and a whole job with the database: the host's distance to Mumbai counts, and the laptop's AI job is already 4.5 s.
 - Start with `uvicorn main:app --workers 1`: hosts may set `WEB_CONCURRENCY`, and each extra process would run its own worker.
 - `render.yaml` with `plan: free`, Python 3.12, start `uvicorn main:app`. Env vars: Supabase URL, service key, JWT settings.
 ✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; Render metrics show RAM < 450 MB.
