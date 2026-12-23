@@ -118,6 +118,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - Store **every** GPS fix of a trip (a `trip_fixes` table), not only the last one; mark which were taken while drifting.
 - Write the Postgres version of `service/store.py` (claim jobs with `FOR UPDATE SKIP LOCKED`) and move drift results to Supabase Storage.
 - Add team assignments, and **limit a `searcher` to their assigned cases** on `POST /search/update` (until then any searcher can report on any case).
+- A `controller` can **withdraw** a wrong search report or sighting: a soft delete (who, when, why) kept in an audit log, and the map is rebuilt without it. A retry of a withdrawn report must not bring it back.
 - Seed: ~15 Andhra/Odisha fishing harbours (Visakhapatnam, Kakinada, Nizampatnam, Machilipatnam, Paradip, Gopalpur, Puri, Dhamara, …), 20 demo boats, demo users for every role.
 ✅ An RLS test script proves: a `family` user can't read another boat's trip; a `searcher` sees only assigned sorties.
 
