@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from sim.boat_drift import boat_cloud
-from sim.correction import load, track_correction
+from sim.correction import GriddedCorrection, load, track_correction
 from sim.forcing import Forcing
 from sim.geo import EARTH_RADIUS_KM, inside_polygon
 from sim.leeway import FISHING, JIBE_PER_HOUR
@@ -26,6 +26,7 @@ MODELS = Path(__file__).parents[1] / "models"
 EVALUATED_H = 72
 MAX_H = 240
 DEFAULT_PARTICLES = 5000
+AI_GRID_DEG = 1 / 12
 HOUR = np.timedelta64(1, "h")
 
 
@@ -38,6 +39,7 @@ class Config:
     ai_features: tuple[str, ...]
     windage: float  # undrogued buoys
     models: Path = MODELS
+    ai_grid_deg: float | None = AI_GRID_DEG  # None runs the model for every particle
 
 
 @lru_cache
@@ -132,7 +134,11 @@ def run_drift(
                 read_boat_type(boat_type),
                 config.windage,
             )["equivalent"][0]
-            base = track_correction(_boosters(config.models), config.ai_features, inputs, t0)
+            model = _boosters(config.models), config.ai_features, inputs, t0
+            if config.ai_grid_deg is None:
+                base = track_correction(*model)
+            else:
+                base = GriddedCorrection(*model, forcing.current, forcing.wind, config.ai_grid_deg)
             mode, noise = "ai", config.ai_noise
             reason = f"drifting fixes span {day.span_h:.0f} h"
 

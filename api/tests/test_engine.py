@@ -134,3 +134,12 @@ def test_forcing_files_round_trip(tmp_path) -> None:  # noqa: ANN001
     loaded.require(TIMES[0], TIMES[-1])
     with pytest.raises(ForcingError, match="historical current"):
         loaded.require(TIMES[0] - HOUR, TIMES[-1])
+
+
+def test_the_gridded_ai_stays_close_to_the_per_particle_one() -> None:
+    options = {"track": fixes(30), "forcing": forcing((0.2, 0.1), (3.0, 6.0)), "n": 500}
+    exact = replace(load_config(), ai_grid_deg=None)
+    a = run_drift((10.0, 85.0), 1.0, T0, 24, config=exact, **options)
+    b = run_drift((10.0, 85.0), 1.0, T0, 24, **options)
+    assert a.mode == b.mode == "ai"
+    assert distance_km(a.lat[-1], a.lon[-1], b.lat[-1], b.lon[-1]).mean() < 1.0
