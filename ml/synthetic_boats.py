@@ -7,10 +7,10 @@ synthetic boat given buoy windage instead of leeway retraces the buoy.
 
 import numpy as np
 import pandas as pd
+import sim.track
 from forcing import Cube, months, windows
-from sim.boat_drift import NO_WINDAGE, leeway_correction
+from sim.boat_drift import leeway_correction
 from sim.drift import EARTH_RADIUS_M, PAST_H, Correction, advect
-from sim.features import velocity_between
 from sim.leeway import BoatType, draw, jibes
 
 FUTURE_H = 72
@@ -132,59 +132,25 @@ def sail(
     return out
 
 
-def physics_guess(
-    current: Cube,
-    wind: Cube,
-    cases: pd.DataFrame,
-    windage: float,
-    kind: BoatType | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Where physics puts each case at ``t0``, starting from its past fix.
-
-    With ``kind`` the wind push is that boat's average downwind leeway (its side is unknown),
-    otherwise ``windage`` x wind.
-    """
-    begin = cases["t0"].to_numpy().astype("datetime64[ns]") - PAST_H * HOUR
-    lat, lon = np.empty(len(cases)), np.empty(len(cases))
-    for part in months(pd.DataFrame({"t0": begin}), "t0"):
-        rows = part.index.to_numpy()
-        near = windows(current, wind, begin[rows].min(), begin[rows].max() + PAST_H * HOUR)
-        correction, fraction = None, windage
-        if kind is not None:
-            mean = draw(kind, len(rows), np.random.default_rng(0), spread=False)
-            correction, fraction = leeway_correction(mean, begin[rows]), NO_WINDAGE["undrogued"]
-        got = advect(
-            *near,
-            cases["lat_past"].to_numpy()[rows],
-            cases["lon_past"].to_numpy()[rows],
-            begin[rows],
-            fraction,
-            hours=(PAST_H,),
-            correction=correction,
-        ).positions[PAST_H]
-        lat[rows], lon[rows] = got
-    return lat, lon
-
-
 def track_inputs(
     current: Cube, wind: Cube, cases: pd.DataFrame, kind: BoatType, windage: float
 ) -> dict[str, np.ndarray]:
-    """The AI's past velocity and error, built three ways, each (n, 4): past_u/v, err_u/v.
-
-    ``equivalent`` removes the boat's extra wind push from the track, so the model sees what a
-    buoy would have done; ``raw`` keeps the boat's velocity but measures the error against its
-    own leeway; ``unchanged`` treats the boat as if it were a buoy.
-    """
-    start = cases["lat0"].to_numpy(), cases["lon0"].to_numpy()
-    past = velocity_between(cases["lat_past"], cases["lon_past"], *start)
-    buoy = physics_guess(current, wind, cases, windage)
-    boat = physics_guess(current, wind, cases, windage, kind)
-    error_buoy = velocity_between(*buoy, *start)
-    error_boat = velocity_between(*boat, *start)
-    begin = cases["lat_past"].to_numpy(), cases["lon_past"].to_numpy()
-    extra = velocity_between(*begin, *boat) - velocity_between(*begin, *buoy)
-    return {
-        "equivalent": np.hstack([past - extra, error_boat]),
-        "raw": np.hstack([past, error_boat]),
-        "unchanged": np.hstack([past, error_buoy]),
-    }
+    """``sim.track.track_inputs`` for many cases, one month of forcing at a time."""
+    t0 = cases["t0"].to_numpy().astype("datetime64[ns]")
+    ends = {name: cases[name].to_numpy() for name in ("lat_past", "lon_past", "lat0", "lon0")}
+    out: dict[str, np.ndarray] = {}
+    for part in months(pd.DataFrame({"t0": t0 - PAST_H * HOUR}), "t0"):
+        rows = part.index.to_numpy()
+        begin = part["t0"].to_numpy()
+        near = windows(current, wind, begin.min(), begin.max() + PAST_H * HOUR)
+        got = sim.track.track_inputs(
+            *near,
+            (ends["lat_past"][rows], ends["lon_past"][rows]),
+            (ends["lat0"][rows], ends["lon0"][rows]),
+            t0[rows],
+            kind,
+            windage,
+        )
+        for name, values in got.items():
+            out.setdefault(name, np.empty((len(cases), 4)))[rows] = values
+    return out

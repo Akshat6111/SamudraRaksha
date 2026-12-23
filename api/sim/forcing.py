@@ -5,6 +5,8 @@ NetCDF tiles with them; the API holds small arrays in memory with ``ArrayCube``.
 """
 
 from itertools import product
+from pathlib import Path
+from typing import Self
 
 import numpy as np
 
@@ -123,6 +125,81 @@ class ArrayCube(GridSampler):
 
     def _gather(self, t: np.ndarray, y: np.ndarray, x: np.ndarray) -> dict[str, np.ndarray]:
         return {name: a[t, y, x].astype(float) for name, a in self.data.items()}
+
+
+class Forcing:
+    """The current and wind that drive one drift.
+
+    A forcing file is an ``.npz`` with, for ``cur`` and ``wind``: ``_time`` (ns since 1970, the
+    moment each value stands for, so a daily mean is at midday), ``_lat``, ``_lon``, ``_u`` and
+    ``_v`` (time, lat, lon; m/s towards east and north; NaN on land) and ``_step_h``.
+    """
+
+    source = "made-up"
+
+    def __init__(self, current: GridSampler, wind: GridSampler) -> None:
+        self.current = current
+        self.wind = wind
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        """Read a forcing file."""
+        with np.load(path, allow_pickle=False) as file:
+            cubes = [
+                ArrayCube(
+                    file[f"{part}_time"].astype("datetime64[ns]"),
+                    file[f"{part}_lat"],
+                    file[f"{part}_lon"],
+                    {"u": file[f"{part}_u"], "v": file[f"{part}_v"]},
+                    int(file[f"{part}_step_h"]),
+                )
+                for part in ("cur", "wind")
+            ]
+        return cls(*cubes)
+
+    def save(self, path: Path) -> None:
+        """Write a forcing file; only for grids held in memory."""
+        out = {}
+        for part, cube in (("cur", self.current), ("wind", self.wind)):
+            if not isinstance(cube, ArrayCube):
+                raise TypeError("only in-memory grids can be saved")
+            u, v = (cube.data[name] for name in cube.variables)
+            out |= {
+                f"{part}_time": cube.times,
+                f"{part}_lat": cube.lats,
+                f"{part}_lon": cube.lons,
+                f"{part}_u": u,
+                f"{part}_v": v,
+                f"{part}_step_h": cube.step_ns // HOUR_NS,
+            }
+        np.savez_compressed(path, **out)
+
+    def require(self, start: np.datetime64, end: np.datetime64) -> None:
+        """Raise ``ForcingError`` unless both grids cover ``start`` to ``end``."""
+        low, high = (np.datetime64(t, "ns").astype("int64") for t in (start, end))
+        for name, cube in (("current", self.current), ("wind", self.wind)):
+            if low < cube.times[0] or high > cube.times[-1]:
+                first, last = cube.times[[0, -1]].astype("datetime64[ns]").astype("datetime64[h]")
+                raise ForcingError(
+                    f"{self.source} {name} covers {first} to {last} UTC, but the drift needs "
+                    f"{np.datetime64(start, 'h')} to {np.datetime64(end, 'h')}"
+                )
+
+
+class HistoricalForcing(Forcing):
+    """Past currents and wind, for replays."""
+
+    source = "historical"
+
+
+class ForecastForcing(Forcing):
+    """Recent and forecast currents and wind, for live cases."""
+
+    source = "forecast"
+
+
+class ForcingError(ValueError):
+    """The stored forcing does not cover the drift."""
 
 
 def _bracket_space(
