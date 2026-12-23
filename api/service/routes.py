@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+import httpx
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sim.engine import DriftResult
@@ -9,15 +10,15 @@ from sim.forcing import GridSampler
 from sim.plan import Team, plan_search
 from sim.probability import prob_grid
 
-from service.auth import require_role
+from service.auth import User, require_role
 from service.evidence import hour_index, reweight
 from service.geojson import probability_map
-from service.schemas import DriftRequest, PlanRequest, UpdateRequest
+from service.schemas import DriftRequest, PlanRequest, UpdateRequest, WithdrawRequest
 from service.store import Evidence, EvidenceConflictError, Job, Sighting, Sortie, Store
 
 router = APIRouter()
 controller = Depends(require_role("controller"))
-# Step 2.3 adds assignments; a searcher is then limited to the cases they are assigned to
+# a searcher is limited to the cases their team is assigned to
 field_report = Depends(require_role("controller", "searcher"))
 
 
@@ -42,6 +43,7 @@ def start_drift(body: DriftRequest, request: Request) -> dict:
     store: Store = request.app.state.store
     _require_case(store, body.case_id)
     job = store.enqueue(body.case_id, body.hours)
+    request.app.state.worker.wake()
     return {"job_id": job.id, "status": job.status, "hours": job.hours}
 
 
@@ -54,7 +56,7 @@ def get_drift(job_id: str, request: Request, hour: int | None = Query(None, ge=0
     out = {"job_id": job.id, "case_id": job.case_id, "status": job.status, "hours": job.hours}
     if job.status != "done":
         return out | {"error": job.error}
-    run = request.app.state.results.load(job.id)
+    run = _load(request, job.id)
     return out | _map(run, store.evidence(job.case_id), _check_hour(run, hour))
 
 
@@ -86,28 +88,43 @@ def search_plan(body: PlanRequest, request: Request) -> dict:
     }
 
 
-@router.post("/search/update", dependencies=[field_report])
-def search_update(body: UpdateRequest, request: Request) -> dict:
+@router.post("/search/update")
+def search_update(body: UpdateRequest, request: Request, user: User = field_report) -> dict:
     store: Store = request.app.state.store
+    if user.role == "searcher" and not store.is_assigned(user.id, body.case_id):
+        raise HTTPException(403, "your team is not assigned to this case")
     job, run = _latest_run(request, body.case_id)
     hour = _check_hour(run, body.hour)
     sent = Evidence(
         tuple(Sortie(s.id, tuple(map(tuple, s.area)), s.pod, s.done_at) for s in body.sorties),
         tuple(Sighting(**s.model_dump()) for s in body.sightings),
     )
-    # checked and saved together, so two requests cannot each pass on their own
-    with request.app.state.evidence_lock:
-        known = store.evidence(body.case_id)
-        try:
-            new = known.new_items(sent)
-        except EvidenceConflictError as error:
-            raise HTTPException(409, str(error)) from None
-        skipped = reweight(run, known.plus(new)).skipped
+
+    def usable(in_force: Evidence, new: Evidence) -> None:
+        skipped = reweight(run, in_force.plus(new)).skipped
         refused = {key: why for key, why in skipped.items() if key in new.ids()}
         if refused:
             detail = "; ".join(f"{key}: {why}" for key, why in refused.items())
             raise HTTPException(422, f"nothing was saved: {detail}")
-        store.add_evidence(body.case_id, new)
+
+    try:
+        gone = store.add_evidence(body.case_id, sent, user.id, usable)
+    except EvidenceConflictError as error:
+        raise HTTPException(409, str(error)) from None
+    out = {"job_id": job.id} | _map(run, store.evidence(body.case_id), hour)
+    out["withdrawn"] = sorted(gone)
+    out["warnings"] += [f"report {key} was withdrawn earlier and stays out" for key in sorted(gone)]
+    return out
+
+
+@router.post("/search/withdraw")
+def search_withdraw(body: WithdrawRequest, request: Request, user: User = controller) -> dict:
+    """Take a wrong report out of the map; it stays in the database and the audit log."""
+    store: Store = request.app.state.store
+    job, run = _latest_run(request, body.case_id)
+    hour = _check_hour(run, body.hour)
+    if not store.withdraw(body.case_id, body.kind, body.id, user.id, body.reason):
+        raise HTTPException(404, "no such report")
     return {"job_id": job.id} | _map(run, store.evidence(body.case_id), hour)
 
 
@@ -122,7 +139,14 @@ def _latest_run(request: Request, case_id: str) -> tuple[Job, DriftResult]:
     job = store.latest_done(case_id)
     if job is None:
         raise HTTPException(409, "this case has no finished drift run yet")
-    return job, request.app.state.results.load(job.id)
+    return job, _load(request, job.id)
+
+
+def _load(request: Request, job_id: str) -> DriftResult:
+    try:
+        return request.app.state.results.load(job_id)
+    except (OSError, httpx.HTTPError):
+        raise HTTPException(503, "cannot read the saved drift run; try again") from None
 
 
 def _check_hour(run: DriftResult, hour: int | None) -> int:

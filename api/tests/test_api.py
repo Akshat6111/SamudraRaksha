@@ -30,7 +30,7 @@ def auth(user: str = "ctl") -> dict:
 
 @pytest.fixture
 def api(tmp_path: Path) -> TestClient:
-    store = MemoryStore(roles=dict(ROLES))
+    store = MemoryStore(roles=dict(ROLES), assigned={("sea", "c1")})
     store.add_cases([Case("c1", (10.0, 85.0), T0), Case("c2", (10.0, 85.0), T0)])
     app = create_app(
         Settings(results_dir=tmp_path, cors_origins=("https://web.example",)),
@@ -139,6 +139,41 @@ def test_a_searcher_can_report_but_nothing_else(api: TestClient) -> None:
     assert update(api, "fam", sorties=[sortie("s2")]).status_code == 403
 
 
+def test_a_searcher_needs_an_assignment(api: TestClient) -> None:
+    run(api)
+    api.app.state.store.assigned.clear()
+    got = update(api, "sea", sorties=[sortie()])
+    assert got.status_code == 403 and "assigned" in got.json()["detail"]
+    assert update(api, "sea", case_id="c2", sorties=[sortie()]).status_code == 403
+    assert not api.app.state.store.evidence("c1").sorties
+
+
+def withdraw(api: TestClient, user: str = "ctl", **changes: object) -> object:
+    body = {"case_id": "c1", "kind": "sortie", "id": "s1", "reason": "wrong area"} | changes
+    return api.post("/search/withdraw", json=body, headers=auth(user))
+
+
+def test_a_withdrawn_search_leaves_the_map_as_if_it_never_happened(api: TestClient) -> None:
+    job = run(api)
+    before = api.get(f"/drift/{job}", headers=auth()).json()
+    assert update(api, sorties=[sortie()]).json()["cells"] != before["cells"]
+    assert withdraw(api).json()["cells"] == before["cells"]
+    assert withdraw(api).status_code == 200  # twice changes nothing
+    retried = update(api, sorties=[sortie()]).json()
+    assert retried["cells"] == before["cells"] and retried["withdrawn"] == ["s1"]
+    assert any("withdrawn" in w for w in retried["warnings"])
+
+
+def test_only_a_controller_can_withdraw_and_must_say_why(api: TestClient) -> None:
+    run(api)
+    update(api, sorties=[sortie()])
+    assert withdraw(api, "sea").status_code == 403
+    assert withdraw(api, reason="  ").status_code == 422
+    assert withdraw(api, id="nothing").status_code == 404
+    assert withdraw(api, kind="sighting").status_code == 404
+    assert len(api.app.state.store.evidence("c1").sorties) == 1
+
+
 @pytest.mark.parametrize(
     ("method", "path"),
     [
@@ -146,6 +181,7 @@ def test_a_searcher_can_report_but_nothing_else(api: TestClient) -> None:
         ("get", "/drift/x"),
         ("post", "/search/plan"),
         ("post", "/search/update"),
+        ("post", "/search/withdraw"),
     ],
 )
 def test_every_endpoint_but_health_needs_a_login(api: TestClient, method: str, path: str) -> None:

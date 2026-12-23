@@ -1,11 +1,11 @@
 """The drift API. Start with:  uvicorn main:app --workers 1
 
-One process only: the drift worker is a thread inside it, and until Step 2.3 the jobs are kept in
-its memory. Configuration comes from environment variables (see ``.env.example``).
+One process only: the drift worker is a thread inside it. Configuration comes from environment
+variables (see ``.env.example``); without ``DATABASE_URL`` everything is kept in memory.
+Locally: ``uvicorn main:app --env-file ../.env``.
 """
 
 import logging
-import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,6 +13,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from service.auth import Verifier
+from service.bucket import Bucket, SupabaseBucket
+from service.postgres_store import PostgresStore
 from service.results import Results
 from service.routes import router
 from service.settings import Settings
@@ -32,23 +34,26 @@ def create_app(
 ) -> FastAPI:
     """Build the app; anything not given is made from the settings."""
     settings = settings or Settings.from_env()
-    store = store or MemoryStore()
-    results = Results(settings.results_dir)
+    store = store or _make_store(settings)
+    results = Results(settings.results_dir, _make_bucket(settings))
     worker = Worker(store, results, forcing or _load_forcing(settings))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if isinstance(store, MemoryStore):
+            log.warning("cases and jobs are kept in memory only (no DATABASE_URL)")
         if start_worker:
             worker.start()
         yield
         worker.stop()
+        if isinstance(store, PostgresStore):
+            store.close()
 
     app = FastAPI(title="SamudraRaksha drift API", lifespan=lifespan)
     app.state.store = store
     app.state.results = results
     app.state.worker = worker
     app.state.verifier = verifier or Verifier.from_settings(settings)
-    app.state.evidence_lock = threading.Lock()
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     if settings.cors_origins:
         app.add_middleware(
@@ -59,6 +64,19 @@ def create_app(
         )
     app.include_router(router)
     return app
+
+
+def _make_store(settings: Settings) -> Store:
+    if settings.database_url:
+        return PostgresStore(settings.database_url)
+    return MemoryStore()
+
+
+def _make_bucket(settings: Settings) -> Bucket | None:
+    """Only with a database: results in memory-only mode have nothing to outlive."""
+    if settings.database_url and settings.supabase_url and settings.secret_key:
+        return SupabaseBucket(settings.supabase_url, settings.secret_key)
+    return None
 
 
 def _load_forcing(settings: Settings) -> Forcing | None:

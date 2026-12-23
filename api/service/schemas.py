@@ -2,12 +2,20 @@
 
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 from sim.engine import EVALUATED_H, MAX_H
 
 Id = Annotated[str, Field(min_length=1, max_length=64)]
 Latitude = Annotated[float, Field(ge=-90, le=90)]
 Longitude = Annotated[float, Field(ge=-180, le=180)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class Request(BaseModel):
@@ -66,3 +74,11 @@ class UpdateRequest(Request):
         if not self.sorties and not self.sightings:
             raise ValueError("send at least one sortie or sighting")
         return self
+
+
+class WithdrawRequest(Request):
+    case_id: Id
+    kind: Literal["sortie", "sighting"]
+    id: Id
+    reason: Reason  # kept in the audit log
+    hour: int | None = Field(None, ge=0, le=MAX_H)  # which hour's map to return; default last

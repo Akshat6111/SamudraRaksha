@@ -1,13 +1,12 @@
 """Where cases, jobs and search evidence are kept.
 
 ``Store`` is what the service needs. ``MemoryStore`` keeps everything in the process, so it is
-lost on restart; Step 2.3 adds the Postgres version, which claims jobs with
-``FOR UPDATE SKIP LOCKED``.
+lost on restart and is meant for tests; ``postgres_store.PostgresStore`` is the real one.
 """
 
 import threading
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -18,6 +17,7 @@ from sim.track import Fix
 LOCK_TIMEOUT = timedelta(minutes=10)
 MAX_ATTEMPTS = 3
 ACTIVE = ("queued", "running")
+SORTIE, SIGHTING = "sortie", "sighting"
 
 
 @dataclass(frozen=True)
@@ -96,9 +96,34 @@ class Evidence:
     def ids(self) -> set[str]:
         return {item.id for item in (*self.sorties, *self.sightings)}
 
+    def keyed(self) -> Iterator[tuple[str, str]]:
+        """(kind, id) of every item; an id is unique only within its kind."""
+        yield from ((SORTIE, item.id) for item in self.sorties)
+        yield from ((SIGHTING, item.id) for item in self.sightings)
+
+    def without(self, keys: set[tuple[str, str]]) -> "Evidence":
+        """All items except those with one of these (kind, id) keys."""
+        return Evidence(
+            tuple(i for i in self.sorties if (SORTIE, i.id) not in keys),
+            tuple(i for i in self.sightings if (SIGHTING, i.id) not in keys),
+        )
+
 
 class EvidenceConflictError(ValueError):
     """Two different reports carry the same id."""
+
+
+# Called with the reports in force and the ones about to be saved; raises to refuse them all.
+Check = Callable[[Evidence, Evidence], None]
+
+
+def merge(
+    known: Evidence, withdrawn: set[tuple[str, str]], sent: Evidence, check: Check
+) -> tuple[Evidence, set[str]]:
+    """What to save from ``sent``, and which of its ids were withdrawn and stay withdrawn."""
+    new = known.new_items(sent)  # includes withdrawn ones, so a retry cannot bring one back
+    check(known.without(withdrawn), new)
+    return new, {key for kind, key in sent.keyed() if (kind, key) in withdrawn}
 
 
 class Store(Protocol):
@@ -113,8 +138,14 @@ class Store(Protocol):
     def fail(self, job_id: str, attempt: int, error: str, retry: bool = False) -> None: ...
     def latest_done(self, case_id: str) -> Job | None: ...
     def queue_length(self) -> int: ...
+    def is_assigned(self, user_id: str, case_id: str) -> bool: ...
     def evidence(self, case_id: str) -> Evidence: ...
-    def add_evidence(self, case_id: str, more: Evidence) -> None: ...
+    def add_evidence(
+        self, case_id: str, sent: Evidence, user_id: str, check: Check
+    ) -> set[str]: ...
+    def withdraw(
+        self, case_id: str, kind: str, item_id: str, user_id: str, reason: str
+    ) -> bool: ...
 
 
 @dataclass
@@ -123,6 +154,8 @@ class MemoryStore:
 
     roles: dict[str, str] = field(default_factory=dict)
     cases: dict[str, Case] = field(default_factory=dict)
+    assigned: set[tuple[str, str]] = field(default_factory=set)  # (user id, case id)
+    withdrawn: dict[tuple[str, str, str], tuple[str, str]] = field(default_factory=dict)
     _jobs: dict[str, Job] = field(default_factory=dict)
     _evidence: dict[str, Evidence] = field(default_factory=dict)
     _finished: int = 0
@@ -191,14 +224,32 @@ class MemoryStore:
         with self._lock:
             return sum(job.status == "queued" for job in self._jobs.values())
 
-    def evidence(self, case_id: str) -> Evidence:
-        return self._evidence.get(case_id, Evidence())
+    def is_assigned(self, user_id: str, case_id: str) -> bool:
+        return (user_id, case_id) in self.assigned
 
-    def add_evidence(self, case_id: str, more: Evidence) -> None:
-        """Keep the new items; sending the same report again changes nothing."""
+    def evidence(self, case_id: str) -> Evidence:
+        """The reports in force: everything saved for the case that was not withdrawn."""
         with self._lock:
-            known = self.evidence(case_id)
-            self._evidence[case_id] = known.plus(known.new_items(more))
+            return self._evidence.get(case_id, Evidence()).without(self._withdrawn_in(case_id))
+
+    def add_evidence(self, case_id: str, sent: Evidence, user_id: str, check: Check) -> set[str]:
+        """Check and keep the new items in one step; a repeated report changes nothing."""
+        with self._lock:
+            known = self._evidence.get(case_id, Evidence())
+            new, gone = merge(known, self._withdrawn_in(case_id), sent, check)
+            self._evidence[case_id] = known.plus(new)
+            return gone
+
+    def withdraw(self, case_id: str, kind: str, item_id: str, user_id: str, reason: str) -> bool:
+        """Take a report out of the map, keeping the first reason; False if there is none."""
+        with self._lock:
+            if (kind, item_id) not in set(self._evidence.get(case_id, Evidence()).keyed()):
+                return False
+            self.withdrawn.setdefault((case_id, kind, item_id), (user_id, reason))
+            return True
+
+    def _withdrawn_in(self, case_id: str) -> set[tuple[str, str]]:
+        return {(kind, key) for case, kind, key in self.withdrawn if case == case_id}
 
     def add_cases(self, cases: Sequence[Case]) -> None:
         """Seed cases, for tests and local runs."""

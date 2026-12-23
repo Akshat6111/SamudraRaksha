@@ -10,7 +10,7 @@ from sim.leeway import BOAT_TYPES
 from service.results import Results
 from service.store import Case, Job, Store
 
-POLL_S = 0.5
+IDLE_S = 5.0  # an idle worker asks the database this often; a new request wakes it at once
 EDGE_SHARE = 0.01  # say so when more than this share of particles met an edge rule
 log = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ class Worker:
         self.results = results
         self.forcing = forcing
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._thread: threading.Thread | None = None
 
     @property
@@ -38,8 +39,13 @@ class Worker:
         self._thread = threading.Thread(target=self._loop, name="drift-worker", daemon=True)
         self._thread.start()
 
+    def wake(self) -> None:
+        """Look for a job now instead of at the next poll."""
+        self._wake.set()
+
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
         if self._thread:
             self._thread.join(timeout=30)
 
@@ -67,7 +73,8 @@ class Worker:
                 log.exception("the worker could not reach the job store")
                 busy = False
             if not busy:
-                self._stop.wait(POLL_S)
+                self._wake.wait(IDLE_S)
+                self._wake.clear()
 
     def _drift(self, job: Job) -> DriftResult:
         case = self.store.get_case(job.case_id)
