@@ -63,15 +63,17 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 ### 5.1 Drift model (per particle, time step 10 min)
 ```
 v_particle = current(x,t) + leeway(wind(x,t), boat_type) + noise   [+ ml_correction with 24 h of drifting fixes]
+ml_correction inputs for a boat: past velocity and error with the boat's average extra wind push removed
 ```
-- `leeway`: downwind = slope·W + offset; crosswind = ±(slope·W + offset), side chosen once per particle (jibing optional); each particle also draws coefficient noise from the table's std.
+- `leeway`: downwind = slope·W + offset; crosswind = ±(slope·W + offset), half the particles on each side, switching with probability 0.04 per hour; each particle also draws coefficient noise from the table's std.
 - `ml_correction`: LightGBM models trained on buoys to predict (buoy velocity − model current − buoy windage). Both use day of year, current u/v, wind u/v and the drogue flag (false for a boat). The with-track model adds the last-24 h velocity, hours since the last fix and the last-24 h error of current + windage. Features and settings are in `api/models/settings.json`. **On the test split only the with-track model beat its baselines, so the product uses physics alone unless fixes taken while drifting span at least 24 h.**
+- The AI with boat leeway passed an indirect check on validation years (`docs/EVALUATION.md`, Step 1.7). It has not been tested on a real boat, and boat search areas have no coverage check.
 - Particle noise: a slowly changing velocity error per particle (strength and memory time fitted on validation), in place of an independent random walk.
 - Uncertainty of the start point: a point (last GPS) or a polygon (planned fishing area), sampled uniformly.
 - N = 5,000 particles by default. Each 72 h run takes about 0.6 s of CPU on Render (estimated from a local benchmark).
 
 ### 5.2 Probability map
-- Bin particles into a 2 km grid → probability per cell (POC). Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
+- Bin particles into a 2 km grid, smoothed by one cell → probability per cell (POC). The 50% / 90% areas are the most probable cells. Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
 
 ### 5.3 Search update (Bayesian, like the US Coast Guard's SAROPS)
 - A searched polygon with probability of detection POD (default 0.7, depends on visibility/boat size): for particles inside, `w ← w·(1−POD)`; renormalise.

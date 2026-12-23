@@ -518,3 +518,181 @@ Written by `python ml/05_evaluate.py`; do not edit by hand. Truth is NOAA drifti
 | AI, with track | Start inside the demo box | 72 h | 654 | 61% (55 to 67) | 3,008 | 90% (87 to 92) | 9,993 |
 
 <!-- models:end -->
+
+<!-- boats:start -->
+
+## Step 1.7: boat leeway
+
+Written by `python ml/boat_report.py` from the results of `ml/06_physics_noise.py`, `ml/06_boat_leeway.py` and `ml/leeway_demo.py`; do not edit by hand. Boat wind push uses US Coast Guard leeway coefficients (OpenDrift's table), not measurements of Indian boats.
+
+### Noise for physics-only drift (validation years)
+
+The product uses the undrogued fit. 500 sampled cases, 200 particles, ellipses.
+
+| Fitted on | Sigma, memory | Lead | In 50% | In 90% | 90% area, km² |
+| --- | --- | --- | --- | --- | --- |
+| undrogued | 0.158 m/s, 96 h | 24 h | 51% | 88% | 2,440 |
+| undrogued | 0.158 m/s, 96 h | 48 h | 56% | 90% | 9,189 |
+| undrogued | 0.158 m/s, 96 h | 72 h | 56% | 92% | 19,600 |
+| all | 0.178 m/s, 48 h | 24 h | 54% | 89% | 2,876 |
+| all | 0.178 m/s, 48 h | 48 h | 55% | 90% | 10,075 |
+| all | 0.178 m/s, 48 h | 72 h | 58% | 89% | 20,475 |
+
+### Physics-only drift on the test buoys (one run, nothing tuned from it)
+
+Buoys with buoy windage, not boats.
+
+| Test cases | Lead | Inside 50% | Inside 90% | 90% area, km² |
+| --- | --- | --- | --- | --- |
+| all | 24 h | 60% (57% to 63%) | 92% (90% to 93%) | 2,467 |
+| all | 48 h | 64% (61% to 68%) | 93% (92% to 95%) | 9,194 |
+| all | 72 h | 66% (63% to 70%) | 94% (93% to 95%) | 19,617 |
+| undrogued | 24 h | 52% (46% to 60%) | 88% (85% to 91%) | 2,463 |
+| undrogued | 48 h | 56% (50% to 64%) | 91% (87% to 94%) | 9,205 |
+| undrogued | 72 h | 59% (52% to 66%) | 92% (88% to 95%) | 19,700 |
+
+### Does the with-track AI work with boat leeway? (validation years)
+
+Rule fixed before the run: at 48 h the 95% buoy-bootstrap interval of AI − physics and of AI − persistence must lie below 0, in test A and in test B for every boat type. Neither test uses a real boat, and the validation years also helped choose the model, so both lean optimistic.
+
+Two more limits of test B: the forecast is told the right boat type, which a real case may get wrong; and the training-range check is weak, because the range is the minimum and maximum over all training rows, which extreme buoys set wide.
+
+**Result:** test A pass; test B FISHING-VESSEL-1 pass, SKIFF-1 pass, SKIFF-3 pass; inputs chosen: buoy-equivalent inputs. The rule **passes**: boats may use the AI with 24 h of drifting fixes.
+
+**Test A: trained on drogued buoys, applied to undrogued** (5,437 cases, 22 buoys). Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + buoy windage | 705 (619 to 839) | 2,477 (2,158 to 2,960) | 5,157 (4,515 to 6,135) |
+| Persistence | 297 (224 to 412) | 1,429 (1,098 to 1,957) | 4,082 (3,261 to 5,529) |
+| AI trained on drogued buoys | 281 (226 to 370) | 1,162 (957 to 1,464) | 2,997 (2,495 to 3,666) |
+| AI, shipped model | 272 (224 to 349) | 1,122 (902 to 1,421) | 2,871 (2,370 to 3,509) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI trained on drogued buoys − Current + buoy windage | -1,315 (-1,590 to -1,037) |
+| AI trained on drogued buoys − Persistence | -267 (-525 to -115) |
+
+**Test B: semi-synthetic boats** (5,437 cases, 0 dropped for gaps). Real undrogued tracks and current errors, buoy windage swapped for leeway.
+
+**FISHING-VESSEL-1, average coefficients.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 1,149 (993 to 1,346) | 4,283 (3,758 to 4,918) | 9,455 (8,114 to 10,805) |
+| Persistence | 457 (368 to 585) | 2,380 (2,013 to 2,924) | 6,928 (5,882 to 8,459) |
+| AI, buoy-equivalent inputs | 386 (320 to 477) | 1,760 (1,480 to 2,161) | 4,482 (3,699 to 5,438) |
+| AI, raw boat inputs | 409 (337 to 498) | 1,871 (1,555 to 2,248) | 4,695 (3,860 to 5,697) |
+| AI, inputs unchanged | 482 (396 to 600) | 2,108 (1,736 to 2,540) | 5,152 (4,205 to 6,293) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -2,522 (-2,888 to -2,187) |
+| AI, buoy-equivalent inputs − Persistence | -619 (-914 to -444) |
+
+Cases with a track input outside the training range: 0.0%.
+
+**FISHING-VESSEL-1, own side and spread.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 1,159 (1,047 to 1,307) | 3,886 (3,404 to 4,500) | 7,920 (6,964 to 9,340) |
+| Persistence | 671 (533 to 861) | 3,270 (2,679 to 4,042) | 8,550 (7,068 to 10,706) |
+| AI, buoy-equivalent inputs | 519 (440 to 647) | 2,114 (1,738 to 2,555) | 4,807 (4,070 to 5,800) |
+| AI, raw boat inputs | 542 (462 to 668) | 2,182 (1,824 to 2,672) | 4,956 (4,218 to 5,923) |
+| AI, inputs unchanged | 639 (520 to 776) | 2,469 (2,015 to 2,986) | 5,447 (4,478 to 6,572) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -1,772 (-2,044 to -1,504) |
+| AI, buoy-equivalent inputs − Persistence | -1,156 (-1,556 to -882) |
+
+Cases with a track input outside the training range: 0.0%.
+
+**SKIFF-1, average coefficients.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 813 (717 to 962) | 2,957 (2,596 to 3,506) | 6,248 (5,609 to 7,241) |
+| Persistence | 414 (327 to 544) | 2,150 (1,733 to 2,750) | 6,223 (5,125 to 8,045) |
+| AI, buoy-equivalent inputs | 301 (250 to 384) | 1,287 (1,070 to 1,604) | 3,356 (2,792 to 4,092) |
+| AI, raw boat inputs | 336 (281 to 422) | 1,426 (1,189 to 1,740) | 3,622 (3,021 to 4,299) |
+| AI, inputs unchanged | 484 (388 to 607) | 1,887 (1,542 to 2,314) | 4,390 (3,660 to 5,343) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -1,670 (-2,012 to -1,427) |
+| AI, buoy-equivalent inputs − Persistence | -863 (-1,190 to -624) |
+
+Cases with a track input outside the training range: 0.0%.
+
+**SKIFF-1, own side and spread.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 773 (689 to 910) | 2,703 (2,347 to 3,207) | 5,608 (4,787 to 6,587) |
+| Persistence | 470 (358 to 626) | 2,414 (1,873 to 3,109) | 6,652 (5,365 to 8,614) |
+| AI, buoy-equivalent inputs | 332 (273 to 422) | 1,364 (1,120 to 1,758) | 3,427 (2,784 to 4,193) |
+| AI, raw boat inputs | 358 (290 to 460) | 1,510 (1,212 to 1,874) | 3,642 (3,016 to 4,484) |
+| AI, inputs unchanged | 507 (403 to 646) | 1,955 (1,601 to 2,470) | 4,307 (3,585 to 5,363) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -1,339 (-1,611 to -1,055) |
+| AI, buoy-equivalent inputs − Persistence | -1,050 (-1,430 to -727) |
+
+Cases with a track input outside the training range: 0.0%.
+
+**SKIFF-3, average coefficients.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 715 (625 to 855) | 2,535 (2,183 to 3,052) | 5,325 (4,682 to 6,380) |
+| Persistence | 317 (242 to 427) | 1,539 (1,197 to 2,087) | 4,424 (3,556 to 5,981) |
+| AI, buoy-equivalent inputs | 275 (222 to 349) | 1,136 (933 to 1,461) | 2,954 (2,424 to 3,622) |
+| AI, raw boat inputs | 282 (231 to 352) | 1,153 (954 to 1,450) | 2,970 (2,464 to 3,674) |
+| AI, inputs unchanged | 304 (249 to 388) | 1,245 (1,023 to 1,537) | 3,135 (2,557 to 3,838) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -1,399 (-1,690 to -1,130) |
+| AI, buoy-equivalent inputs − Persistence | -403 (-698 to -234) |
+
+Cases with a track input outside the training range: 0.0%.
+
+**SKIFF-3, own side and spread.** Median area, km²:
+
+| Method | 24 h | 48 h | 72 h |
+| --- | --- | --- | --- |
+| Current + leeway | 732 (638 to 863) | 2,550 (2,202 to 3,073) | 5,332 (4,665 to 6,250) |
+| Persistence | 337 (253 to 454) | 1,611 (1,254 to 2,179) | 4,637 (3,643 to 6,194) |
+| AI, buoy-equivalent inputs | 284 (231 to 374) | 1,183 (959 to 1,503) | 2,971 (2,433 to 3,766) |
+| AI, raw boat inputs | 290 (235 to 379) | 1,195 (966 to 1,510) | 3,020 (2,494 to 3,736) |
+| AI, inputs unchanged | 319 (252 to 409) | 1,276 (1,055 to 1,594) | 3,144 (2,620 to 3,889) |
+
+| Method − reference | 48 h, km² |
+| --- | --- |
+| AI, buoy-equivalent inputs − Current + leeway | -1,367 (-1,650 to -1,108) |
+| AI, buoy-equivalent inputs − Persistence | -428 (-723 to -257) |
+
+Cases with a track input outside the training range: 0.0%.
+
+### One case as buoy and as boat
+
+Case `300234062423030_1_2016040906`, 5,000 particles, 2 km cells. One case, to show the shape; not an accuracy figure.
+
+![Buoy and fishing boat spread](img/leeway_demo.png)
+
+| Cloud | Lead | 50% area, km² | 90% area, km² |
+| --- | --- | --- | --- |
+| Buoy | 24 h | 788 | 2,580 |
+| Buoy | 48 h | 2,916 | 9,204 |
+| Buoy | 72 h | 5,928 | 18,516 |
+| Fishing boat | 24 h | 1,108 | 3,512 |
+| Fishing boat | 48 h | 4,004 | 12,404 |
+| Fishing boat | 72 h | 7,988 | 25,292 |
+| Fishing boat, no jibing | 24 h | 1,208 | 3,872 |
+| Fishing boat, no jibing | 48 h | 4,768 | 14,600 |
+| Fishing boat, no jibing | 72 h | 10,180 | 31,376 |
+
+<!-- boats:end -->

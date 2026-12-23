@@ -9,3 +9,4 @@ copernicusmarine>=2.5
 h5netcdf>=1.4
 lightgbm>=4.5
 scipy>=1.14
+matplotlib>=3.9

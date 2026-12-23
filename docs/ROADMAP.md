@@ -86,6 +86,7 @@ Compute for each test case the error (km) at 24/48/72 h and the **area needed to
 - Unit test: 10 m/s wind for 24 h → downwind distance ≈ slope × 10 m/s × 86,400 s (+ offset).
 - For boats: velocity = current + **boat leeway** (replaces buoy windage). Add the with-track AI correction only when fixes taken while drifting span at least 24 h (Gate 1). The correction was trained on top of buoy windage, so using it with boat leeway is untested; say so. Write the reason in `docs/DECISIONS.md`.
 ✅ Tests pass. A plot `docs/img/leeway_demo.png` shows buoy vs boat spread for the same case.
+**Outcome (23 Dec 2026):** the AI with boat leeway passed a rule fixed beforehand on validation years, with its track inputs made buoy-equivalent (`docs/EVALUATION.md`). No real boat data was available.
 
 ### Step 1.8 🟦 Real-incident sanity check
 - Collect 5–10 news cases (Andhra/Odisha/Bay of Bengal) with a last-known area and a found location + dates. Put them in `ml/data/news_cases.csv` with source links.
