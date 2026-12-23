@@ -100,6 +100,7 @@ Compute for each test case the error (km) at 24/48/72 h and the **area needed to
 - Pure NumPy functions: `run_drift(start, start_uncertainty, t0, hours, boat_type, n=5000, track=None) -> particles[t]`, `prob_grid(particles, cell_km=2)`, `apply_search(particles, weights, polygon, pod)`, `apply_sighting(...)`, `plan_search(...)`.
 - Forcing comes from an interface: `HistoricalForcing` (for replays) and `ForecastForcing` (for live cases).
 ✅ `pytest api/tests` — tests cover: zero current + zero wind → particles stay put; uniform current moves the cloud by the right distance; searched area with POD 1 → probability inside becomes 0; total weight stays 1.
+**Outcome (23 Dec 2026):** done. `api/sim/` holds the physics that `ml/` also uses. The AI correction is gridded to run fast enough (`ml/07_engine_check.py`); a 72 h, 5,000-particle run takes under 3 s and under 100 MB locally (`api/benchmark.py`).
 
 ### Step 2.2 🟥 FastAPI service (`api/main.py`)
 Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
@@ -119,6 +120,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 
 ### Step 2.4 🟥 Overdue alerts
 - `pg_cron` every 5 min: trips with `now() > expected_return_at + grace` and status `at_sea` → status `overdue`, insert `alerts` rows, open a `case` with LKP = last fix (or the planned area polygon).
+- Decide what happens for boats missing over 72 h (the engine runs physics only, with a warning).
 - Edge Function `send-push` sends Web Push (VAPID keys in Supabase secrets) for new alerts; email backup via Supabase Auth's email is only for login, so alerts show in-app + push.
 ✅ Create a trip with return time 2 min ago → within ~5 min a case appears and a push reaches an Android phone.
 
@@ -126,10 +128,13 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents and Open-Meteo wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
 - Training wind is Copernicus (bias-corrected ERA5, 0.5°) and live wind is a forecast. Record that difference in the limits.
 - The API loads the latest forcing at startup and every 6 h.
+- The file must also hold **past** days, in the format of `sim/forcing.py`: a drift starts at the last fix, which may be days old, and the AI needs the 24 h before that.
 - The job reads the Copernicus credentials from **GitHub Secrets**, never from the repo.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
-### Step 2.6 🟥 Deploy API to Render (free)
+### Step 2.6 🟥 Deploy API (likely Heroku Basic; Render free as backup)
+- Before signing up: check whether Heroku asks for a card even with the Student Pack credit (if so, 🛑 ask) and what happens when the credit ends. Check that LightGBM's system library (libgomp) is present.
+- Measure the run time on the host with `api/benchmark.py`.
 - `render.yaml` with `plan: free`, Python 3.12, start `uvicorn main:app`. Env vars: Supabase URL, service key, JWT settings.
 ✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; Render metrics show RAM < 450 MB.
 🛑 **Gate 2:** demo the API from a script: open case → drift → plan → "searched, nothing found" → updated map. Akshat approves before the frontend starts.

@@ -29,7 +29,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
                          │ supabase-js (auth, RLS,      │ HTTPS (JWT)
                          │ realtime)                    ▼
                ┌─────────▼──────────┐       ┌──────────────────────────┐
-               │ Supabase (free)    │◀─────▶│ Render: FastAPI drift API │
+               │ Supabase (free)    │◀─────▶│ Host: FastAPI drift API   │
                │ Postgres+PostGIS   │ jobs  │ - particle drift sim      │
                │ Auth, RLS          │ table │ - ML current correction   │
                │ Realtime           │       │ - Bayesian search update  │
@@ -60,27 +60,31 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 | Harbours | OpenStreetMap (`harbour`, `fishing` tags) + manual list of ~15 Andhra/Odisha fishing harbours | Trip start points | |
 
 ## 5. Core algorithms
-### 5.1 Drift model (per particle, time step 10 min)
+### 5.1 Drift model (per particle, time step 60 min, as evaluated)
 ```
 v_particle = current(x,t) + leeway(wind(x,t), boat_type) + noise   [+ ml_correction with 24 h of drifting fixes]
 ml_correction inputs for a boat: past velocity and error with the boat's average extra wind push removed
 ```
 - `leeway`: downwind = slope·W + offset; crosswind = ±(slope·W + offset), half the particles on each side, switching with probability 0.04 per hour; each particle also draws coefficient noise from the table's std.
+- Code: `api/sim/`, installed as a package and used by both `ml/` and the API, so the evaluation and the product run the same physics. It depends on numpy, scipy and LightGBM and has nothing host-specific.
 - `ml_correction`: LightGBM models trained on buoys to predict (buoy velocity − model current − buoy windage). Both use day of year, current u/v, wind u/v and the drogue flag (false for a boat). The with-track model adds the last-24 h velocity, hours since the last fix and the last-24 h error of current + windage. Features and settings are in `api/models/settings.json`. **On the test split only the with-track model beat its baselines, so the product uses physics alone unless fixes taken while drifting span at least 24 h.**
 - The AI with boat leeway passed an indirect check on validation years (`docs/EVALUATION.md`, Step 1.7). It has not been tested on a real boat, and boat search areas have no coverage check.
 - Particle noise: a slowly changing velocity error per particle (strength and memory time fitted on validation), in place of an independent random walk.
 - Uncertainty of the start point: a point (last GPS) or a polygon (planned fishing area), sampled uniformly.
-- N = 5,000 particles by default. Each 72 h run takes about 0.6 s of CPU on Render (estimated from a local benchmark).
+- **AI speed:** for one boat the correction depends only on place and time, so it runs once an hour on 1/12° grid points next to particles and is interpolated. On 48 validation cases at 48 h this moved the cloud centre 0.07 km and changed the 90% area by 0.06% (medians, `ml/07_engine_check.py`).
+- **With-track rules** (`sim/track.py`): only the latest unbroken run of drifting fixes counts; it must span 24 h, have a fix within 1.5 h of 24 h before the last one, and the drift must start at the last one.
+- Over 72 h: physics only, with a "not evaluated beyond 72 h" warning (final behaviour in Step 2.4).
+- N = 5,000 particles by default. On the development laptop a 72 h run takes 0.9 s (physics) or 2.6 s (AI) with a peak of 94 MB (`api/benchmark.py`). Hosted times are measured in Step 2.6.
 
 ### 5.2 Probability map
 - Bin particles into a 2 km grid, smoothed by one cell → probability per cell (POC). The 50% / 90% areas are the most probable cells. Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
 
 ### 5.3 Search update (Bayesian, like the US Coast Guard's SAROPS)
-- A searched polygon with probability of detection POD (default 0.7, depends on visibility/boat size): for particles inside, `w ← w·(1−POD)`; renormalise.
-- Sighting of debris at point P at time t: reweight particles by a Gaussian kernel around P at t, then continue the drift.
+- A searched polygon with probability of detection POD (the planner gives 1 − exp(−effort / area) for its own rectangles): for particles inside, `w ← w·(1−POD)`; renormalise.
+- Sighting of debris at point P at time t: reweight whole particle paths by a Gaussian (5 km) around P at t, so every later map follows.
 
 ### 5.4 Search plan (greedy, explainable)
-- Inputs: teams (speed, hours, sweep width). Candidate rectangles cover high-POC cells. Greedily give each team the rectangle with the highest probability per hour, then remove its probability and repeat. Output: per-team area + "expected probability of success".
+- Inputs: teams (speed, hours on scene, sweep width; travel time is not counted). Effort = speed × hours × sweep width. Greedily pick the team and rectangle with the highest probability of success per hour, remove that probability and repeat. Output: per-team area + "expected probability of success". The map is smoothed by one cell, which makes a small rectangle's expected success a little low.
 
 ## 6. Database (Supabase / PostGIS), main tables
 `profiles(id, role, name, harbour_id)` · `harbours(id, name, geom)` · `boats(id, owner_id, reg_no, type, length_m, leeway_class)` · `trip_fixes(id, trip_id, at, geom, drifting)` · `trips(id, boat_id, harbour_id, crew_count, area geom, depart_at, expected_return_at, last_fix geom, last_fix_at, status)` · `cases(id, trip_id, opened_at, status, lkp geom, lkp_time)` · `drift_runs(id, case_id, params jsonb, status, result_path, created_at)` · `search_sorties(id, case_id, team_id, area geom, pod, done_at)` · `sightings(id, case_id, geom, seen_at, kind, photo_path)` · `alerts(id, user_id, kind, payload, sent_at)` · `push_subscriptions(...)` · `jobs(id, kind, payload, status, locked_at)`.
@@ -89,7 +93,8 @@ RLS: each role sees only what the role table above allows.
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |
 |---|---|---|
-| Render free | 512 MB RAM, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
+| Heroku Basic (likely host, GitHub Student Pack credit; confirmed in Step 2.6) | 512 MB RAM, shared CPU, always on | Peak about 94 MB locally |
+| Render free (backup) | 512 MB RAM, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
 | Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
 | Vercel Hobby | non-commercial, 100 GB transfer | Fine |
 | Open-Meteo | 10,000 calls/day non-commercial; each location and each 14 days counts as a call | Forecasts, plus a small one-off ERA5 comparison |
