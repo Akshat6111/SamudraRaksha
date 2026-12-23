@@ -111,10 +111,13 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - `GET /health`.
 - A background worker thread inside the same process takes jobs from the Supabase `jobs` table (`FOR UPDATE SKIP LOCKED`).
 ✅ Local: `uvicorn` runs; `pytest` API tests pass; a 72 h, 5,000-particle job finishes in < 5 s locally. Peak RAM < 300 MB (`/usr/bin/time -v`).
+**Outcome (23 Dec 2026):** done with jobs and cases **in memory**; the Postgres store moved to Step 2.3, because the tables do not exist yet. `searcher` may also call `POST /search/update`. Over 7 runs of `api/smoke.py` (made-up data, laptop) a 72 h AI job took 3.1–4.8 s (median 3.7) and a physics job 1.6–2.2 s; server peak 128–130 MB. Memory is read inside the server, as `/usr/bin/time` is not on Windows.
 
 ### Step 2.3 🟥 Supabase project
 - Migrations in `supabase/migrations/`: enable PostGIS; tables from ARCHITECTURE §6; RLS policies per role; `jobs` table.
 - Store **every** GPS fix of a trip (a `trip_fixes` table), not only the last one; mark which were taken while drifting.
+- Write the Postgres version of `service/store.py` (claim jobs with `FOR UPDATE SKIP LOCKED`) and move drift results to Supabase Storage.
+- Add team assignments, and **limit a `searcher` to their assigned cases** on `POST /search/update` (until then any searcher can report on any case).
 - Seed: ~15 Andhra/Odisha fishing harbours (Visakhapatnam, Kakinada, Nizampatnam, Machilipatnam, Paradip, Gopalpur, Puri, Dhamara, …), 20 demo boats, demo users for every role.
 ✅ An RLS test script proves: a `family` user can't read another boat's trip; a `searcher` sees only assigned sorties.
 
@@ -135,6 +138,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 ### Step 2.6 🟥 Deploy API (likely Heroku Basic; Render free as backup)
 - Before signing up: check whether Heroku asks for a card even with the Student Pack credit (if so, 🛑 ask) and what happens when the credit ends. Check that LightGBM's system library (libgomp) is present.
 - Measure the run time on the host with `api/benchmark.py`.
+- Start with `uvicorn main:app --workers 1`: hosts may set `WEB_CONCURRENCY`, and each extra process would run its own worker.
 - `render.yaml` with `plan: free`, Python 3.12, start `uvicorn main:app`. Env vars: Supabase URL, service key, JWT settings.
 ✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; Render metrics show RAM < 450 MB.
 🛑 **Gate 2:** demo the API from a script: open case → drift → plan → "searched, nothing found" → updated map. Akshat approves before the frontend starts.

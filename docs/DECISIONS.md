@@ -39,3 +39,7 @@
 | 2026-12-23 | Only the latest unbroken run of drifting fixes can feed the AI | If the boat motored in between, the 24 h before is not all drift |
 | 2026-12-23 | Over 72 h: physics only with a "not evaluated beyond 72 h" warning | Nothing longer was evaluated. Final behaviour in Step 2.4 |
 | 2026-12-23 | Likely API host: Heroku Basic (Student Pack credit), Render free as backup; the engine has nothing host-specific | Always on, so no cold start. Before Step 2.6: check whether a card is required and what happens when the credit ends |
+| 2026-12-23 | Step 2.2 keeps jobs and cases in memory behind a `Store` interface; Postgres comes in Step 2.3 | No tables or local Postgres yet. The `SKIP LOCKED` claim is unproven until then |
+| 2026-12-23 | `searcher` may post searches and sightings, nothing else | The people on the water are the ones who know an area was searched. Limited to assigned cases once assignments exist (2.3) |
+| 2026-12-23 | Particle paths are saved and weights rebuilt from all evidence | Forcing changes daily, so a rerun would move the map for reasons unrelated to the search. Rebuilding cannot count a report twice |
+| 2026-12-23 | A report that cannot be applied (outside the run, or removing all probability) is refused and not saved | A silent skip would let the control room think the map includes it |

@@ -76,6 +76,8 @@ ml_correction inputs for a boat: past velocity and error with the boat's average
 - Over 72 h: physics only, with a "not evaluated beyond 72 h" warning (final behaviour in Step 2.4).
 - N = 5,000 particles by default. On the development laptop a 72 h run takes 0.9 s (physics) or 2.6 s (AI) with a peak of 94 MB (`api/benchmark.py`). Hosted times are measured in Step 2.6.
 
+- **API** (`api/main.py`, `api/service/`): one process with one worker thread. A drift is a queued job; its particle paths are saved, so later searches update exactly the cloud that was shown. Weights are rebuilt on every read from all the case's searches and sightings, which have client-made ids so a retry is not counted twice. Login is the Supabase token; the role comes from `profiles`. All endpoints need `controller`, except `/health` (public) and `/search/update` (also `searcher`). Jobs and cases are in memory until Step 2.3.
+
 ### 5.2 Probability map
 - Bin particles into a 2 km grid, smoothed by one cell → probability per cell (POC). The 50% / 90% areas are the most probable cells. Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
 
