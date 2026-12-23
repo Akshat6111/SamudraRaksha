@@ -62,5 +62,12 @@
     "fix_age_h": "time since the last GPS fix",
     "err_u": "a GPS fix 24 h before the last one, plus stored past current and wind",
     "err_v": "a GPS fix 24 h before the last one, plus stored past current and wind"
+  },
+  "physics": {
+    "noise": {
+      "sigma": 0.158,
+      "tau_h": 96
+    },
+    "fitted_on": "undrogued validation cases"
   }
 }

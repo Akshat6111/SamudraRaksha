@@ -132,3 +132,28 @@ def particle_scores(
                 scores[f"area{p}_{h}"] = np.pi * chi2 * scale
         out.append(scores)
     return pd.concat(out).sort_index()
+
+
+def calibrate(
+    cubes: tuple[Cube, Cube, Cube],
+    sample: pd.DataFrame,
+    windage: dict,
+    factory,  # noqa: ANN001  (case_drift.Factory)
+    fitted: dict,
+) -> tuple[float, pd.DataFrame]:
+    """``sigma`` checked with real particles, and their scores.
+
+    Particles also spread with the flow, so ``sigma`` from single paths is rescaled once if
+    their 90% coverage is more than 2 points off.
+    """
+    sigma, tau = fitted["sigma"], fitted["tau_h"]
+    scores = particle_scores(cubes, sample, windage, factory, sigma, tau)
+    covered = np.mean([scores[f"in90_{h}"].mean() for h in HOURS])
+    print(f"tau {tau} h, sigma {sigma}: particle 90% coverage {covered:.3f}", flush=True)
+    if abs(covered - 0.9) > 0.02:
+        radius = np.array([np.log(1 - scores[f"in90_{h}"].mean().clip(0.01, 0.99)) for h in HOURS])
+        sigma = round(float(sigma * np.sqrt(np.log(0.1) / radius.mean())), 3)
+        scores = particle_scores(cubes, sample, windage, factory, sigma, tau)
+        covered = np.mean([scores[f"in90_{h}"].mean() for h in HOURS])
+        print(f"rescaled sigma {sigma}: 90% coverage {covered:.3f}", flush=True)
+    return sigma, scores

@@ -8,13 +8,12 @@ data/ensemble_validation.json.
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from buoys import distance_km
 from case_drift import drift_errors, model_correction
 from check_forcing import glorys_cube, wind_cube
 from drift import HOURS, persist
-from ensemble import PARTICLES, fit_noise, particle_scores
+from ensemble import PARTICLES, calibrate, fit_noise
 from features import SHORE, STOKES
 from geography import Shore
 from model import load
@@ -73,22 +72,10 @@ def main() -> None:
 
         fitted = fit_noise({h: ai[f"ai_{h}"].to_numpy() for h in HOURS})
         sample = scored.sample(SAMPLE, random_state=0).sort_values("t0").reset_index(drop=True)
-        sigma, tau = fitted["sigma"], fitted["tau_h"]
-        first = particle_scores(cubes, sample, windage, factory, sigma, tau)
+        print(f"{kind}:", flush=True)
+        sigma, first = calibrate(cubes, sample, windage, factory, fitted)
+        tau = fitted["tau_h"]
         everyone = pd.Series(True, index=sample.index)
-        covered = np.mean([first[f"in90_{h}"].mean() for h in HOURS])
-        print(
-            f"{kind}: tau {tau} h, sigma {sigma}: particle 90% coverage {covered:.3f}", flush=True
-        )
-        # particles also spread with the flow, so rescale sigma once if coverage is off
-        if abs(covered - 0.9) > 0.02:
-            radius = np.concatenate(
-                [np.log(1 - first[f"in90_{h}"].mean().clip(0.01, 0.99)) for h in HOURS], axis=None
-            )
-            sigma = round(float(sigma * np.sqrt(np.log(0.1) / radius.mean())), 3)
-            first = particle_scores(cubes, sample, windage, factory, sigma, tau)
-            covered = np.mean([first[f"in90_{h}"].mean() for h in HOURS])
-            print(f"{kind}: rescaled sigma {sigma}: 90% coverage {covered:.3f}", flush=True)
 
         groups = {
             "undrogued": ~sample["drogued"],
