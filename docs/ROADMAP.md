@@ -136,13 +136,13 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 **Outcome (24 Dec 2026):** done. On the live project (one run) a fix sent after the case opened moved the next drift's start from (17.4, 83.6) to (17.2, 83.9), and the push service accepted the controller's alert 1.1 s after it was made. It and the overdue push both showed as pop-ups in desktop Chrome on Windows.
 
 ### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
-- `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents and Open-Meteo wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
+- `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents (1/12°) and Open-Meteo wind (0.5°) for the box, save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
 - Training wind is Copernicus (bias-corrected ERA5, 0.5°) and live wind is a forecast. Record that difference in the limits.
 - The API loads the latest forcing at startup and every 6 h.
 - The file must also hold **past** days, in the format of `sim/forcing.py`: a drift starts at the last fix, which may be days old, and the AI needs the 24 h before that.
 - The job reads the Copernicus credentials from **GitHub Secrets**, never from the repo.
 - Keep **at least 10 past days**: a drift may cover up to 240 h.
-- **Clean up old drift results** before Storage fills (about 3 MB a run, 1 GB free): keep the latest few runs of each case and delete older files from the `drift-results` bucket. Never delete a case's latest finished run, which search updates use.
+- **Clean up old drift results** before Storage fills (about 3 MB a run, 1 GB free): keep the latest 3 runs of each case and delete older files from the `drift-results` bucket. Never delete a case's latest finished run, which search updates use.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
 ### Step 2.6 🟥 Deploy API (likely Heroku Basic; Render free as backup)
@@ -200,6 +200,7 @@ Login, role-based home pages, and a demo-login panel ("Try as Control Room / Fam
 ✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
 
 ### Step 3.7 🟦 Sea-risk card
+- Waves are fetched here (moved from Step 2.5), for the harbour points only; the drift does not use them.
 - From the forecast: max wave height, wind speed and gusts next 24 h at each harbour's offshore point. Thresholds written in `docs/DECISIONS.md` (e.g. DON'T GO if waves ≥ 2.5 m or wind ≥ 45 km/h). Clearly labelled "Not an official warning: check INCOIS / IMD", with links.
 ✅ Card shows for every harbour; the thresholds are unit-tested.
 
@@ -226,6 +227,7 @@ Env vars: Supabase URL + anon key, API URL. Add the Vercel domain to Supabase Au
 
 ### Step 4.4 🟥 Security pass
 RLS for every table, service key only on Render/Actions, rate-limit `/drift` per user, file-type and size check on photo uploads, no secrets in git (`git log -p | grep -i key` check).
+- Rotate the Supabase secret key, then update `.env`, the GitHub secret `SUPABASE_SECRET_KEY` and the API host.
 ✅ Checklist in `docs/DECISIONS.md` all ticked.
 
 ### Step 4.5 🟥 README + demo video

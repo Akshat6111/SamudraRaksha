@@ -58,3 +58,7 @@
 | 2026-12-24 | Web Push library `@negrel/webpush` 0.5.0 | `npm:web-push` is reported to fail on this runtime. Its author says it has had no expert security review |
 | 2026-12-24 | A newer fix moves an open case's start, also when the boat is under power | It is the latest known position. The drift warns that such a boat probably moved on |
 | 2026-12-24 | New positions alert controllers at most every 30 minutes per case, at once for the first drifting fix; no automatic re-run | Phones send often. Replacing a map unasked could confuse a search in progress |
+| 2026-12-24 | The forcing file holds 14 past days and 6 ahead | Covers a 240 h drift and a 72 h drift from today if the job misses about 3 days |
+| 2026-12-24 | Live wind is Open-Meteo `ecmwf_ifs025` on the 0.5° training grid | ERA5, behind the training wind, is also an ECMWF model. Not compared with the training wind |
+| 2026-12-24 | Waves move from the daily job to Step 3.7 | Only the sea-risk card uses them, and it needs harbour points, not a grid |
+| 2026-12-24 | Keep the latest 3 finished runs of each case; delete the rest after a day, through the Storage API | Search updates use only the latest. The database names the files, so the rule is tested where the jobs are |

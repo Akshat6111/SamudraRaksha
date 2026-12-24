@@ -40,7 +40,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
                └─────────▲──────────┘                 │
                          │ upload daily forcing       │
                ┌─────────┴─────────────────────────────┘
-               │ GitHub Actions (cron): Copernicus currents, Open-Meteo wind/waves
+               │ GitHub Actions (cron): Copernicus currents, Open-Meteo wind
                │ for the Bay of Bengal box → compact .npz → Supabase Storage
                └──────────────────────────────────────────────────────
  Laptop (ml/): NOAA GDP buoys + Copernicus currents + wind → train + evaluate → model file → api/
@@ -54,7 +54,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 | Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | **Training and evaluation source** | Daily means, so no tides. Whole padded box, May 2005 – Jun 2025. Credit Copernicus Marine |
 | Live currents (forecast) | Copernicus global analysis-forecast `cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m`. Backup: Open-Meteo Marine | Live drift + sea-risk card | Closer to the GLORYS training data than Open-Meteo (`ml/check_live_current.py`). Free account. Credit Copernicus Marine |
 | Wind 10 m (history) | Copernicus `cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H` (0.25° product before 2007) | Leeway + features | Hourly ERA5 corrected with satellite scatterometers, "stress-equivalent" wind, averaged to 0.5°. Credit Copernicus Marine |
-| Wind/waves (forecast) | Open-Meteo Forecast + Marine APIs | Live drift + sea-risk card | Daily GitHub Action |
+| Wind (forecast) | Open-Meteo Forecast API, model `ecmwf_ifs025` | Live drift | Daily GitHub Action, 0.5° grid, about 3,000 counted calls. Waves for the sea-risk card come in Step 3.7 |
 | Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
 | Base map | Protomaps PMTiles extract (OpenStreetMap) of the Andhra/Odisha coast, on Supabase Storage | Online + offline map | Attribute OSM |
 | Harbours | OpenStreetMap (`harbour`, `fishing` tags) + manual list of ~15 Andhra/Odisha fishing harbours | Trip start points | |
@@ -78,6 +78,9 @@ ml_correction inputs for a boat: past velocity and error with the boat's average
 - N = 5,000 particles by default. On the development laptop a 72 h run takes 0.9 s (physics) or 2.6 s (AI) with a peak of 94 MB (`api/benchmark.py`). Hosted times are measured in Step 2.6.
 
 - **API** (`api/main.py`, `api/service/`): one process with one worker thread. A drift is a queued job; its particle paths are saved, so later searches update exactly the cloud that was shown. Weights are rebuilt on every read from all the case's searches and sightings, which have client-made ids so a retry is not counted twice. Login is the Supabase token; the role comes from `profiles`. All endpoints need `controller`, except `/health` (public) and `/search/update` (also a `searcher` whose team is assigned to the case). `/search/withdraw` takes a wrong report out of the map; it stays in the database, the database itself writes the audit log, and resending it does not bring it back. Jobs, cases and reports are in Postgres (`service/postgres_store.py`, jobs claimed with `FOR UPDATE SKIP LOCKED`); particle paths are in the private Storage bucket `drift-results`, with the local disk as a cache. Without `DATABASE_URL` everything is kept in memory, for tests.
+
+- **Forcing file** (`api/jobs/`, `.github/workflows/forcing.yml`): a daily job puts 14 past days, today and 6 days ahead into `forcing_latest.npz` in the private bucket `forcing`. A file with gaps, missing values, unbelievable speeds or over 20 MB is not uploaded. The API loads it at startup and every 6 h (`FORCING_PATH` overrides). The same job deletes old drift results, keeping the latest 3 finished runs of each case.
+- **Live forcing differs from training:** the wind is a forecast (ECMWF) and not the satellite-corrected ERA5 used in training. Past days are archived forecasts too. Currents are daily means, so no tides.
 
 ### 5.2 Probability map
 - Bin particles into a 2 km grid, smoothed by one cell → probability per cell (POC). The 50% / 90% areas are the most probable cells. Store as GeoJSON/vector of cells with p > threshold. Show 50% / 90% containment outlines.
