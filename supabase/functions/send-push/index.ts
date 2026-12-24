@@ -13,7 +13,14 @@ interface Alert {
   user_id: string;
   case_id: string;
   kind: string;
-  payload: { boat?: string; reg_no?: string; expected_return_at?: string };
+  payload: {
+    boat?: string;
+    reg_no?: string;
+    expected_return_at?: string;
+    at?: string; // of a new_fix
+    drifting?: boolean;
+    has_map?: boolean;
+  };
 }
 
 interface Subscription {
@@ -69,23 +76,31 @@ async function applicationServer(): Promise<ApplicationServer> {
   return ApplicationServer.new({ contactInformation: env("VAPID_SUBJECT"), vapidKeys });
 }
 
+function inIndia(time?: string): string {
+  if (!time) return "an earlier time";
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(time));
+}
+
 function message(alert: Alert): string {
   const { boat, reg_no, expected_return_at } = alert.payload;
   const name = `${boat || "Boat"} (${reg_no ?? "no number"})`;
-  const due = expected_return_at
-    ? new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(expected_return_at))
-    : "earlier";
+  const { at, drifting, has_map } = alert.payload;
   const open = "The case stays open until the control room closes it.";
   const news: Record<string, [string, string]> = {
     returned: [`Back: ${name}`, `Marked returned. ${open}`],
     cancelled: [`Cancelled: ${name}`, `Trip cancelled by fisher. ${open}`],
+    new_fix: [
+      `New position: ${name}`,
+      `${drifting ? "Drifting" : "Under power"} at ${inIndia(at)} IST. ` +
+      (has_map ? "The drift map is out of date: run it again." : "The case now starts there."),
+    ],
   };
   const [title, body] = news[alert.kind] ??
-    [`Overdue: ${name}`, `Due back ${due} IST and not marked returned.`];
+    [`Overdue: ${name}`, `Due back ${inIndia(expected_return_at)} IST and not marked returned.`];
   return JSON.stringify({ title, body, case_id: alert.case_id, kind: alert.kind });
 }
 

@@ -56,3 +56,5 @@
 | 2026-12-24 | `send-push` accepts only its own token, not the project's secret key | The database can read a queued request, so the token can do nothing but send alerts already queued |
 | 2026-12-24 | Push is requested when alerts are made, with the 5-minute check as the retry | Waiting for the check took 297 and 298 s; at once took 0.4 to 4.2 s (one run each) |
 | 2026-12-24 | Web Push library `@negrel/webpush` 0.5.0 | `npm:web-push` is reported to fail on this runtime. Its author says it has had no expert security review |
+| 2026-12-24 | A newer fix moves an open case's start, also when the boat is under power | It is the latest known position. The drift warns that such a boat probably moved on |
+| 2026-12-24 | New positions alert controllers at most every 30 minutes per case, at once for the first drifting fix; no automatic re-run | Phones send often. Replacing a map unasked could confuse a search in progress |

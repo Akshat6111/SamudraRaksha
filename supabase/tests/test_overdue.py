@@ -12,7 +12,7 @@ import psycopg
 import pytest
 from local_env import require
 from psycopg.errors import CheckViolation, RaiseException
-from test_rls import POINT, changed, one, seen, user
+from test_rls import POINT, changed, one, seen, signed_in, user
 
 AREA = "extensions.st_geomfromtext('POLYGON((85 15,85.5 15,85.5 15.5,85 15.5,85 15))', 4326)"
 
@@ -329,6 +329,108 @@ def test_alerts_are_claimed_once_and_only_by_the_server(db: psycopg.Connection) 
             db, "select has_function_privilege(%s, 'public.claim_alerts(integer)', 'execute')", role
         )
         assert allowed is False
+
+
+def send(
+    db: psycopg.Connection, made: SimpleNamespace, minutes_ago: int, drifting: bool = False
+) -> None:
+    db.execute(
+        "insert into public.trip_fixes (trip_id, at, geom, drifting) values (%s, "
+        "now() - make_interval(mins => %s), extensions.st_setsrid("
+        "extensions.st_makepoint(86.5, 19.5), 4326), %s)",
+        (made.id, minutes_ago, drifting),
+    )
+
+
+def start(db: psycopg.Connection, made: SimpleNamespace) -> tuple:
+    """Where and when the case's drift starts."""
+    return db.execute(
+        "select extensions.st_x(lkp), lkp_time, drift_start_latest, lkp_source, uncertainty_km "
+        "from public.cases where trip_id = %s",
+        (made.id,),
+    ).fetchone()
+
+
+def positions_told(db: psycopg.Connection, made: SimpleNamespace) -> list[bool]:
+    """The ``drifting`` of each new-position alert to this trip's controller."""
+    return [
+        row[0]
+        for row in db.execute(
+            "select (a.payload ->> 'drifting')::boolean from public.alerts a "
+            "join public.cases c on c.id = a.case_id where c.trip_id = %s and a.user_id = %s "
+            "and a.kind = 'new_fix' order by a.created_at",
+            (made.id, made.controller),
+        ).fetchall()
+    ]
+
+
+@pytest.mark.parametrize(("fix_min", "area"), [(300, False), (None, False), (None, True)])
+def test_a_newer_fix_moves_the_case_and_tells_the_controllers(
+    db: psycopg.Connection, fix_min: int | None, area: bool
+) -> None:
+    made = trip(db, fix_min=fix_min, area=area)
+    check(db)
+    with signed_in(db, made.fisher):  # as the phone does, under row-level security
+        send(db, made, 10)
+        db.execute("reset role")
+        x, when, latest, source, radius = start(db, made)
+        assert (x, latest, source, radius) == (86.5, None, "last_fix", 1)
+        assert when == one(db, "select now() - interval '10 minutes'")
+        assert positions_told(db, made) == [False]
+        others = one(
+            db,
+            "select count(*) from public.alerts "
+            "where kind = 'new_fix' and user_id = any(%s::uuid[])",
+            [made.fisher, made.family, made.officer],
+        )
+        assert others == 0
+
+
+@pytest.mark.parametrize("minutes_ago", [400, -600])
+def test_an_old_or_future_fix_does_not_move_the_case(
+    db: psycopg.Connection, minutes_ago: int
+) -> None:
+    made = trip(db)
+    check(db)
+    before = start(db, made)
+    send(db, made, minutes_ago)
+    assert start(db, made) == before and positions_told(db, made) == []
+
+
+def test_a_closed_case_is_not_moved(db: psycopg.Connection) -> None:
+    made = trip(db)
+    check(db)
+    db.execute("update public.cases set status = 'closed' where trip_id = %s", (made.id,))
+    before = start(db, made)
+    send(db, made, 10)
+    assert start(db, made) == before and positions_told(db, made) == []
+
+
+def test_new_positions_are_told_at_most_every_half_hour(db: psycopg.Connection) -> None:
+    made = trip(db)
+    check(db)
+    send(db, made, 50)
+    send(db, made, 40)  # under power again: quiet
+    send(db, made, 30, drifting=True)  # first news of drifting: at once
+    send(db, made, 20, drifting=True)
+    send(db, made, 15)
+    assert positions_told(db, made) == [False, True]
+    assert start(db, made)[1] == one(db, "select now() - interval '15 minutes'")  # still moved
+    db.execute("update public.alerts set created_at = created_at - interval '31 minutes'")
+    send(db, made, 5, drifting=True)
+    assert positions_told(db, made) == [False, True, True]
+
+
+def test_a_new_position_does_not_repeat_the_overdue_alert(db: psycopg.Connection) -> None:
+    made = trip(db)
+    check(db)
+    send(db, made, 10)
+    db.execute("update public.trips set status = 'at_sea' where id = %s", (made.id,))
+    db.execute("update public.trips set status = 'overdue' where id = %s", (made.id,))
+    assert [kind for who, kind in alerts(db, made) if who == made.controller] == [
+        "overdue",
+        "new_fix",
+    ]
 
 
 def test_new_alerts_ask_for_a_push_at_once(db: psycopg.Connection) -> None:

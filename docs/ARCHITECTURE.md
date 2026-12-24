@@ -112,7 +112,7 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 - A trip marked `returned` or `cancelled` sends that news to everyone told it was late. The case stays open until the controller closes it, and a cancelled trip can still send GPS fixes until then.
 - New alerts ask the `send-push` Edge Function (`pg_net`, with a token kept in Vault) to send Web Push at once. The 5-minute check asks again for anything undelivered: at most 5 tries, for 24 hours.
 - Subscription addresses are limited to the Google, Mozilla, Apple and Microsoft push services.
-- **Not yet:** a fix that arrives after the case opened is stored but does not move its start point.
+- A fix newer than an open case's start moves the start to it, under power or drifting, and ends an unknown-start window. Controllers are alerted at most once in 30 minutes per case, but at once for the first news of drifting. No drift is run by itself: the old map stays until a controller runs it again, and reports dated before the new start are left out of the new map with a warning.
 
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |
