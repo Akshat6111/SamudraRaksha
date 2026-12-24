@@ -30,6 +30,8 @@ class Case:
     uncertainty_km: float = 1.0
     boat_type: str = FISHING
     track: tuple[Fix, ...] = ()
+    start_window_h: int = 0  # the drift began between lkp_time and this much later
+    live: bool = False  # a real missing boat, not a replay, so the map must reach the present
 
 
 @dataclass(frozen=True)

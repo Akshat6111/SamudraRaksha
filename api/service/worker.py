@@ -91,7 +91,13 @@ class Worker:
             case.boat_type,
             track=case.track or None,
             forcing=self.forcing,
+            start_window_h=case.start_window_h,
         )
+        last = case.track[-1] if case.track else None
+        if last and not case.start_window_h and not last.drifting:
+            result.warnings.append(
+                "the last fix was taken under power; the boat probably moved on before drifting"
+            )
         for share, what in (
             (result.left_box_share, "left the area covered by the current and wind data"),
             (result.land_share, "passed over land; beaching is not modelled"),

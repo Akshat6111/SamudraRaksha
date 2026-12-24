@@ -1,11 +1,12 @@
 """The endpoints. They are plain functions, so FastAPI runs them in its thread pool."""
 
-from datetime import datetime
+import math
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sim.engine import DriftResult
+from sim.engine import EVALUATED_H, MAX_H, DriftResult
 from sim.forcing import GridSampler
 from sim.plan import Team, plan_search
 from sim.probability import prob_grid
@@ -14,7 +15,15 @@ from service.auth import User, require_role
 from service.evidence import hour_index, reweight
 from service.geojson import probability_map
 from service.schemas import DriftRequest, PlanRequest, UpdateRequest, WithdrawRequest
-from service.store import Evidence, EvidenceConflictError, Job, Sighting, Sortie, Store
+from service.store import (
+    Case,
+    Evidence,
+    EvidenceConflictError,
+    Job,
+    Sighting,
+    Sortie,
+    Store,
+)
 
 router = APIRouter()
 controller = Depends(require_role("controller"))
@@ -41,8 +50,10 @@ def health(request: Request) -> dict:
 @router.post("/drift", status_code=202, dependencies=[controller])
 def start_drift(body: DriftRequest, request: Request) -> dict:
     store: Store = request.app.state.store
-    _require_case(store, body.case_id)
-    job = store.enqueue(body.case_id, body.hours)
+    case = store.get_case(body.case_id)
+    if case is None:
+        raise HTTPException(404, "no such case")
+    job = store.enqueue(body.case_id, body.hours or _default_hours(case))
     request.app.state.worker.wake()
     return {"job_id": job.id, "status": job.status, "hours": job.hours}
 
@@ -126,6 +137,20 @@ def search_withdraw(body: WithdrawRequest, request: Request, user: User = contro
     if not store.withdraw(body.case_id, body.kind, body.id, user.id, body.reason):
         raise HTTPException(404, "no such report")
     return {"job_id": job.id} | _map(run, store.evidence(body.case_id), hour)
+
+
+def _default_hours(case: Case) -> int:
+    """The evaluated 72 h, or for a live case that is older, enough to reach the present."""
+    if not case.live:
+        return EVALUATED_H
+    needed = math.ceil((datetime.now(UTC) - case.lkp_time) / timedelta(hours=1))
+    if needed > MAX_H:
+        raise HTTPException(
+            422,
+            f"reaching the present needs {needed} h and the limit is {MAX_H} h; "
+            "narrow the start window or ask for fewer hours",
+        )
+    return max(EVALUATED_H, needed)
 
 
 def _require_case(store: Store, case_id: str) -> None:

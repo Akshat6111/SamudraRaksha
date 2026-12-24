@@ -66,7 +66,9 @@ class PostgresStore:
         with self.pool.connection() as conn:
             row = conn.execute(
                 "select extensions.st_asgeojson(lkp, 12)::json as lkp, lkp_time, "
-                "uncertainty_km, leeway_class, trip_id from public.cases where id = %s",
+                "uncertainty_km, leeway_class, trip_id, replay, "
+                "coalesce(round(extract(epoch from drift_start_latest - lkp_time) / 3600), 0)::int "
+                "as start_window_h from public.cases where id = %s",
                 (case_id,),
             ).fetchone()
             if row is None:
@@ -84,6 +86,8 @@ class PostgresStore:
             uncertainty_km=row["uncertainty_km"],
             boat_type=row["leeway_class"],
             track=tuple(Fix(_utc64(f["at"]), f["lat"], f["lon"], f["drifting"]) for f in fixes),
+            start_window_h=row["start_window_h"],
+            live=not row["replay"],
         )
 
     def enqueue(self, case_id: str, hours: int) -> Job:

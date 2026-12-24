@@ -90,30 +90,43 @@ def run_drift(
     seed: int = 0,
     config: Config | None = None,
     jibe_per_hour: float = JIBE_PER_HOUR,
+    start_window_h: int = 0,
 ) -> DriftResult:
     """Drift ``n`` particles for ``hours`` from ``t0`` (UTC).
 
     ``start`` is a (lat, lon) point, spread uniformly over a circle of ``start_uncertainty`` km,
     or a polygon of corners (the planned fishing area), sampled uniformly.
+
+    ``start_window_h`` is for a start time that is unknown: each particle starts drifting at a
+    random whole hour from ``t0`` to ``t0 + start_window_h`` and stays put until then. ``hours``
+    still counts from ``t0``, the earliest possible start.
     """
     if not 1 <= hours <= MAX_H:
         raise ValueError(f"hours must be between 1 and {MAX_H}")
     if n < 2 or start_uncertainty < 0:
         raise ValueError("need at least 2 particles and a start uncertainty of 0 or more")
+    if start_window_h < 0:
+        raise ValueError("the start window cannot be negative")
     config = config or load_config()
     t0 = _utc(t0)
     rng = np.random.default_rng(seed)
     corners = np.asarray(start, dtype=float)
     point = corners.shape == (2,)
     lat0, lon0 = _start_points(corners, start_uncertainty, n, rng)
+    # drawn only with a window, so a run with a known start is unchanged bit for bit
+    release = t0 + rng.integers(0, start_window_h + 1, n) * HOUR if start_window_h else None
     forcing.require(t0, t0 + hours * HOUR)
     warnings: list[str] = []
     if hours > EVALUATED_H:
         warnings.append(f"not evaluated beyond {EVALUATED_H} h")
+    if start_window_h:
+        warnings.append("start time unknown, spread over the trip")
 
     base, mode, noise = None, "physics", config.physics_noise
     if track is None:
         reason = "no track given"
+    elif start_window_h:
+        reason = "AI not used: the start time is unknown"
     elif hours > EVALUATED_H:
         reason = f"runs longer than {EVALUATED_H} h use physics only"
     elif not point:
@@ -155,6 +168,7 @@ def run_drift(
         hours=every_hour,
         base=base,
         jibe_per_hour=jibe_per_hour,
+        release=release,
     )
     lat = np.empty((hours + 1, n), dtype=np.float32)
     lon = np.empty((hours + 1, n), dtype=np.float32)

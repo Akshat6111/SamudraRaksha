@@ -52,10 +52,12 @@ def boat_cloud(
     base: Correction | None = None,
     jibe_per_hour: float = JIBE_PER_HOUR,
     spread: bool = True,
+    release: np.ndarray | None = None,
 ) -> Forecast:
     """Particle positions of boats of one type; each particle is one row of ``lat0``.
 
     ``sigma`` and ``tau_h`` are the current and wind error noise (see ``ensemble``).
+    ``release`` is when each boat starts to drift, if later than ``t0``.
     """
     n = len(lat0)
     start = np.asarray(t0, dtype="datetime64[ns]")
@@ -63,4 +65,14 @@ def boat_cloud(
     sign = jibes(n, max(hours), rng, jibe_per_hour)
     errors = noise(n, max(hours), sigma, tau_h, rng)
     correction = with_noise(leeway_correction(coefficients, start, sign, base), start, errors)
-    return advect(current, wind, lat0, lon0, start, 0.0, hours=hours, correction=correction)
+    return advect(
+        current,
+        wind,
+        lat0,
+        lon0,
+        start,
+        0.0,
+        hours=hours,
+        correction=correction,
+        release=release,
+    )

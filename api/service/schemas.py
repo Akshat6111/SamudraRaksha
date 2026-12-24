@@ -10,7 +10,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
-from sim.engine import EVALUATED_H, MAX_H
+from sim.engine import MAX_H
 
 Id = Annotated[str, Field(min_length=1, max_length=64)]
 Latitude = Annotated[float, Field(ge=-90, le=90)]
@@ -26,7 +26,7 @@ class Request(BaseModel):
 
 class DriftRequest(Request):
     case_id: Id
-    hours: int = Field(EVALUATED_H, ge=1, le=MAX_H)
+    hours: int | None = Field(None, ge=1, le=MAX_H)  # default: 72, or up to now if longer
 
 
 class TeamIn(Request):

@@ -33,8 +33,12 @@ def advect(
     hours: tuple[int, ...] = HOURS,
     step_min: int = 60,
     correction: Correction | None = None,
+    release: np.ndarray | None = None,
 ) -> Forecast:
-    """Move each start with current, ``windage`` x wind and ``correction``, by midpoint steps."""
+    """Move each start with current, ``windage`` x wind and ``correction``, by midpoint steps.
+
+    With ``release`` (one time per start) a particle stays where it is until that time.
+    """
     lat = np.array(lat0, dtype=float)
     lon = np.array(lon0, dtype=float)
     start = np.asarray(t0, dtype="datetime64[ns]")
@@ -63,10 +67,11 @@ def advect(
     positions = {}
     for k in range(1, max(hours) * 60 // step_min + 1):
         now = start + (k - 1) * step
+        moving = 1.0 if release is None else (now >= release)
         east, north = velocity(lat, lon, now)
-        mid_lat, mid_lon = _move(lat, lon, east, north, seconds / 2)
+        mid_lat, mid_lon = _move(lat, lon, east * moving, north * moving, seconds / 2)
         east, north = velocity(mid_lat, mid_lon, now + step // 2)
-        lat, lon = _move(lat, lon, east, north, seconds)
+        lat, lon = _move(lat, lon, east * moving, north * moving, seconds)
         y = np.clip(lat, current.lats[0], current.lats[-1])
         x = np.clip(lon, current.lons[0], current.lons[-1])
         touched_land |= ~current.is_sea(y, x)

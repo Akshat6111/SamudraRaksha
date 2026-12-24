@@ -107,6 +107,48 @@ def test_longer_than_72_h_uses_physics_and_warns() -> None:
     assert got.warnings == ["not evaluated beyond 72 h"]
 
 
+def test_an_unknown_start_time_spreads_the_cloud_along_the_path() -> None:
+    east = forcing((0.5, 0.0))  # 1.8 km an hour
+    got = run_drift(
+        (10.0, 85.0), 0.0, T0, 24, n=2000, forcing=east, config=STILL, start_window_h=12
+    )
+    still = run_drift((10.0, 85.0), 0.0, T0, 24, n=2000, forcing=forcing(), config=STILL)
+    moved = distance_km(10.0, 85.0, got.lat[-1], got.lon[-1])
+    hours = np.rint(moved / 1.8).astype(int)  # hours each particle has drifted
+    assert np.unique(hours).tolist() == list(range(12, 25))
+    assert (got.warnings, still.warnings) == (["start time unknown, spread over the trip"], [])
+
+
+def test_a_particle_does_not_move_before_it_starts() -> None:
+    east = forcing((0.5, 0.0), (5.0, 0.0))
+    got = run_drift((10.0, 85.0), 0.0, T0, 12, n=500, forcing=east, start_window_h=12)
+    waiting = (got.lon == got.lon[0]) & (got.lat == got.lat[0])
+    assert waiting[1].mean() == pytest.approx(12 / 13, abs=0.04)
+    assert waiting[12].mean() == pytest.approx(1 / 13, abs=0.04)
+    assert (waiting[1:] <= waiting[:-1]).all()  # once moving, never back at the start
+
+
+def test_no_window_leaves_the_run_unchanged() -> None:
+    east = forcing((0.3, 0.1), (4.0, 2.0))
+    a = run_drift((10.0, 85.0), 1.0, T0, 24, n=100, forcing=east)
+    b = run_drift((10.0, 85.0), 1.0, T0, 24, n=100, forcing=east, start_window_h=0)
+    np.testing.assert_array_equal(a.lat, b.lat)
+    np.testing.assert_array_equal(a.lon, b.lon)
+
+
+def test_a_window_that_takes_the_run_past_72_h_is_physics_only() -> None:
+    got = run_drift((10.0, 85.0), 0.0, T0, 96, n=10, forcing=forcing(), start_window_h=48)
+    assert got.mode == "physics"
+    assert got.warnings == ["not evaluated beyond 72 h", "start time unknown, spread over the trip"]
+
+
+def test_the_ai_is_not_used_with_an_unknown_start_time() -> None:
+    got = run_drift(
+        (10.0, 85.0), 0.0, T0, 24, n=10, track=fixes(30), forcing=forcing(), start_window_h=6
+    )
+    assert got.mode == "physics" and "start time" in got.reason
+
+
 def test_the_past_position_is_interpolated() -> None:
     day = past_day(fixes(30, every_h=5), 10.0, 85.0, T0)
     assert day.lon == pytest.approx(85.0 - 0.12)

@@ -233,3 +233,14 @@ def test_the_worker_runs_with_the_app_and_a_bad_forcing_file_is_survived(tmp_pat
         got = client.get("/health").json()
         assert got["worker_alive"] and got["forcing"] is None
     assert not app.state.worker.alive
+
+
+def test_a_live_case_runs_up_to_the_present_and_a_replay_stays_at_72_h(api: TestClient) -> None:
+    now = datetime.now(UTC)
+    old = [("live", 100, True), ("new", 5, True), ("replay", 100, False), ("lost", 500, True)]
+    api.app.state.store.add_cases(
+        [Case(k, (10.0, 85.0), now - timedelta(hours=h), live=live) for k, h, live in old]
+    )
+    ask = {k: api.post("/drift", json={"case_id": k}, headers=auth()) for k, _, _ in old}
+    assert [ask[k].json()["hours"] for k in ("live", "new", "replay")] == [101, 72, 72]
+    assert ask["lost"].status_code == 422 and "start window" in ask["lost"].json()["detail"]
