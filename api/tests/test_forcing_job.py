@@ -86,6 +86,30 @@ def test_wind_is_asked_in_paced_batches_and_missing_values_stay_missing() -> Non
     assert np.isnan(got.data["u"][1]).all()
 
 
+@pytest.mark.parametrize(
+    ("error", "wait"),
+    [
+        (httpx.ConnectTimeout, wind.RECONNECT_WAIT_S),
+        (httpx.ConnectError, wind.RECONNECT_WAIT_S),
+        (httpx.ReadTimeout, wind.RETRY_WAIT_S),
+    ],
+)
+def test_a_failed_connection_is_retried_sooner_than_other_failures(
+    error: type[httpx.TransportError], wait: float
+) -> None:
+    asked, waits = [], []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        if len(asked) == 1:
+            raise error("no answer", request=request)
+        return httpx.Response(200, json=reply(request.url.params))
+
+    client = httpx.Client(transport=httpx.MockTransport(answer))
+    wind.fetch(date(2026, 1, 1), date(2026, 1, 1), client, waits.append)
+    assert waits[0] == wait
+
+
 def test_wind_that_never_answers_stops_the_job() -> None:
     client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503)))
     with pytest.raises(RuntimeError, match="after 4 tries"):

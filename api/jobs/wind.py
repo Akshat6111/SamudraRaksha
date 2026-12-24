@@ -21,6 +21,9 @@ BATCH = 100  # locations in one request
 PAUSE_S = 16.0  # between requests: about 560 counted calls a minute for 3 weeks of data
 TRIES = 4
 RETRY_WAIT_S = 65.0  # past the minute limit
+# from GitHub's runners some connections time out; nothing was asked, so try again soon
+CONNECT_TIMEOUT_S = 10.0
+RECONNECT_WAIT_S = 5.0
 
 
 def to_uv(speed: np.ndarray, from_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -36,7 +39,7 @@ def fetch(
     sleep: Callable[[float], None] = time.sleep,
 ) -> ArrayCube:
     """Hourly wind from ``first`` 00:00 to ``last`` 23:00 UTC on the whole grid."""
-    client = client or httpx.Client(timeout=60)
+    client = client or httpx.Client(timeout=httpx.Timeout(60, connect=CONNECT_TIMEOUT_S))
     lats, lons = (a.ravel() for a in np.meshgrid(LATS, LONS, indexing="ij"))
     places: list[dict] = []
     for start in range(0, len(lats), BATCH):
@@ -60,17 +63,20 @@ def fetch(
 
 def _get(client: httpx.Client, query: dict, sleep: Callable[[float], None]) -> list | dict:
     for attempt in range(1, TRIES + 1):
+        wait = RETRY_WAIT_S
         try:
             reply = client.get(URL, params=query)
             if reply.status_code != 429 and reply.status_code < 500:
                 reply.raise_for_status()
                 return reply.json()
             problem = f"HTTP {reply.status_code}: {reply.text[:200]}"
+        except (httpx.ConnectError, httpx.ConnectTimeout) as error:
+            problem, wait = type(error).__name__, RECONNECT_WAIT_S
         except httpx.TransportError as error:
             problem = type(error).__name__
         if attempt < TRIES:
-            print(f"wind: {problem}; trying again in {RETRY_WAIT_S:.0f} s", flush=True)
-            sleep(RETRY_WAIT_S)
+            print(f"wind: {problem}; trying again in {wait:.0f} s", flush=True)
+            sleep(wait)
     raise RuntimeError(f"Open-Meteo did not answer after {TRIES} tries: {problem}")
 
 
