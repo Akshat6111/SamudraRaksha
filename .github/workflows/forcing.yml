@@ -1,0 +1,43 @@
+name: forcing
+
+# Daily currents and wind for live drifts, and cleanup of old drift results.
+# No pull_request trigger: the steps use secrets.
+on:
+  schedule:
+    - cron: "37 2 * * *" # 08:07 IST; an odd minute, as the hour's start is crowded
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forcing
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/requirements*.txt
+      - run: pip install -r requirements-jobs.txt
+      - name: Build and upload the forcing file
+        run: python -m jobs.update_forcing
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+      - name: Delete old drift results
+        if: ${{ !cancelled() }}
+        run: python -m jobs.clean_results
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
