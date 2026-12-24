@@ -75,7 +75,7 @@ ml_correction inputs for a boat: past velocity and error with the boat's average
 - **With-track rules** (`sim/track.py`): only the latest unbroken run of drifting fixes counts; it must span 24 h, have a fix within 1.5 h of 24 h before the last one, and the drift must start at the last one.
 - Over 72 h: physics only, with a "not evaluated beyond 72 h" warning. A drift asked for without a length is 72 h, or for an older live case long enough to reach the present; over 240 h it is refused.
 - **Unknown start time** (a late trip with no GPS fix): each particle starts at a random whole hour between departure and the expected return, and stays put until then. The hours, and the 72 h rule, count from the earliest possible start. The AI is not used. This is a modelling assumption that has not been evaluated.
-- N = 5,000 particles by default. On the development laptop a 72 h run takes 0.9 s (physics) or 2.6 s (AI) with a peak of 94 MB (`api/benchmark.py`). Hosted times are measured in Step 2.6.
+- N = 5,000 particles by default. On the development laptop a 72 h run takes 0.8 s (physics) or 2.3 s (AI) with a peak of 137 MB (`api/benchmark.py`). On Render free, a whole job from request to map takes a median 10 s (physics) or 18 s (AI) over 3 runs (`api/cloud_demo.py`).
 
 - **API** (`api/main.py`, `api/service/`): one process with one worker thread. A drift is a queued job; its particle paths are saved, so later searches update exactly the cloud that was shown. Weights are rebuilt on every read from all the case's searches and sightings, which have client-made ids so a retry is not counted twice. Login is the Supabase token; the role comes from `profiles`. All endpoints need `controller`, except `/health` and `/live` (public) and `/search/update` (also a `searcher` whose team is assigned to the case). `/search/withdraw` takes a wrong report out of the map; it stays in the database, the database itself writes the audit log, and resending it does not bring it back. Jobs, cases and reports are in Postgres (`service/postgres_store.py`, jobs claimed with `FOR UPDATE SKIP LOCKED`); particle paths are in the private Storage bucket `drift-results`, with the local disk as a cache. Without `DATABASE_URL` everything is kept in memory, for tests.
 
@@ -120,7 +120,7 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |
 |---|---|---|
-| Render free, Singapore (API host now, `render.yaml`) | 512 MB RAM, 0.1 CPU, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
+| Render free, Singapore (API host now, `render.yaml`) | 512 MB RAM, 0.15 CPU on the dashboard (0.1 in the docs), sleeps after 15 min idle, no memory graph | Peak 194 MB on the laptop, not measured on the host; woke in 28 s once; the UI shows a "waking up" banner and job progress |
 | Heroku Basic, EU (planned, once the student credit is approved) | 512 MB RAM, shared CPU, always on; $7/month from the credit | Files ready, not in use |
 | Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
 | Vercel Hobby | non-commercial, 100 GB transfer | Fine |

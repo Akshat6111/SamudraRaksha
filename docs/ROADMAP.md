@@ -150,6 +150,9 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - Measure on the host: `api/benchmark.py`, whole jobs with `api/cloud_demo.py`, peak memory and the wake time.
 - Later, when the GitHub Student Pack and Heroku credit are approved: one Heroku Basic dyno, EU, no add-ons (`Procfile`, `.python-version`, root `requirements.txt` are ready; see `docs/DECISIONS.md`).
 ✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; peak RAM < 450 MB.
+
+**Outcome (25 Dec 2026):** live at `https://samudraraksha-api.onrender.com`, **Gate 2 approved**. Over 3 runs of `api/cloud_demo.py` (made-up cases, real forecast file, database in Mumbai) a 72 h physics job took 8.6 to 10.7 s (median 10.1) and an AI job 16.8 to 18.6 s (median 18.3), so the 5 s target is **missed on this host**. A wake after about 20 idle minutes took 28 s (one run). **Memory was not measured on Render:** the free plan shows no memory graph. On the laptop, loading the real forecast file and running both drifts peaked at 185 MB (one run), and the full server with the database in `api/smoke.py --supabase` at 194 MB (made-up forcing). `api/benchmark.py` was not run on the host.
+
 🛑 **Gate 2:** demo the API from a script: open case → drift → plan → "searched, nothing found" → updated map. Akshat approves before the frontend starts.
 
 ---
