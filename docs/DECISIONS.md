@@ -49,3 +49,10 @@
 | 2026-12-24 | Drift runs are saved uncompressed (about 3 MB) | Compression saved 0.9 MB but cost 0.3 s, and one of 7 runs on Supabase missed the 5 s target. 1 GB holds about 330 runs; old ones are not yet deleted |
 | 2026-12-24 | An idle worker asks the database every 5 s, and is woken at once by a new request | 0.5 s polling would use a large part of the free egress |
 | 2026-12-24 | Database tests run on the one Supabase project, with their own job kind | No Docker or local Postgres. RLS tests are rolled back; other tests remove what they make |
+| 2026-12-24 | A late boat with no GPS fix drifts from a random hour between departure and expected return | Nobody knows when it began to drift. An assumption, not evaluated |
+| 2026-12-24 | Over 72 h stays physics only with the warning; a live case's default run reaches the present, up to 240 h | A fixed 72 h map of a boat missing 4 days would silently end a day ago |
+| 2026-12-24 | The overdue trigger is on the trip's status, not inside the scheduled job | A manual escalation gets the same case and alerts |
+| 2026-12-24 | A returned or cancelled trip does not close its case; a cancelled one keeps taking GPS fixes while the case is open | A wrong tap, or a boat still at sea, must not end a search. The controller closes it |
+| 2026-12-24 | `send-push` accepts only its own token, not the project's secret key | The database can read a queued request, so the token can do nothing but send alerts already queued |
+| 2026-12-24 | Push is requested when alerts are made, with the 5-minute check as the retry | Waiting for the check took 297 and 298 s; at once took 0.4 to 4.2 s (one run each) |
+| 2026-12-24 | Web Push library `@negrel/webpush` 0.5.0 | `npm:web-push` is reported to fail on this runtime. Its author says it has had no expert security review |

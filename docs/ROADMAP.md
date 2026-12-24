@@ -128,6 +128,11 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - Decide what happens for boats missing over 72 h (the engine runs physics only, with a warning).
 - Edge Function `send-push` sends Web Push (VAPID keys in Supabase secrets) for new alerts; email backup via Supabase Auth's email is only for login, so alerts show in-app + push.
 ✅ Create a trip with return time 2 min ago → within ~5 min a case appears and a push reaches an Android phone.
+**Outcome (24 Dec 2026):** done **except the Android phone check, which is open** (moved to Step 3.3). With grace 0, a case appeared 82 to 155 s after creating a late trip (3 runs). The push service accepted the overdue, cancelled and returned pushes 4.2, 0.4 and 0.4 s after their alerts (one run), and all three, after a direct test push, showed as pop-ups in desktop Chrome on Windows.
+
+### Step 2.4b 🟥 Newer GPS fixes on an open case
+- A newer fix updates an open case's starting point, and the controller always sees new fixes (a fix under power may mean the boat is fine, or far away).
+✅ A fix sent after the case opened moves the next drift's start, and the controller is told of it.
 
 ### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
 - `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents and Open-Meteo wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
@@ -135,6 +140,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - The API loads the latest forcing at startup and every 6 h.
 - The file must also hold **past** days, in the format of `sim/forcing.py`: a drift starts at the last fix, which may be days old, and the AI needs the 24 h before that.
 - The job reads the Copernicus credentials from **GitHub Secrets**, never from the repo.
+- Keep **at least 10 past days**: a drift may cover up to 240 h.
 - **Clean up old drift results** before Storage fills (about 3 MB a run, 1 GB free): keep the latest few runs of each case and delete older files from the `drift-results` bucket. Never delete a case's latest finished run, which search updates use.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
@@ -176,6 +182,7 @@ Login, role-based home pages, and a demo-login panel ("Try as Control Room / Fam
 - Fisher: my boats, **start trip** (harbour, area drawn on map, crew, expected return; captures phone GPS while online), **end trip**, today's sea-risk card.
 - Family: boat status timeline, "not back yet" button (opens a case early).
 ✅ The full trip flow works on a phone browser.
+✅ Carried over from Step 2.4: a push for a late trip reaches a real Android phone.
 
 ### Step 3.4 🟥 Control room (the main screen)
 - Left: case list (overdue / searching / closed). Centre: map with probability heat-cells, 50/90% outlines, drift animation over time (slider 0–72 h), harbours, sorties, sightings. Right: case details, "Run drift", "Plan search" (teams form), "Mark searched", timeline.
