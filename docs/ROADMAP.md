@@ -133,7 +133,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 ### Step 2.4b 🟥 Newer GPS fixes on an open case
 - A newer fix updates an open case's starting point, and the controller always sees new fixes (a fix under power may mean the boat is fine, or far away).
 ✅ A fix sent after the case opened moves the next drift's start, and the controller is told of it.
-**Outcome (24 Dec 2026):** done. On the live project (one run) a fix sent after the case opened moved the next drift's start from (17.4, 83.6) to (17.2, 83.9), and the push service accepted the controller's alert 1.1 s after it was made. Whether it showed as a pop-up is not confirmed.
+**Outcome (24 Dec 2026):** done. On the live project (one run) a fix sent after the case opened moved the next drift's start from (17.4, 83.6) to (17.2, 83.9), and the push service accepted the controller's alert 1.1 s after it was made. It and the overdue push both showed as pop-ups in desktop Chrome on Windows.
 
 ### Step 2.5 🟥 Forecast forcing job (GitHub Actions)
 - `.github/workflows/forcing.yml`, daily at a jittered time: fetch Copernicus global analysis-forecast currents and Open-Meteo wind + waves for the box (0.5°), save `forcing_latest.npz` (< 20 MB) to Supabase Storage; also ping Supabase (keeps it awake).
