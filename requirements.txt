@@ -1,0 +1,2 @@
+# Not in use yet (docs/DECISIONS.md). Heroku looks for this file at the root; the packages are listed in api/.
+-r api/requirements.txt

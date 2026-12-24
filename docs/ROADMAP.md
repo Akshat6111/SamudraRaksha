@@ -145,12 +145,11 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 - **Clean up old drift results** before Storage fills (about 3 MB a run, 1 GB free): keep the latest 3 runs of each case and delete older files from the `drift-results` bucket. Never delete a case's latest finished run, which search updates use.
 ✅ A manual run (`workflow_dispatch`) uploads the file; `/health` shows the forcing date.
 
-### Step 2.6 🟥 Deploy API (likely Heroku Basic; Render free as backup)
-- Before signing up: check whether Heroku asks for a card even with the Student Pack credit (if so, 🛑 ask) and what happens when the credit ends. Check that LightGBM's system library (libgomp) is present.
-- Measure the run time on the host with `api/benchmark.py`, and a whole job with the database: the host's distance to Mumbai counts, and the laptop's AI job is already 4.5 s.
-- Start with `uvicorn main:app --workers 1`: hosts may set `WEB_CONCURRENCY`, and each extra process would run its own worker.
-- `render.yaml` with `plan: free`, Python 3.12, start `uvicorn main:app`. Env vars: Supabase URL, service key, JWT settings.
-✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; Render metrics show RAM < 450 MB.
+### Step 2.6 🟥 Deploy API (Render free now; Heroku Basic later)
+- `render.yaml`: `plan: free`, Singapore, Python 3.12, one uvicorn worker. Values typed into the dashboard: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`. No card.
+- Measure on the host: `api/benchmark.py`, whole jobs with `api/cloud_demo.py`, peak memory and the wake time.
+- Later, when the GitHub Student Pack and Heroku credit are approved: one Heroku Basic dyno, EU, no add-ons (`Procfile`, `.python-version`, root `requirements.txt` are ready; see `docs/DECISIONS.md`).
+✅ `https://<app>.onrender.com/health` OK; a drift job from the cloud completes; peak RAM < 450 MB.
 🛑 **Gate 2:** demo the API from a script: open case → drift → plan → "searched, nothing found" → updated map. Akshat approves before the frontend starts.
 
 ---

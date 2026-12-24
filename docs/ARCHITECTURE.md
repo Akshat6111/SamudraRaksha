@@ -120,8 +120,8 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |
 |---|---|---|
-| Heroku Basic (likely host, GitHub Student Pack credit; confirmed in Step 2.6) | 512 MB RAM, shared CPU, always on | Peak about 94 MB locally |
-| Render free (backup) | 512 MB RAM, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
+| Render free, Singapore (API host now, `render.yaml`) | 512 MB RAM, 0.1 CPU, sleeps after 15 min idle, ~1 min wake | Model and forcing files < 50 MB; the UI shows a "waking up" banner |
+| Heroku Basic, EU (planned, once the student credit is approved) | 512 MB RAM, shared CPU, always on; $7/month from the credit | Files ready, not in use |
 | Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
 | Vercel Hobby | non-commercial, 100 GB transfer | Fine |
 | Open-Meteo | 10,000 calls/day non-commercial; each location and each 14 days counts as a call | Forecasts, plus a small one-off ERA5 comparison |
