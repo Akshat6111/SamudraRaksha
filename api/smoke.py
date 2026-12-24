@@ -77,12 +77,12 @@ def _drifted(hours_ago: int) -> tuple[float, float]:
     return 15.0, 85.0 - 0.005 * hours_ago
 
 
-def flow(api: httpx.Client, case: str, mode: str) -> tuple[float, str, dict]:
+def flow(api: httpx.Client, case: str, mode: str, poll_s: float = 0.05) -> tuple[float, str, dict]:
     """Drift, map, plan, "searched, nothing found", withdraw; returns seconds, job and map."""
     began = time.perf_counter()
     job = _ok(api.post("/drift", json={"case_id": case, "hours": HOURS}))["job_id"]
     while (got := _ok(api.get(f"/drift/{job}")))["status"] in ("queued", "running"):
-        time.sleep(0.05)
+        time.sleep(poll_s)
     seconds = time.perf_counter() - began
     if got["status"] != "done" or got["mode"] != mode:
         raise RuntimeError(f"{mode} run: {got.get('error') or got.get('reason')}")
@@ -174,8 +174,9 @@ def _t0() -> datetime:
     return T0.astype("datetime64[s]").item().replace(tzinfo=UTC)
 
 
-def _case_with_track(scratch: "Scratch") -> str:  # noqa: F821
-    """A case whose trip has 24 h of drifting fixes, so the AI runs."""
+def _case_with_track(scratch: "Scratch", when: datetime | None = None) -> str:  # noqa: F821
+    """A case whose trip has 24 h of drifting fixes up to ``when``, so the AI runs."""
+    when = when or _t0()
     owner = scratch.user("fisher")
     ((boat,),) = scratch.sql(
         "insert into public.boats (owner_id, reg_no) values (%s, %s) returning id::text",
@@ -188,8 +189,8 @@ def _case_with_track(scratch: "Scratch") -> str:  # noqa: F821
         "expected_return_at, status) select %s, id, 4, %s, %s, 'returned' "
         "from public.harbours limit 1 returning id::text",
         boat,
-        _t0() - timedelta(days=2),
-        _t0(),
+        when - timedelta(days=2),
+        when,
     )
     for h in range(25):
         lat, lon = _drifted(h)
@@ -197,11 +198,11 @@ def _case_with_track(scratch: "Scratch") -> str:  # noqa: F821
             "insert into public.trip_fixes (trip_id, at, geom, drifting) values "
             "(%s, %s, extensions.st_setsrid(extensions.st_makepoint(%s, %s), 4326), true)",
             trip,
-            _t0() - timedelta(hours=h),
+            when - timedelta(hours=h),
             lon,
             lat,
         )
-    case = scratch.case(15.0, 85.0, _t0())
+    case = scratch.case(15.0, 85.0, when)
     scratch.sql("update public.cases set trip_id = %s where id = %s", trip, case)
     return case
 
