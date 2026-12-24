@@ -6,6 +6,8 @@ from typing import Protocol
 import httpx
 
 RESULTS_BUCKET = "drift-results"
+FORCING_BUCKET = "forcing"
+FORCING_FILE = "forcing_latest.npz"
 TIMEOUT_S = 60
 
 
@@ -17,7 +19,11 @@ class Bucket(Protocol):
 
 
 class SupabaseBucket:
-    """One bucket of a Supabase project; raises ``httpx.HTTPError`` when a transfer fails."""
+    """One bucket of a Supabase project.
+
+    Raises ``FileNotFoundError`` for a download of a missing file and ``httpx.HTTPError`` when a
+    transfer fails.
+    """
 
     def __init__(
         self,
@@ -39,8 +45,22 @@ class SupabaseBucket:
 
     def get(self, name: str, target: Path) -> None:
         reply = self._client.get(f"{self.base}/{name}", headers=self._headers)
+        if _is_missing(reply):
+            raise FileNotFoundError(name)
         reply.raise_for_status()
         target.write_bytes(reply.content)
 
     def delete(self, name: str) -> None:
         self._client.delete(f"{self.base}/{name}", headers=self._headers).raise_for_status()
+
+
+def _is_missing(reply: httpx.Response) -> bool:
+    """Storage answers a missing object with 404, or with 400 and the 404 inside the body."""
+    if reply.status_code == 404:
+        return True
+    if reply.status_code != 400:
+        return False
+    try:
+        return str(reply.json().get("statusCode")) == "404"
+    except (ValueError, AttributeError):
+        return False

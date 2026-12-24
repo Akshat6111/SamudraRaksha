@@ -132,14 +132,18 @@ class Forcing:
 
     A forcing file is an ``.npz`` with, for ``cur`` and ``wind``: ``_time`` (ns since 1970, the
     moment each value stands for, so a daily mean is at midday), ``_lat``, ``_lon``, ``_u`` and
-    ``_v`` (time, lat, lon; m/s towards east and north; NaN on land) and ``_step_h``.
+    ``_v`` (time, lat, lon; m/s towards east and north; NaN on land) and ``_step_h``. A forecast
+    file also has ``made_at``, when it was downloaded.
     """
 
     source = "made-up"
 
-    def __init__(self, current: GridSampler, wind: GridSampler) -> None:
+    def __init__(
+        self, current: GridSampler, wind: GridSampler, made_at: np.datetime64 | None = None
+    ) -> None:
         self.current = current
         self.wind = wind
+        self.made_at = made_at
 
     @classmethod
     def load(cls, path: Path) -> Self:
@@ -155,7 +159,8 @@ class Forcing:
                 )
                 for part in ("cur", "wind")
             ]
-        return cls(*cubes)
+            made_at = file["made_at"].astype("datetime64[ns]") if "made_at" in file else None
+        return cls(*cubes, made_at=made_at)
 
     def save(self, path: Path) -> None:
         """Write a forcing file; only for grids held in memory."""
@@ -172,6 +177,8 @@ class Forcing:
                 f"{part}_v": v,
                 f"{part}_step_h": cube.step_ns // HOUR_NS,
             }
+        if self.made_at is not None:
+            out["made_at"] = np.datetime64(self.made_at, "ns").astype("int64")
         np.savez_compressed(path, **out)
 
     def require(self, start: np.datetime64, end: np.datetime64) -> None:
