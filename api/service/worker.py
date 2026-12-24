@@ -2,6 +2,8 @@
 
 import logging
 import threading
+import time
+from collections.abc import Callable
 
 from sim.engine import DriftResult, run_drift
 from sim.forcing import Forcing
@@ -11,6 +13,8 @@ from service.results import Results
 from service.store import Case, Job, Store
 
 IDLE_S = 5.0  # an idle worker asks the database this often; a new request wakes it at once
+RELOAD_S = 6 * 3600.0  # a new forcing file is made daily
+RELOAD_RETRY_S = 600.0
 EDGE_SHARE = 0.01  # say so when more than this share of particles met an edge rule
 log = logging.getLogger(__name__)
 
@@ -22,10 +26,18 @@ class BadInputError(ValueError):
 class Worker:
     """Claims jobs from the store and saves what ``run_drift`` returns."""
 
-    def __init__(self, store: Store, results: Results, forcing: Forcing | None) -> None:
+    def __init__(
+        self,
+        store: Store,
+        results: Results,
+        forcing: Forcing | None,
+        reload: Callable[[], Forcing] | None = None,
+    ) -> None:
         self.store = store
         self.results = results
         self.forcing = forcing
+        self.reload = reload
+        self._reload_at = 0.0  # on the monotonic clock; 0 loads before the first job
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._thread: threading.Thread | None = None
@@ -49,6 +61,19 @@ class Worker:
         if self._thread:
             self._thread.join(timeout=30)
 
+    def refresh(self, now: float | None = None) -> None:
+        """Fetch the forcing again when it is due; a failure keeps what is loaded."""
+        now = time.monotonic() if now is None else now
+        if self.reload is None or now < self._reload_at:
+            return
+        try:
+            self.forcing = self.reload()
+        except Exception:
+            log.exception("cannot load the forcing; keeping what is loaded")
+            self._reload_at = now + RELOAD_RETRY_S
+        else:
+            self._reload_at = now + RELOAD_S
+
     def run_once(self) -> bool:
         """Run one waiting job; False if there was none."""
         job = self.store.claim()
@@ -67,6 +92,7 @@ class Worker:
 
     def _loop(self) -> None:
         while not self._stop.is_set():
+            self.refresh()
             try:
                 busy = self.run_once()
             except Exception:  # the store itself failed; keep the thread alive and try again

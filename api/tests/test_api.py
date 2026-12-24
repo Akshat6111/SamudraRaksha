@@ -244,3 +244,11 @@ def test_a_live_case_runs_up_to_the_present_and_a_replay_stays_at_72_h(api: Test
     ask = {k: api.post("/drift", json={"case_id": k}, headers=auth()) for k, _, _ in old}
     assert [ask[k].json()["hours"] for k in ("live", "new", "replay")] == [101, 72, 72]
     assert ask["lost"].status_code == 422 and "start window" in ask["lost"].json()["detail"]
+
+
+def test_a_deleted_run_says_to_run_the_drift_again(api: TestClient) -> None:
+    job = run(api)
+    results = api.app.state.results
+    (results.folder / f"{job}.npz").unlink()
+    got = api.get(f"/drift/{job}", headers=auth())
+    assert got.status_code == 410 and "run the drift again" in got.json()["detail"]

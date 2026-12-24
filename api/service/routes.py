@@ -39,6 +39,8 @@ def health(request: Request) -> dict:
         "current": _span(forcing.current),
         "wind": _span(forcing.wind),
     }
+    if covered and forcing.made_at is not None:
+        covered["made_at"] = _iso(forcing.made_at)
     return {
         "status": "ok",
         "forcing": covered,
@@ -170,6 +172,8 @@ def _latest_run(request: Request, case_id: str) -> tuple[Job, DriftResult]:
 def _load(request: Request, job_id: str) -> DriftResult:
     try:
         return request.app.state.results.load(job_id)
+    except FileNotFoundError:
+        raise HTTPException(410, "this drift run was deleted; run the drift again") from None
     except (OSError, httpx.HTTPError):
         raise HTTPException(503, "cannot read the saved drift run; try again") from None
 

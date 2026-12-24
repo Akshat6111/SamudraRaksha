@@ -3,17 +3,20 @@
 One process only: the drift worker is a thread inside it. Configuration comes from environment
 variables (see ``.env.example``); without ``DATABASE_URL`` everything is kept in memory.
 Locally: ``uvicorn main:app --env-file ../.env``.
+
+The current and wind data is the daily file in Storage, fetched again every 6 h.
+``FORCING_PATH`` names a local file to use instead.
 """
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from service.auth import Verifier
-from service.bucket import Bucket, SupabaseBucket
+from service.bucket import FORCING_BUCKET, FORCING_FILE, Bucket, SupabaseBucket
 from service.postgres_store import PostgresStore
 from service.results import Results
 from service.routes import router
@@ -36,7 +39,9 @@ def create_app(
     settings = settings or Settings.from_env()
     store = store or _make_store(settings)
     results = Results(settings.results_dir, _make_bucket(settings))
-    worker = Worker(store, results, forcing or _load_forcing(settings))
+    forcing = forcing or _load_forcing(settings)
+    reload = None if forcing or settings.forcing_path else _forcing_download(settings)
+    worker = Worker(store, results, forcing, reload)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -77,6 +82,21 @@ def _make_bucket(settings: Settings) -> Bucket | None:
     if settings.database_url and settings.supabase_url and settings.secret_key:
         return SupabaseBucket(settings.supabase_url, settings.secret_key)
     return None
+
+
+def _forcing_download(settings: Settings) -> Callable[[], Forcing] | None:
+    """Fetch and read the daily file; the download is kept only until it is in memory."""
+    if not (settings.supabase_url and settings.secret_key):
+        return None
+    bucket = SupabaseBucket(settings.supabase_url, settings.secret_key, FORCING_BUCKET)
+
+    def download() -> Forcing:
+        settings.results_dir.mkdir(parents=True, exist_ok=True)
+        path = settings.results_dir / FORCING_FILE
+        bucket.get(FORCING_FILE, path)
+        return ForecastForcing.load(path)
+
+    return download
 
 
 def _load_forcing(settings: Settings) -> Forcing | None:
