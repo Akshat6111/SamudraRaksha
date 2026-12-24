@@ -31,6 +31,12 @@ controller = Depends(require_role("controller"))
 field_report = Depends(require_role("controller", "searcher"))
 
 
+@router.get("/live")
+def live() -> dict:
+    """For the host's health check. No database, so a database fault cannot restart the server."""
+    return {"status": "ok"}
+
+
 @router.get("/health")
 def health(request: Request) -> dict:
     worker = request.app.state.worker

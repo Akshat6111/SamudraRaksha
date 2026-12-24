@@ -1,0 +1,26 @@
+# The drift API on Render's free plan. Values marked "sync: false" are typed into the dashboard.
+services:
+  - type: web
+    name: samudraraksha-api
+    runtime: python
+    plan: free
+    region: singapore # the nearest to the database in Mumbai; cannot be changed later
+    rootDir: api
+    buildCommand: pip install -r requirements.txt
+    # one process only: the drift worker is a thread inside it
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /live
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # the free plan has a tenth of a CPU, where extra maths threads only get in each other's way
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false

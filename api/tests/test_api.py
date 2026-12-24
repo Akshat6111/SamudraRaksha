@@ -184,7 +184,7 @@ def test_only_a_controller_can_withdraw_and_must_say_why(api: TestClient) -> Non
         ("post", "/search/withdraw"),
     ],
 )
-def test_every_endpoint_but_health_needs_a_login(api: TestClient, method: str, path: str) -> None:
+def test_every_other_endpoint_needs_a_login(api: TestClient, method: str, path: str) -> None:
     assert api.request(method, path).status_code == 401
 
 
@@ -209,6 +209,11 @@ def test_unknown_things_and_missing_runs(api: TestClient) -> None:
 def test_bad_input_is_refused(api: TestClient, bad: dict) -> None:
     run(api)
     assert update(api, **bad).status_code == 422
+
+
+def test_the_host_check_is_public_and_needs_no_database(api: TestClient) -> None:
+    api.app.state.store = api.app.state.worker.store = None
+    assert api.get("/live").json() == {"status": "ok"}
 
 
 def test_health_is_public_and_shows_the_forcing_dates(api: TestClient) -> None:
