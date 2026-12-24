@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Push test (not product UI)</title>
+  </head>
+  <body>
+    <h1>Push test (not product UI)</h1>
+    <form id="form">
+      <label>Email <input id="email" value="demo-family1@example.com" size="30" /></label>
+      <label>Demo password <input id="password" type="password" /></label>
+      <button>Sign in and subscribe</button>
+    </form>
+    <pre id="log"></pre>
+    <script type="module">
+      const log = (text) => (document.getElementById("log").textContent += text + "\n");
+
+      async function subscribe(email, password) {
+        const config = await (await fetch("/config.json")).json();
+        const key = config.SUPABASE_PUBLISHABLE_KEY;
+        const login = await fetch(`${config.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: { apikey: key, "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        if (!login.ok) throw new Error(`sign-in failed: HTTP ${login.status}`);
+        const { access_token } = await login.json();
+
+        if ((await Notification.requestPermission()) !== "granted") {
+          throw new Error("notifications were not allowed");
+        }
+        await navigator.serviceWorker.register("/sw.js");
+        const worker = await navigator.serviceWorker.ready;
+        const subscription = await worker.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: config.VAPID_PUBLIC_KEY,
+        });
+        const { endpoint, keys } = subscription.toJSON();
+        const saved = await fetch(`${config.SUPABASE_URL}/rest/v1/push_subscriptions`, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth }),
+        });
+        if (saved.status === 409) return log("this browser was already subscribed");
+        if (!saved.ok) throw new Error(`saving failed: HTTP ${saved.status}`);
+        log(`subscribed as ${email}`);
+      }
+
+      document.getElementById("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        subscribe(event.target.email.value, event.target.password.value).catch((error) =>
+          log(error.message),
+        );
+      });
+    </script>
+  </body>
+</html>
