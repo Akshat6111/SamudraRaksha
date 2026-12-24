@@ -1,0 +1,5 @@
+project_id = "samudraraksha"
+
+# The database calls this with its own token, not a user's login, so the function checks it.
+[functions.send-push]
+verify_jwt = false
