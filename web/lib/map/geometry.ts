@@ -7,7 +7,10 @@ export type LngLat = [number, number];
 export const LOOP_POINTS = 96;
 
 const signedArea = (loop: LngLat[]) =>
-  loop.slice(1).reduce((sum, p, i) => sum + loop[i][0] * p[1] - p[0] * loop[i][1], 0) / 2;
+  loop.reduce((sum, p, i) => {
+    const q = loop[(i + 1) % loop.length]; // the closing edge too: smoothed loops are not repeated
+    return sum + p[0] * q[1] - q[0] * p[1];
+  }, 0) / 2;
 
 /**
  * The largest loop only, evenly resampled, then blurred along its length. Every result starts at
@@ -96,6 +99,17 @@ export function steady(loops: LngLat[][], sigma: number): LngLat[][] {
       return [centres[hour][0] + x / weight, centres[hour][1] + y / weight];
     }),
   );
+}
+
+/**
+ * Scale a smoothed loop about its centre until it covers as much as the largest of the loops it
+ * came from: smoothing shrinks a shape, and the drawn area should match the km² shown beside it.
+ */
+export function sizedLike(loop: LngLat[], source: LngLat[][]): LngLat[] {
+  const target = Math.max(...source.map((ring) => Math.abs(signedArea(ring))));
+  const by = Math.sqrt(target / (Math.abs(signedArea(loop)) || 1));
+  const [cx, cy] = middle(loop);
+  return loop.map((p): LngLat => [cx + (p[0] - cx) * by, cy + (p[1] - cy) * by]);
 }
 
 /** Is the point inside this closed loop? */

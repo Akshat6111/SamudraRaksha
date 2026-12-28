@@ -10,6 +10,7 @@ import {
   landTest,
   type LngLat,
   shore,
+  sizedLike,
   smooth,
   steady,
 } from "../lib/map/geometry.ts";
@@ -47,7 +48,7 @@ function outlines(loops: Loops[], stepHours: number) {
     const even = smooth(ring);
     aligned.push(aligned.length ? align(even, aligned[aligned.length - 1]) : even);
   }
-  return steady(aligned, STEADY_HOURS / stepHours);
+  return steady(aligned, STEADY_HOURS / stepHours).map((ring, i) => sizedLike(ring, loops[i]));
 }
 
 function frames(raw: Raw[], stepHours: number) {
