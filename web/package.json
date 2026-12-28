@@ -19,13 +19,16 @@
     "demo-data": "node --experimental-strip-types scripts/build-demo-data.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",
     "next-intl": "^4.17.5",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

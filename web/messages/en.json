@@ -11,7 +11,9 @@
     "tryDemo": "Try the live demo",
     "retry": "Retry",
     "coming": "Coming in Step {step}",
-    "noMap": "Map unavailable."
+    "noMap": "Map unavailable.",
+    "comingLater": "Coming later.",
+    "noScreen": "This account has no screen yet."
   },
   "status": {
     "overdue": "Late",
@@ -45,5 +47,32 @@
     "dueBack": "Due back {time}",
     "searchStarted": "Search started {time}",
     "callControlRoom": "Call control room"
+  },
+  "signin": {
+    "title": "Sign in",
+    "method": "Sign-in method",
+    "phone": "Phone",
+    "officers": "Officers and admin",
+    "phoneLabel": "Phone number",
+    "codeLabel": "Code from SMS",
+    "sendCode": "Send code",
+    "email": "Email",
+    "password": "Password",
+    "invalidPhone": "Enter a 10-digit phone number.",
+    "notDemo": "For now only the demo phone numbers can sign in. No SMS is sent.",
+    "wrongCode": "That code didn’t match. Check it and try again.",
+    "sendNew": "Send a new code",
+    "wrongPassword": "That email or password is not right.",
+    "tooMany": "Too many tries. Wait a minute and try again.",
+    "network": "Can’t reach the sign-in service. Check your connection.",
+    "failed": "Sign-in didn’t work. Try again.",
+    "changeNumber": "Change number"
+  },
+  "screens": {
+    "phone": "My boat",
+    "team": "Search team",
+    "harbour": "Harbour",
+    "control": "Control room",
+    "admin": "Admin"
   }
 }

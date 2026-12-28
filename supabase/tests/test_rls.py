@@ -307,3 +307,12 @@ def test_every_table_has_row_level_security(db: psycopg.Connection) -> None:
         "and relkind in ('r', 'p') and not relrowsecurity"
     ).fetchall()
     assert open_tables == []
+
+
+def test_an_admin_reads_no_more_than_their_own_profile(
+    db: psycopg.Connection, world: SimpleNamespace
+) -> None:
+    admin = user(db, "admin")
+    for table in ("boats", "trips", "trip_fixes", "cases", "search_sorties", "sightings", "alerts"):
+        assert seen(db, admin, table, "1") == set(), table
+    assert seen(db, admin, "profiles", "id") == {admin}

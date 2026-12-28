@@ -18,8 +18,10 @@ export function Field({
       </label>
       <div
         className={cn(
-          "border-line rounded-input focus-within:border-ink flex h-[50px] items-center border",
-          invalid && "border-accent border-2",
+          "border-line rounded-input flex h-[50px] items-center border",
+          // one ring around the whole field, drawn over its border so it never looks double
+          "focus-within:outline-ink focus-within:outline-2 focus-within:-outline-offset-2",
+          invalid && "border-accent focus-within:outline-accent border-2",
         )}
       >
         {prefix && <span className="text-grey pl-3.5 text-base">{prefix}</span>}
@@ -27,7 +29,7 @@ export function Field({
           id={id}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-full w-full min-w-0 rounded-input bg-transparent px-3.5 text-base",
+            "rounded-input h-full w-full min-w-0 bg-transparent px-3.5 text-base outline-none",
             className,
           )}
           {...props}

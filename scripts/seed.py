@@ -23,7 +23,11 @@ USERS = {
     "searcher1": ("searcher", "Demo Searcher 1", None),
     "searcher2": ("searcher", "Demo Searcher 2", None),
     "public": ("public", "Demo Visitor", None),
+    "admin": ("admin", "Demo Admin", None),
 }
+# Made-up numbers for sign-in by code. They work only as Supabase "test phone numbers", whose
+# codes are typed into the dashboard; no SMS is ever sent.
+PHONES = {"fisher1": "910000000007", "family1": "910000000021", "searcher1": "910000000031"}
 TEAMS = {"Demo Search Team A": "searcher1", "Demo Search Team B": "searcher2"}
 BOATS = 20
 
@@ -77,6 +81,8 @@ def _logins(url: str, secret: str, database: str, password: str) -> dict[str, st
     with httpx.Client(base_url=f"{url}/auth/v1", headers={"apikey": secret}, timeout=30) as api:
         for name, (_, display, _) in USERS.items():
             body = {"password": password, "email_confirm": True}
+            if name in PHONES:
+                body |= {"phone": PHONES[name], "phone_confirm": True}
             if email(name) in known:
                 reply = api.put(f"/admin/users/{known[email(name)]}", json=body)
             else:
