@@ -74,5 +74,9 @@
     "harbour": "Harbour",
     "control": "Control room",
     "admin": "Admin"
+  },
+  "states": {
+    "waking": "Waking the drift engine",
+    "wakingDetail": "The free server sleeps when unused. This takes about half a minute."
   }
 }
