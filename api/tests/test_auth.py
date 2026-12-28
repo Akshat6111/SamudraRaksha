@@ -77,6 +77,11 @@ def test_bad_tokens_are_refused(bad: str | None) -> None:
     assert get(client(VERIFIER), bad) == 401
 
 
+def test_a_clock_a_few_seconds_apart_is_allowed_but_not_minutes() -> None:
+    assert get(client(VERIFIER), token(iat=int(time.time()) + 5)) == 200
+    assert get(client(VERIFIER), token(iat=int(time.time()) + 120)) == 401
+
+
 def test_the_shared_secret_is_refused_when_not_configured() -> None:
     assert get(client(Verifier(URL, jwks=Keys())), token()) == 401
 

@@ -16,6 +16,9 @@ from service.settings import Settings
 AUDIENCE = "authenticated"
 PUBLIC_KEY_ALGORITHMS = ("ES256", "RS256")
 SECRET_ALGORITHM = "HS256"
+# Supabase's clock and ours never agree exactly; without this a token used at once can look as
+# if it was issued in the future.
+CLOCK_LEEWAY_S = 10
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,7 @@ class Verifier:
             algorithms=allowed,
             audience=AUDIENCE,
             issuer=self.issuer,
+            leeway=CLOCK_LEEWAY_S,
             options={"require": ["exp", "sub", "aud", "iss"]},
         )
         return claims["sub"]
