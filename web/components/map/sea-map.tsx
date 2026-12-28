@@ -129,7 +129,7 @@ export function SeaMap({
           ),
           maxZoom: 11,
           interactive: interactive && !still,
-          attributionControl: { compact: true },
+          attributionControl: false,
           canvasContextAttributes: { preserveDrawingBuffer: still },
         });
       } catch (error) {
@@ -146,6 +146,11 @@ export function SeaMap({
           map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
         }
       }
+      // top right, where no timeline or bottom sheet covers it; it opens folded to its button
+      map.addControl(new maplibre.AttributionControl({ compact: true }), "top-right");
+      map.once("load", () =>
+        node.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
+      );
       addDriftCanvas(map, () => driftNow.current);
       map.on("moveend", () => tidy(node));
       live.current = { map, maplibre };

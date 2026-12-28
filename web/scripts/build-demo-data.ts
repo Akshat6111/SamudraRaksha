@@ -43,6 +43,10 @@ function frame({ area50, ring50, ring90 }: Raw) {
 
 const c = landing.case;
 const out = {
+  harbours: landing.harbours.map((h: { name: string; lon: number; lat: number }) => ({
+    name: h.name,
+    at: points([[h.lon, h.lat]])[0],
+  })),
   ai: {
     mode: "ai",
     stepHours: 1,
