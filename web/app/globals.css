@@ -1,1 +1,204 @@
 @import "tailwindcss";
+
+/* Design tokens from docs/DESIGN.md. Colour names and values are those of
+   design/final/style.css; tests/design-tokens.test.ts keeps the two in step. */
+@theme {
+  --color-*: initial;
+  --color-ink: #111214;
+  --color-soft: #4d525b;
+  --color-grey: #63676f;
+  --color-line: #e7e7e9;
+  --color-wash: #f6f6f7;
+  --color-accent: #c93a17;
+  --color-accent-deep: #a92f11;
+  --color-safe: #17703f;
+  --color-sea: #dce8f0;
+  --color-white: #fff;
+  --color-select: #f6d3c8;
+  --color-ink-hover: #30333a;
+  --color-button-grey: #f0f0f2;
+  --color-button-grey-hover: #e4e4e8;
+  --color-ink-a08: rgba(17, 18, 20, 0.08);
+  --color-ink-a24: rgba(17, 18, 20, 0.24);
+  --color-late-dot: #e8601f;
+  --color-late-dot-a50: rgba(232, 96, 31, 0.5);
+  --color-late-dot-a00: rgba(232, 96, 31, 0);
+  --color-sea-art: #13507a;
+  --color-sea-shadow-a20: rgba(4, 20, 40, 0.2);
+  --color-sea-shadow-a55: rgba(4, 20, 40, 0.55);
+  --color-window-dot: #d4d5d9;
+  --color-credit-shadow-a80: rgba(0, 20, 40, 0.8);
+  --color-late-wash: #fbeeea;
+  --color-night-a10: rgba(13, 17, 23, 0.1);
+  --color-navy-a30: rgba(13, 35, 60, 0.3);
+  --color-cloud-50: #e8663a;
+  --color-town-label: #56606d;
+  --color-town-dot: #6b7683;
+  --color-region-label: #8a8f96;
+  --color-night-a40: rgba(13, 17, 23, 0.4);
+  --color-sea-text: #e3f2f4;
+  --color-late-edge: #e3a27c;
+  --color-late-ink: #7c2a0e;
+  --color-cloud-line: #ef8a4c;
+  --color-ink-a35: rgba(17, 18, 20, 0.35);
+  --color-bar-track: #efeff1;
+  --color-bar: #a9adb5;
+  --color-careful: #f2b441;
+  --color-careful-ink: #2b1d00;
+  --color-sand: #f3eee6;
+  --color-device: #0b0f14;
+  --color-sea-shadow-a75: rgba(4, 20, 40, 0.75);
+  --color-lock-screen: #16283c;
+  --color-safe-wash: #e8f4ec;
+  --color-sand-deep: #ece9e2;
+  --color-late-screen: #bd4a0d;
+  --color-sea-map: #104470;
+  --color-sea-halo: #0c2f55;
+  --color-land: #f1ead9;
+  --color-white-a12: rgba(255, 255, 255, 0.12);
+  --color-cloud-90: #ffb784;
+  --color-cloud-core: #f7681c;
+  --color-cloud-lit: #ffc870;
+  --color-white-a14: rgba(255, 255, 255, 0.14);
+  --color-ink-a30: rgba(17, 18, 20, 0.3);
+  --color-ink-a45: rgba(17, 18, 20, 0.45);
+  --color-ink-a42: rgba(17, 18, 20, 0.42);
+  --color-row-on: #eef0f3;
+  --color-navy-a35: rgba(13, 35, 60, 0.35);
+  --color-idle: #8a8e96;
+  --color-navy-a40: rgba(13, 35, 60, 0.4);
+  --color-scrim-a45: rgba(9, 20, 34, 0.45);
+  --color-handle: #d7d8dc;
+  --color-ink-a40: rgba(17, 18, 20, 0.4);
+  --color-halo-a45: rgba(12, 47, 85, 0.45);
+  --color-sea-shallow: #175c85;
+  --color-blue: #1668d8;
+  --color-blue-a30: rgba(22, 104, 216, 0.3);
+  --color-navy-a45: rgba(13, 35, 60, 0.45);
+  --color-late-line: #f0cfc2;
+  --color-device-dark: #0f1115;
+  --color-note-ink: #4a4e57;
+  --color-scrim-deep-a55: rgba(10, 25, 45, 0.55);
+  --color-ink-a14: rgba(17, 18, 20, 0.14);
+  --color-danger: #b3261e;
+  --color-white-a18: rgba(255, 255, 255, 0.18);
+  --color-rule: #dfe0e3;
+  --color-accent-a55: rgba(201, 58, 23, 0.55);
+  --color-blue-a28: rgba(22, 104, 216, 0.28);
+  --color-safe-ink: #10522e;
+  --color-careful-wash: #fdf0d8;
+  --color-careful-text: #6d4600;
+  --color-white-a16: rgba(255, 255, 255, 0.16);
+  --color-rule-strong: #d9dade;
+  --color-scrim-deep-a45: rgba(10, 25, 45, 0.45);
+  --color-scrim-blue-a55: rgba(9, 25, 45, 0.55);
+  --color-tile: #eeeef0;
+  --color-wash-light: #f8f8f9;
+  --color-scrim-blue-a50: rgba(9, 25, 45, 0.5);
+  --color-stop: #b3261e;
+
+  --radius-row: 10px;
+  --radius-input: 12px;
+  --radius-dialog: 18px;
+  --radius-card: 24px;
+  --radius-art: 28px;
+
+  --text-caption: 0.78125rem; /* 12.5 */
+  --text-small: 0.8125rem; /* 13 */
+  --text-app: 0.875rem; /* 14: control room and app screens */
+  --text-body: 0.9375rem; /* 15 */
+  --text-lead: 1.125rem; /* 18 */
+  --text-title: 1.875rem; /* 30 */
+
+  /* phones are 900px and below; the control room narrows below 1180px */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40.0625rem;
+  --breakpoint-lg: 56.3125rem;
+  --breakpoint-xl: 73.8125rem;
+
+  --shadow-float: 0 10px 22px -8px var(--navy-shadow);
+  --shadow-chip: 0 1px 2px var(--color-ink-a08), 0 10px 22px -8px var(--color-ink-a24);
+  --shadow-sheet: 0 30px 70px -30px var(--color-halo-a45);
+
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-pulse-late: pulse-late 2s ease-out infinite;
+  --animate-slide-in: slide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  @keyframes float {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes pulse-late {
+    from {
+      box-shadow: 0 0 0 0 var(--color-late-dot-a50);
+    }
+    to {
+      box-shadow: 0 0 0 7px var(--color-late-dot-a00);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-instrument), sans-serif;
+  --font-figure: var(--font-geist), sans-serif;
+}
+
+:root {
+  --navy-shadow: var(--color-navy-a35);
+}
+
+/* fingers need 44px; a mouse on a laptop keeps the denser layout */
+@custom-variant touch {
+  @media (max-width: 899px), (pointer: coarse) {
+    @slot;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink font-sans text-body antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  /* local scripts: loaded by the browser only when such text is on screen */
+  :lang(te) {
+    font-family: var(--font-instrument), var(--font-telugu), sans-serif;
+  }
+  :lang(or) {
+    font-family: var(--font-instrument), var(--font-oriya), sans-serif;
+  }
+  :lang(hi) {
+    font-family: var(--font-instrument), var(--font-devanagari), sans-serif;
+  }
+  ::selection {
+    background: var(--color-select);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
