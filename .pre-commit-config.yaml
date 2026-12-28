@@ -26,4 +26,18 @@ repos:
         entry: python scripts/check_commit_msg.py
         language: system
         stages: [commit-msg]
-# Prettier + ESLint for web/ are added in Step 3.1 (they run from web/ via npm scripts).
+  # web/ checks run from web/ on the whole folder; they take a few seconds
+  - repo: local
+    hooks:
+      - id: web-prettier
+        name: prettier (web)
+        entry: npm --prefix web run format
+        language: system
+        files: ^web/
+        pass_filenames: false
+      - id: web-eslint
+        name: eslint (web)
+        entry: npm --prefix web run lint
+        language: system
+        files: ^web/
+        pass_filenames: false

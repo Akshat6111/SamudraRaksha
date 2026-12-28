@@ -29,3 +29,9 @@ _netrc
 build/
 # supabase CLI cache
 supabase/.temp/
+# web build and test output
+web/next-env.d.ts
+web/playwright-report/
+web/test-results/
+web/coverage/
+*.tsbuildinfo
