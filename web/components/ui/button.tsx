@@ -8,6 +8,8 @@ const VARIANTS = {
   grey: "border-button-grey bg-button-grey hover:bg-button-grey-hover",
   outline: "border-line bg-white hover:border-ink",
   safe: "border-safe bg-safe text-white",
+  /* on a full colour screen */
+  light: "border-white bg-white text-ink",
 };
 
 const SIZES = {

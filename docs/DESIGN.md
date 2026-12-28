@@ -116,6 +116,8 @@ Lucide, one stroke weight, inline SVG (`design/final/lib/`).
 - **Path of the cloud's middle:** white dots.
 - **Last fix:** ink dot with a white ring and a tag with the time.
 - **Search zones:** white rectangles with a letter badge. A searched zone is hatched.
+- **Fishing area a skipper chooses:** soft white-blue fill, dashed white border. It is not a
+  warning, so never orange or red.
 - Where the 90% area reaches land, a label says "Possible beaching — check shoreline".
 
 ## Ocean art
@@ -156,6 +158,13 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
 - The landing headline's clock chip shows the time now in India. The headline makes no claim in hours.
 - The control room opens at the replay clock's "now" (hours since the last fix), marked on the slider;
   the search plan stays at +24 h. The slider runs to 72 h.
+- A phone screen with a main action is as tall as the phone: the content scrolls above the
+  button, which keeps clear of the phone's safe areas and covers nothing.
+- A web page cannot send GPS in the background. The at-sea screen says to keep the page open, and
+  offers "Keep screen on" (Screen Wake Lock), off by default, with a note about the battery.
+  Closing the page or locking the phone stops the positions.
+- A late boat with an open case shows the family "Search started" and a small "Add information"
+  link in place of the report button. Every timeline row has a date and a time.
 - Phones get a section menu on the landing page and "Call owner" on the closed case sheet.
 
 ## Sign-in by role

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Segmented } from "@/components/ui/segmented";
+import { cn } from "@/lib/cn";
 import { type Locale, LOCALE_COOKIE, LOCALE_NAMES, LOCALES } from "@/lib/i18n/locales";
 
 const YEAR_S = 60 * 60 * 24 * 365;
@@ -13,7 +14,13 @@ function remember(locale: Locale) {
 }
 
 /** The four languages, with a warning beside any translation not yet checked by a speaker. */
-export function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({
+  className,
+  onColour = false,
+}: {
+  className?: string;
+  onColour?: boolean;
+}) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations();
@@ -22,6 +29,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       <Segmented<Locale>
         label={t("common.language")}
         value={locale}
+        onColour={onColour}
         onChange={(next) => {
           remember(next);
           router.refresh();
@@ -34,7 +42,9 @@ export function LanguageSwitch({ className }: { className?: string }) {
           className: "font-device",
         }))}
       />
-      {locale !== "en" && <p className="text-grey mt-1.5 text-caption">{t("common.draft")}</p>}
+      {locale !== "en" && (
+        <p className={cn("mt-1.5 text-caption", !onColour && "text-grey")}>{t("common.draft")}</p>
+      )}
     </div>
   );
 }

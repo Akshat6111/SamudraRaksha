@@ -17,6 +17,9 @@ export const MAP = {
   ],
 } as const;
 
+/** The fishing area a fisher picks. */
+export const AREA = { fill: "#e3f2f4", fillOpacity: 0.45, line: "#ffffff" } as const;
+
 export const CLOUD = {
   /** from the middle of the 50% area outwards */
   fill: [

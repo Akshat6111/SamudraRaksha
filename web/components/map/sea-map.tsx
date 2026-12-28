@@ -2,17 +2,19 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import type { Map as MapLibreMap, Marker, PositionAnchor } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
+import type { GeoJSONSource, Map as MapLibreMap, Marker, PositionAnchor } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
+import { AREA } from "@/lib/map/colours";
 import { addDriftCanvas, type DriftView } from "@/lib/map/drift-layer";
 import { fit, type LngLat, type Padding } from "@/lib/map/geometry";
 import { seaStyle, tilesBase } from "@/lib/map/style";
 
 export type MapMarker = {
-  /** "town", "water", "boat", "tag" or "beach": the class in globals.css */
-  kind: "town" | "water" | "boat" | "tag" | "beach";
+  /** the class in globals.css */
+  kind: "town" | "water" | "boat" | "tag" | "beach" | "me";
   text?: string;
   at: LngLat;
   anchor?: PositionAnchor;
@@ -28,6 +30,10 @@ type Props = {
   padding?: Padding;
   markers?: MapMarker[];
   drift?: DriftView;
+  /** a filled area, such as a chosen fishing ground */
+  area?: LngLat[];
+  /** where the person tapped the map */
+  onTap?: (at: LngLat) => void;
   globe?: boolean;
   interactive?: boolean;
   /** draw once, keep the picture, give up the graphics context */
@@ -50,6 +56,35 @@ async function loadMapLibre() {
     protocolAdded = true;
   }
   return maplibre;
+}
+
+const areaData = (ring?: LngLat[]): FeatureCollection => ({
+  type: "FeatureCollection",
+  features: ring
+    ? [
+        {
+          type: "Feature",
+          properties: {},
+          geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] },
+        },
+      ]
+    : [],
+});
+
+function addArea(map: MapLibreMap, ring?: LngLat[]) {
+  map.addSource("area", { type: "geojson", data: areaData(ring) });
+  map.addLayer({
+    id: "area-fill",
+    type: "fill",
+    source: "area",
+    paint: { "fill-color": AREA.fill, "fill-opacity": AREA.fillOpacity },
+  });
+  map.addLayer({
+    id: "area-line",
+    type: "line",
+    source: "area",
+    paint: { "line-color": AREA.line, "line-width": 2, "line-dasharray": [3, 2] },
+  });
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,6 +130,8 @@ export function SeaMap({
   padding = NO_PADDING,
   markers,
   drift,
+  area,
+  onTap,
   globe = true,
   interactive = true,
   still = false,
@@ -107,6 +144,8 @@ export function SeaMap({
   const [failed, setFailed] = useState(false);
   // read by the map's own event handlers, which outlive a render
   const driftNow = useRef(drift);
+  const areaNow = useRef(area);
+  const tapNow = useRef(onTap);
   const first = useRef({ points, padding, onDrawn });
 
   useEffect(() => {
@@ -152,6 +191,8 @@ export function SeaMap({
         node.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
       );
       addDriftCanvas(map, () => driftNow.current);
+      map.once("load", () => map && addArea(map, areaNow.current));
+      map.on("click", (event) => tapNow.current?.([event.lngLat.lng, event.lngLat.lat]));
       map.on("moveend", () => tidy(node));
       live.current = { map, maplibre };
       setReady(true);
@@ -183,6 +224,15 @@ export function SeaMap({
     driftNow.current = drift;
     live.current?.map.triggerRepaint();
   }, [drift]);
+
+  useEffect(() => {
+    tapNow.current = onTap;
+  }, [onTap]);
+
+  useEffect(() => {
+    areaNow.current = area;
+    live.current?.map.getSource<GeoJSONSource>("area")?.setData(areaData(area));
+  }, [area]);
 
   // the camera moves when the points to show change, not on every render
   const framing = JSON.stringify([points, padding]);

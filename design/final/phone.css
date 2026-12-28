@@ -129,7 +129,7 @@ body.board { margin: 0; padding: 40px 48px 64px; background: var(--wash); color:
 .board .times button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 .mini { position: relative; flex: 1; min-height: 140px; border-radius: 24px; overflow: hidden; background: var(--sea); }
 .mini.tall { margin-top: 14px; }
-.ground { width: 92px; height: 92px; border: 2px dashed var(--white); border-radius: 50%; background: var(--accent-a55); }
+.ground { width: 92px; height: 92px; border: 2px dashed var(--white); border-radius: 50%; background: var(--white-a18); }
 .me { width: 22px; height: 22px; border: 4px solid var(--white); border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 12px var(--blue-a28); }
 .due { display: flex; flex-direction: column; }
 .due small { font-size: 18px; color: var(--grey); }

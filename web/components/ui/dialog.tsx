@@ -11,6 +11,7 @@ export function ConfirmDialog({
   children,
   cancelLabel,
   confirmLabel,
+  confirmDisabled = false,
   onClose,
 }: {
   open: boolean;
@@ -18,6 +19,7 @@ export function ConfirmDialog({
   children: ReactNode;
   cancelLabel: string;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   onClose: (confirmed: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -44,7 +46,7 @@ export function ConfirmDialog({
       <div className="text-grey">{children}</div>
       <div className="mt-4 flex justify-end gap-2">
         <Button onClick={() => onClose(false)}>{cancelLabel}</Button>
-        <Button variant="dark" onClick={() => onClose(true)}>
+        <Button variant="dark" disabled={confirmDisabled} onClick={() => onClose(true)}>
           {confirmLabel}
         </Button>
       </div>

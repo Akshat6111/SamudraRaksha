@@ -16,18 +16,25 @@ export function Segmented<T extends string>({
   value,
   onChange,
   className,
+  onColour = false,
 }: {
   label: string;
   options: Option<T>[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  /** on a full colour screen, such as late or back safe */
+  onColour?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("bg-wash flex gap-0.5 rounded-full p-[3px]", className)}
+      className={cn(
+        "flex gap-0.5 rounded-full p-[3px]",
+        onColour ? "bg-white-a18" : "bg-wash",
+        className,
+      )}
     >
       {options.map((option) => (
         <button
@@ -37,7 +44,10 @@ export function Segmented<T extends string>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "aria-pressed:bg-ink flex-1 rounded-full px-3 py-1 text-small font-semibold whitespace-nowrap aria-pressed:text-white min-h-[30px] touch:min-h-11",
+            "flex-1 rounded-full px-3 py-1 text-small font-semibold whitespace-nowrap min-h-[30px] touch:min-h-11",
+            onColour
+              ? "aria-pressed:text-ink aria-pressed:bg-white"
+              : "aria-pressed:bg-ink aria-pressed:text-white",
             option.className,
           )}
         >
