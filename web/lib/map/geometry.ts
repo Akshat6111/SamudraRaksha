@@ -31,12 +31,13 @@ export function smooth(loops: LngLat[][]): LngLat[] {
     const to = loop[segment];
     return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
   });
+  // a wide blur: narrow hooks and spikes of the grid contour are rounded away
   const soft = even.map((_, k): LngLat => {
     let x = 0;
     let y = 0;
     let weight = 0;
-    for (let j = -9; j <= 9; j++) {
-      const w = Math.exp((-j * j) / 32);
+    for (let j = -15; j <= 15; j++) {
+      const w = Math.exp((-j * j) / 72);
       const p = even[(k + j + LOOP_POINTS) % LOOP_POINTS];
       x += p[0] * w;
       y += p[1] * w;
@@ -46,6 +47,96 @@ export function smooth(loops: LngLat[][]): LngLat[] {
   });
   const east = soft.reduce((best, p, i) => (p[0] > soft[best][0] ? i : best), 0);
   return [...soft.slice(east), ...soft.slice(0, east)];
+}
+
+/**
+ * The same loop, started at the point that best matches `reference`, ignoring how far the two have
+ * moved apart. Blending then pairs neighbouring parts of the two shapes; without this, point 1 can
+ * be at opposite ends of them and the outline twists on the way.
+ */
+export function align(loop: LngLat[], reference: LngLat[]): LngLat[] {
+  const from = middle(loop);
+  const to = middle(reference);
+  let best = 0;
+  let least = Infinity;
+  for (let shift = 0; shift < loop.length; shift++) {
+    let cost = 0;
+    for (let i = 0; i < loop.length; i++) {
+      const p = loop[(i + shift) % loop.length];
+      const q = reference[i];
+      cost += (p[0] - from[0] - q[0] + to[0]) ** 2 + (p[1] - from[1] - q[1] + to[1]) ** 2;
+    }
+    if (cost < least) {
+      least = cost;
+      best = shift;
+    }
+  }
+  return [...loop.slice(best), ...loop.slice(0, best)];
+}
+
+/**
+ * Steady the outlines of consecutive hours: each shape becomes a weighted average of its
+ * neighbours' shapes, so a hook or point that the grid makes for one hour does not come and go.
+ * Each keeps its own centre, so nothing lags behind. The loops must already be aligned.
+ */
+export function steady(loops: LngLat[][], sigma: number): LngLat[][] {
+  const centres = loops.map(middle);
+  const reach = Math.ceil(2.5 * sigma);
+  return loops.map((loop, hour) =>
+    loop.map((_, i): LngLat => {
+      let x = 0;
+      let y = 0;
+      let weight = 0;
+      for (let j = Math.max(0, hour - reach); j <= Math.min(loops.length - 1, hour + reach); j++) {
+        const w = Math.exp(-((j - hour) ** 2) / (2 * sigma * sigma));
+        x += (loops[j][i][0] - centres[j][0]) * w;
+        y += (loops[j][i][1] - centres[j][1]) * w;
+        weight += w;
+      }
+      return [centres[hour][0] + x / weight, centres[hour][1] + y / weight];
+    }),
+  );
+}
+
+/** Is the point inside this closed loop? */
+export function inLoop(point: LngLat, loop: LngLat[]): boolean {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [a, b] = [loop[i], loop[j]];
+    if (a[1] > point[1] === b[1] > point[1]) continue;
+    if (point[0] < ((b[0] - a[0]) * (point[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+/** Every point of an anticlockwise loop moved `by` degrees outwards, at right angles to it. */
+export function widen(loop: LngLat[], by: number): LngLat[] {
+  const n = loop.length;
+  return loop.map((p, i): LngLat => {
+    const a = loop[(i + n - 4) % n];
+    const b = loop[(i + 4) % n];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [p[0] + ((b[1] - a[1]) / length) * by, p[1] - ((b[0] - a[0]) / length) * by];
+  });
+}
+
+/**
+ * Blurring a curved shape pulls it inwards, which can leave part of the 50% area outside the 90%
+ * one. Widen each 90% outline until it holds its 50% area. The amount changes gradually from hour
+ * to hour and is never less than that hour needs: the 90% area only ever grows.
+ */
+export function contain(outers: LngLat[][], inners: LngLat[][], margin = 0.006): LngLat[][] {
+  const needed = outers.map((outer, hour) => {
+    let by = 0;
+    while (by < 1 && !inners[hour].every((p) => inLoop(p, widen(outer, by)))) by += 0.002;
+    return by + margin;
+  });
+  const window = (values: number[], i: number) => values.slice(Math.max(0, i - 4), i + 5);
+  const highest = needed.map((_, i) => Math.max(...window(needed, i)));
+  return outers.map((outer, i) => {
+    const near = window(highest, i);
+    return widen(outer, near.reduce((sum, v) => sum + v, 0) / near.length);
+  });
 }
 
 /** The shape part of the way between two smoothed loops. */

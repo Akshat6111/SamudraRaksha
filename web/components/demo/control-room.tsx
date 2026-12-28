@@ -115,23 +115,20 @@ export function ControlRoom() {
   }, [hidden]);
 
   const home = data?.harbours.find((harbour) => harbour.name === item.port)?.at;
-  // the camera frames two days of drift, then all three once the clock passes 48 h
-  const upTo = h > 48 ? LAST_HOUR : 48;
+  // one view per case, holding all 72 hours, so the map never moves during playback
   const points = useMemo<LngLat[]>(() => {
     if (!home) return [];
     if (forecast) {
-      const rings = forecast.frames
-        .filter((_, i) => i * forecast.stepHours <= upTo)
-        .flatMap((f) => f.ring90);
+      const rings = forecast.frames.flatMap((f) => f.ring90);
       // room to the east for the last-fix tag
-      return corners([...rings, forecast.fix, home, [forecast.fix[0] + 0.6, forecast.fix[1]]]);
+      return corners([...rings, forecast.fix, home, [forecast.fix[0] + 0.9, forecast.fix[1]]]);
     }
     return corners([
       [home[0] - 0.55, home[1] - 0.45],
       [home[0] + 0.55, home[1] + 0.35],
       item.at ?? home,
     ]);
-  }, [forecast, home, item, upTo]);
+  }, [forecast, home, item]);
 
   const padding = useMemo(
     () =>

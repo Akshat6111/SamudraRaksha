@@ -199,14 +199,27 @@ export function SeaMap({
     current.map.easeTo({ ...camera, duration: reducedMotion() ? 0 : 900 });
   }, [framing, ready]);
 
+  // labels that stay are moved, not rebuilt, so nothing blinks while the drift plays
+  const placed = useRef(new Map<string, Marker>());
   useEffect(() => {
     const current = live.current;
-    if (!current || !markers) return;
-    const added: Marker[] = markers.map((spec) => {
+    if (!current) {
+      placed.current.clear(); // the map that held them is gone
+      return;
+    }
+    const gone = new Set(placed.current.keys());
+    for (const spec of markers ?? []) {
+      const key = JSON.stringify([spec.kind, spec.text, spec.anchor, spec.offset]);
+      gone.delete(key);
+      const existing = placed.current.get(key);
+      if (existing) {
+        existing.setLngLat(spec.at);
+        continue;
+      }
       const element = document.createElement("div");
       element.className = `mk mk-${spec.kind}`;
       element.textContent = spec.text ?? "";
-      return new current.maplibre.Marker({
+      const marker = new current.maplibre.Marker({
         element,
         anchor: spec.anchor,
         offset: spec.offset,
@@ -214,9 +227,13 @@ export function SeaMap({
       })
         .setLngLat(spec.at)
         .addTo(current.map);
+      placed.current.set(key, marker);
+    }
+    gone.forEach((key) => {
+      placed.current.get(key)?.remove();
+      placed.current.delete(key);
     });
     if (host.current) tidy(host.current);
-    return () => added.forEach((marker) => marker.remove());
   }, [markers, ready]);
 
   return (

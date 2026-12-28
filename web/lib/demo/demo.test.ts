@@ -4,6 +4,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { crossings } from "@/lib/map/crossings";
+import { inLoop, type LngLat } from "@/lib/map/geometry";
+
 import { CASES, DEMO_NOW, listCases } from "./cases";
 import type { DemoData } from "./data";
 import { corners, driftAt, frameAt, hoursSinceFix } from "./view";
@@ -71,5 +74,44 @@ describe("demo forecast", () => {
       [1, 5],
       [3, 9],
     ]);
+  });
+});
+
+/** The curve the canvas draws through a ring: quadratics from mid-point to mid-point. */
+const drawn = (ring: LngLat[]) =>
+  ring.flatMap((_, i) => {
+    const [a, b, c] = [0, 1, 2].map((k) => ring[(i + k) % ring.length]);
+    return [0, 0.5].map(
+      (t) =>
+        [0, 1].map(
+          (d) =>
+            ((1 - t) ** 2 * (a[d] + b[d])) / 2 +
+            2 * t * (1 - t) * b[d] +
+            (t * t * (b[d] + c[d])) / 2,
+        ) as LngLat,
+    );
+  });
+
+describe("demo outlines", () => {
+  it("never cross themselves at any moment of playback", () => {
+    for (const f of [data.ai, data.physics]) {
+      for (let tenth = 5; tenth <= 720; tenth++) {
+        const view = driftAt(f, tenth / 10, BOTH);
+        for (const ring of [view.inner!, view.outer!]) {
+          expect(crossings(drawn(ring)), `${f.mode} +${tenth / 10} h`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("keep the 50% area inside the 90% one", () => {
+    for (const f of [data.ai, data.physics]) {
+      for (let tenth = 5; tenth <= 720; tenth++) {
+        const view = driftAt(f, tenth / 10, BOTH);
+        const outer = drawn(view.outer!);
+        const out = drawn(view.inner!).filter((p) => !inLoop(p, outer)).length;
+        expect(out, `${f.mode} +${tenth / 10} h`).toBe(0);
+      }
+    }
   });
 });
