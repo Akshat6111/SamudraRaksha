@@ -104,8 +104,9 @@ Lucide, one stroke weight, inline SVG (`design/final/lib/`).
 - Sea coloured by real depth, dark `#0C2F55` to shallow `#A5D6CC`; land warm sand `#F1EAD9`;
   coastline `#14566B`, 1.1 px.
 - Place names are plain labels with a small dot. No road or building layers.
-- The mockups use OpenFreeMap tiles and Terrain Tiles on AWS; the app uses our own PMTiles
-  coastline (ROADMAP Step 3.1). Attribution is always shown.
+- The mockups use OpenFreeMap tiles and Terrain Tiles on AWS; the app serves its own PMTiles
+  copies of the coastline (to zoom 9) and sea depth. Attribution is always shown.
+- The camera is set once per case, to hold all 72 hours, and does not move during playback.
 
 ## Drift cloud style
 - **50% area:** solid warm fill, radial from `rgb(206,44,6)` in the middle through

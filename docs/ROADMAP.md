@@ -174,11 +174,13 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 
 ### Step 3.1 🟥 Next.js app + map
 - `web/`: Next.js + TS + Tailwind + supabase-js + MapLibre + `pmtiles` protocol.
-- PMTiles: extract the demo box from the Protomaps daily build with the `pmtiles extract` CLI (max zoom 13), upload to Supabase Storage (public bucket, CORS allowed for your domains). Target < 200 MB.
+- PMTiles: our own coastline (Protomaps daily build) and sea depth (AWS Terrain Tiles), made by `web/scripts/build_tiles.py`, in the public Supabase bucket `map`. Supabase free takes files up to 50 MB, so the coast stops at zoom 9.
+- Also built here: design system, four languages (Telugu, Odia and Hindi unreviewed), sign-in with role-based pages and an `admin` role, the typed drift API client, shared states, and a read-only demo control room.
 ✅ Map loads fast, coastline and harbours are visible, OSM attribution shown.
+**Outcome (28 Dec 2026):** done on the laptop against the live Supabase project; not yet deployed (Step 4.1). Left for later: still maps that load only when near (3.9), the opening globe fly-in and the rest of the landing page (3.9).
 
 ### Step 3.2 🟥 Auth + role routing
-Login, role-based home pages, and a demo-login panel ("Try as Control Room / Family / Searcher …").
+Login and role-based home pages were built in Step 3.1. Left here: a demo-login panel ("Try as Control Room / Family / Searcher …") and a full check of every role.
 ✅ Each demo role lands on its own dashboard; direct URL to another role's page is blocked.
 
 ### Step 3.3 🟥 Fisher + family screens

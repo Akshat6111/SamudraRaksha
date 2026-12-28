@@ -56,7 +56,7 @@ Demo accounts for every role are seeded. Email + password login (no SMS OTP; it 
 | Wind 10 m (history) | Copernicus `cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H` (0.25° product before 2007) | Leeway + features | Hourly ERA5 corrected with satellite scatterometers, "stress-equivalent" wind, averaged to 0.5°. Credit Copernicus Marine |
 | Wind (forecast) | Open-Meteo Forecast API, model `ecmwf_ifs025` | Live drift | Daily GitHub Action, 0.5° grid, about 3,000 counted calls. Waves for the sea-risk card come in Step 3.7 |
 | Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
-| Base map | Protomaps PMTiles extract (OpenStreetMap) of the Andhra/Odisha coast, on Supabase Storage | Online + offline map | Attribute OSM |
+| Base map | Our own PMTiles: coastline from a Protomaps build (OpenStreetMap, to zoom 9) and sea depth from AWS Terrain Tiles, in the public Supabase bucket `map` (`web/scripts/build_tiles.py`) | Online map; offline in Step 3.6 | Attribute OSM and Terrain Tiles |
 | Harbours | OpenStreetMap (`harbour`, `fishing` tags) + manual list of ~15 Andhra/Odisha fishing harbours | Trip start points | |
 
 ## 5. Core algorithms
