@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control room · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&family=Noto+Sans+Telugu&family=Noto+Sans+Oriya&family=Noto+Sans+Devanagari&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="room.css">
+</head>
+<body class="room">
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>
+    SamudraRaksha
+  </a>
+  <h1>Control room</h1>
+  <div class="seg" role="group" aria-label="Region">
+    <button type="button" data-region="Andhra" aria-pressed="true">Andhra</button>
+    <button type="button" data-region="Odisha" aria-pressed="false">Odisha</button>
+  </div>
+  <span class="demo">Demo</span>
+  <time data-clock></time>
+  <button class="icon-button" type="button" popovertarget="bell" aria-label="Notifications"><i data-icon="bell"></i><b data-unread>2</b></button>
+  <button class="user" type="button" popovertarget="menu"><span>CO</span>Control officer</button>
+</header>
+
+<main>
+  <aside class="list" id="case-list" aria-label="Cases">
+    <header class="drawer-head"><b>Cases</b><button type="button" data-drawer="close" aria-label="Close case list"><i data-icon="x"></i></button></header>
+    <label class="search"><i data-icon="search"></i><input type="search" placeholder="Search boat or harbour" data-search aria-label="Search boat or harbour"></label>
+    <div class="seg filters" role="group" aria-label="Filter">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="overdue" aria-pressed="false">Overdue</button>
+      <button type="button" data-filter="sea" aria-pressed="false">At sea</button>
+      <button type="button" data-filter="safe" aria-pressed="false">Back safe</button>
+    </div>
+    <ul class="cases" data-cases></ul>
+    <p class="summary" data-summary></p>
+  </aside>
+
+  <section class="stage" aria-label="Map">
+    <div class="map" data-map></div>
+    <button type="button" class="drawer-button" data-drawer="open" aria-controls="case-list" aria-expanded="false" aria-label="Open case list"><i data-icon="menu"></i></button>
+    <div class="chip-card" data-chip></div>
+    <div class="timeline" role="group" aria-label="Drift playback">
+      <button type="button" class="play" data-play aria-label="Play" disabled></button>
+      <label class="time">
+        <span class="sr">Hours after the last GPS fix</span>
+        <input type="range" min="0" max="72" step="1" value="0" data-slider disabled>
+        <span class="ticks" aria-hidden="true"><i>0</i><i>24</i><i>48</i><i>72 h</i></span>
+      </label>
+      <output data-hour>+0 h</output>
+      <div class="levels" role="group" aria-label="Areas shown">
+        <button type="button" data-level="50" aria-pressed="true"><i class="key fill"></i>50%</button>
+        <button type="button" data-level="90" aria-pressed="true"><i class="key dash"></i>90%</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="scrim" data-drawer="close"></div>
+
+  <aside class="detail" aria-label="Selected case">
+    <button type="button" class="grab" data-sheet aria-expanded="false" aria-label="Show case details"><i></i></button>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-case" aria-controls="case-panel" data-tab="case" aria-selected="true">Case</button>
+      <button type="button" role="tab" id="tab-plan" aria-controls="case-panel" data-tab="plan" aria-selected="false">Search plan</button>
+      <button type="button" role="tab" id="tab-alerts" aria-controls="case-panel" data-tab="alerts" aria-selected="false">Alerts</button>
+      <button type="button" role="tab" id="tab-log" aria-controls="case-panel" data-tab="log" aria-selected="false">Log</button>
+    </div>
+    <div class="panel" id="case-panel" data-panel role="tabpanel"></div>
+    <p class="sr" role="status" data-say></p>
+  </aside>
+</main>
+
+<dialog data-confirm aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Close this rescue case?</h2>
+    <p></p>
+    <div><button value="no">Keep open</button><button value="yes" class="yes"></button></div>
+  </form>
+</dialog>
+
+<div id="bell" popover>
+  <h2>Notifications</h2>
+  <ul data-notices></ul>
+</div>
+<div id="menu" popover>
+  <p><b>Control officer</b><br>Kakinada · demo account</p>
+  <a href="index.html">Leave the demo</a>
+</div>
+
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script src="data/drift-data.js"></script>
+<script src="data/landing-data.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@12/dist/motion.js"></script>
+<script src="map-kit.js"></script>
+<script src="auto-list.js"></script>
+<script src="room.js"></script>
+</body>
+</html>

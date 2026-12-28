@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay a real buoy · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apps.css">
+</head>
+<body class="app-page replay">
+<header class="nav"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>SamudraRaksha</a><h1>Replay a real buoy</h1><a class="back" href="index.html#proof">Back to the landing page</a></header>
+<main>
+  <aside class="pick">
+    <h2>Past buoys</h2>
+    <p class="fine">Real NOAA drifting buoys from the 2019–2021 test set, which the AI did not train on. These are buoys, not missing boats.</p>
+    <ul></ul>
+    <p class="fine">Picked by a fixed rule across the range of test errors, including a hard one.</p>
+  </aside>
+  <section class="stage">
+    <div class="map" data-map></div>
+    <div class="scrubber">
+      <button type="button" class="btn dark" data-run>Run forecast</button>
+      <input type="range" min="0" max="48" step="3" value="0" data-slider aria-label="Hours after the last fix" disabled>
+      <output>+0 h</output>
+      <span class="legend"><i class="k50"></i>50%<i class="k90"></i>90%<i class="kt"></i>Real track</span>
+    </div>
+  </section>
+  <aside class="result">
+    <h2 data-buoy></h2>
+    <p class="fine" data-when></p>
+    <p class="hidden-note" data-hidden>The real track is hidden. Run the forecast, then reveal where the buoy went.</p>
+    <button type="button" class="btn dark wide" data-reveal disabled>Reveal the real track</button>
+    <div data-answer hidden>
+      <small>Forecast centre was off by, at <span data-at></span></small>
+      <p class="huge"><b data-error></b> km</p>
+      <p class="verdict" data-in50></p>
+      <p class="verdict" data-in90></p>
+    </div>
+    <p class="fine">Computed by <code>design/final/scripts/build_replays.py</code>.</p>
+  </aside>
+</main>
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script src="data/landing-data.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="map-kit.js"></script>
+<script src="layer.js"></script>
+<script src="data/replay-data.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const KIT = window.KIT;
+const runs = window.REPLAYS.map((r) => ({ ...r,
+  shapes: r.frames.map((f) => ({ 50: KIT.smooth(f.ring50), 90: KIT.smooth(f.ring90) })) }));
+const date = (r) => new Date(r.startUtc.replace(" ", "T") + "Z").toLocaleString("en-GB",
+  { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+let run = runs[0];
+let hour = 0;
+let ran = false;
+let revealed = false;
+let timer;
+let map;
+const frame = () => hour / 3 - 1;
+
+function list() {
+  $(".pick ul").innerHTML = runs.map((r, i) =>
+    `<li><button type="button" data-run-id="${i}" aria-current="${r === run}"><b>Buoy ${r.buoy.slice(-6)}</b><span>${date(r)} UTC</span></button></li>`).join("");
+}
+function panel() {
+  $("output").textContent = `+${hour} h`;
+  $("[data-slider]").value = hour;
+  $("[data-slider]").disabled = !ran;
+  $("[data-buoy]").textContent = `Buoy ${run.buoy}`;
+  $("[data-when]").textContent = `Forecast from ${date(run)} UTC`;
+  $("[data-reveal]").disabled = !ran || revealed;
+  $("[data-hidden]").hidden = revealed;
+  $("[data-answer]").hidden = !revealed || !hour;
+  if (!revealed || !hour) return;
+  const f = run.frames[frame()];
+  $("[data-at]").textContent = `+${hour} h`;
+  $("[data-error]").textContent = f.errorKm;
+  for (const level of [50, 90]) {
+    const inside = f[`inside${level}`];
+    const node = $(`[data-in${level}]`);
+    node.className = `verdict ${inside ? "yes" : "no"}`;
+    node.innerHTML = `${window.icon(inside ? "circle-check" : "octagon-x")}${inside ? "Inside" : "Outside"} the ${level}% area`;
+  }
+}
+function set(value) {
+  hour = value;
+  panel();
+  map?.triggerRepaint();
+}
+function camera() {
+  const host = $("[data-map]");
+  const points = run.shapes.flatMap((s) => s[90]).concat(run.past, run.frames.map((f) => f.truth), [run.start]);
+  map.jumpTo(KIT.fit(host, points, { top: 60, bottom: 120, side: 60 }));
+}
+function choose(i) {
+  clearInterval(timer);
+  run = runs[i];
+  ran = revealed = false;
+  list();
+  set(0);
+  if (map) camera();
+}
+function forecast() {
+  clearInterval(timer);
+  ran = true;
+  set(0);
+  timer = setInterval(() => {
+    set(hour + 3);
+    if (hour >= 48) clearInterval(timer);
+  }, 130);
+}
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button");
+  if (!b) return;
+  if (b.dataset.runId) choose(Number(b.dataset.runId));
+  else if ("run" in b.dataset) forecast();
+  else if ("reveal" in b.dataset) { revealed = true; set(hour || 48); }
+});
+$("[data-slider]").addEventListener("input", (event) => { clearInterval(timer); set(Number(event.target.value)); });
+list();
+panel();
+map = KIT.open({ container: $("[data-map]"), style: KIT.style(), center: [84, 14], zoom: 6,
+  attributionControl: false });
+map?.on("load", () => {
+  KIT.layer(map, (draw) => {
+    draw.line(run.past, "rgba(255,255,255,0.6)", 2, [2, 5]);
+    if (ran && hour) draw.cloud(run.shapes[frame()][50], run.shapes[frame()][90]);
+    if (revealed && hour) {
+      const truth = [run.start, ...run.frames.slice(0, frame() + 1).map((f) => f.truth)];
+      draw.line(truth, "#fff", 3);
+      draw.dot(truth.at(-1), "#111214", 8, "buoy");
+    }
+    draw.dot(run.start, "#fff", 6, "start");
+  });
+  camera();
+});
+</script>
+</body>
+</html>

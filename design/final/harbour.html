@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apps.css">
+</head>
+<body class="app-page harbour">
+<header class="nav"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>SamudraRaksha</a><h1>Kakinada harbour</h1><span class="demo">Demo</span><a class="user" href="signin.html"><span>HO</span>Harbour officer</a></header>
+<main class="sheet-page">
+  <h2>Today’s boats</h2>
+  <div class="seg tabs" role="group" aria-label="Boats"></div>
+  <table class="grid"><thead><tr><th>Boat</th><th>Crew</th><th>Left</th><th>Back by</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+  <p class="fine">Only boats registered to Kakinada harbour. Demo data.</p>
+</main>
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const BOATS = [
+  ["007", "Ravi, Suresh, Nagesh, Appa Rao", "06:10", "18:00", "late"],
+  ["011", "Lakshmana, Babu, Sattibabu", "Yesterday 16:00", "05:30", "late"],
+  ["022", "Demo owner, 3 crew", "05:40", "19:30", "sea"],
+  ["024", "Demo owner, 2 crew", "07:05", "20:00", "sea"],
+  ["026", "Demo owner, 4 crew", "04:55", "21:30", "sea"],
+  ["005", "Demo owner, 3 crew", "03:30", "17:00", "back"],
+  ["017", "Demo owner, 5 crew", "04:10", "15:00", "back"],
+];
+const TABS = { left: "Left today", sea: "At sea", back: "Back", late: "Late" };
+const WORD = { late: "Late", sea: "At sea", back: "Back safe" };
+let tab = "left";
+/* "Left today" leaves out boats that sailed the day before */
+const inTab = (b, key) => (key === "left" ? !b[2].startsWith("Yesterday") : b[4] === key);
+function draw() {
+  $(".tabs").innerHTML = Object.entries(TABS).map(([key, name]) =>
+    `<button type="button" data-tab="${key}" aria-pressed="${key === tab}">${name} <em>${BOATS.filter((b) => inTab(b, key)).length}</em></button>`).join("");
+  $("tbody").innerHTML = BOATS.filter((b) => inTab(b, tab)).sort((a, b) => (b[4] === "late") - (a[4] === "late"))
+    .map(([id, crew, left, due, status]) => {
+      const link = status === "late" ? `control-room.html?case=DEMO-${id}` : "";
+      return `<tr class="${status}"${link ? ` data-href="${link}"` : ""}><td><b>DEMO-${id}</b></td><td>${crew}</td><td>${left}</td>` +
+        `<td>${due}</td><td><span class="tag ${status}">${WORD[status]}</span></td>` +
+        `<td>${link ? `<a href="${link}">Open in control room ${window.icon("chevron-right")}</a>` : ""}</td></tr>`;
+    }).join("");
+}
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-tab]");
+  if (button) { tab = button.dataset.tab; return draw(); }
+  const row = event.target.closest("tr[data-href]");
+  if (row) location.href = row.dataset.href;
+});
+draw();
+</script>
+</body>
+</html>

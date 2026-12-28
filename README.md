@@ -6,6 +6,13 @@ late, and show the Coast Guard where the drifting boat most likely is and where 
 **Status: in development.** The drift models are built and tested
 ([results](docs/EVALUATION.md)); the API and website are not built yet. Demo region: Andhra Pradesh and Odisha coast (Bay of Bengal).
 
+## Sign-in (planned, not built yet)
+
+The landing page offers "Try the live demo" (the control room with demo data, no login) and
+"Sign in". There is no role picker: after sign-in the app sends each user to their own screen by
+role (fisherman to the phone app, family to the family view, harbour officer to the harbour page,
+control officer to the control room).
+
 ## Honest limits
 
 - Drift accuracy will be measured on **real NOAA drifting buoys**, not on real missing boats.

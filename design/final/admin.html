@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apps.css">
+</head>
+<body class="app-page admin">
+<header class="nav"><a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>SamudraRaksha</a><h1>Admin</h1><span class="demo">Demo</span><a class="user" href="signin.html"><span>AD</span>Admin</a></header>
+<main class="sheet-page">
+  <div class="head"><h2 data-title></h2><button type="button" class="btn dark" data-add></button></div>
+  <div class="row"><div class="seg tabs" role="group" aria-label="Tables"></div>
+    <input type="search" data-search placeholder="Search" aria-label="Search"></div>
+  <table class="grid"><thead></thead><tbody></tbody></table>
+  <p class="fine">Demo data. Changes reset on reload. Disabled entries are kept, not deleted.</p>
+</main>
+<dialog data-edit><form method="dialog"><h2></h2><div class="fields"></div>
+  <div><button class="btn" value="no" formnovalidate>Cancel</button><button class="btn dark" value="yes">Save</button></div></form></dialog>
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ROLES = ["Fisherman", "Family", "Search team", "Harbour officer", "Control officer", "Admin"];
+const HARBOURS = ["Kakinada", "Visakhapatnam", "Uppada", "Antervedi", "Paradip", "Gopalpur"];
+const TABLES = {
+  users: { title: "Users", one: "user", fields: [["Name"], ["Role", ROLES], ["Harbour", HARBOURS], ["Phone"]], rows: [
+    ["Ravi", "Fisherman", "Kakinada", "+91 00000 00007"], ["Lakshmana", "Fisherman", "Kakinada", "+91 00000 00011"],
+    ["Padma", "Family", "Kakinada", "+91 00000 00021"], ["Patrol boat A", "Search team", "Kakinada", "+91 00000 00031"],
+    ["Demo harbour officer", "Harbour officer", "Kakinada", "+91 00000 00041"],
+    ["Demo control officer", "Control officer", "Kakinada", "+91 00000 00051"],
+    ["Demo admin", "Admin", "Visakhapatnam", "+91 00000 00061"]] },
+  boats: { title: "Boats", one: "boat", fields: [["Boat"], ["Owner"], ["Harbour", HARBOURS], ["Type", ["Fibre, outboard", "Motorised, inboard", "Traditional"]]], rows: [
+    ["DEMO-007", "Ravi", "Kakinada", "Fibre, outboard"], ["DEMO-011", "Lakshmana", "Kakinada", "Fibre, outboard"],
+    ["DEMO-003", "Demo owner", "Visakhapatnam", "Motorised, inboard"], ["DEMO-012", "Demo owner", "Uppada", "Fibre, outboard"],
+    ["DEMO-009", "Demo owner", "Antervedi", "Traditional"], ["DEMO-021", "Demo owner", "Paradip", "Motorised, inboard"]] },
+  harbours: { title: "Harbours", one: "harbour", fields: [["Harbour"], ["State", ["Andhra Pradesh", "Odisha"]], ["Control room phone"]], rows: [
+    ["Kakinada", "Andhra Pradesh", "+91 00000 00101"], ["Visakhapatnam", "Andhra Pradesh", "+91 00000 00102"],
+    ["Uppada", "Andhra Pradesh", "+91 00000 00103"], ["Antervedi", "Andhra Pradesh", "+91 00000 00104"],
+    ["Paradip", "Odisha", "+91 00000 00105"], ["Gopalpur", "Odisha", "+91 00000 00106"]] },
+};
+const off = new Set();
+let key = "users";
+let editing;
+const clean = (s) => s.replace(/[<>&"]/g, "");
+function draw() {
+  const t = TABLES[key];
+  const q = $("[data-search]").value.toLowerCase();
+  $("[data-title]").textContent = t.title;
+  $("[data-add]").innerHTML = `${window.icon("plus")}Add ${t.one}`;
+  $(".tabs").innerHTML = Object.entries(TABLES).map(([k, v]) =>
+    `<button type="button" data-tab="${k}" aria-pressed="${k === key}">${v.title} <em>${v.rows.length}</em></button>`).join("");
+  $("thead").innerHTML = `<tr>${t.fields.map(([f]) => `<th>${f}</th>`).join("")}<th>Status</th><th></th></tr>`;
+  $("tbody").innerHTML = t.rows.map((row, i) => ({ row, i })).filter(({ row }) => row.join(" ").toLowerCase().includes(q))
+    .map(({ row, i }) => {
+      const gone = off.has(`${key}:${i}`);
+      return `<tr class="${gone ? "off" : ""}">${row.map((v, n) => `<td>${n ? v : `<b>${v}</b>`}</td>`).join("")}` +
+        `<td><span class="tag ${gone ? "" : "back"}">${gone ? "Disabled" : "Active"}</span></td>` +
+        `<td class="do"><button type="button" data-row="${i}">Edit</button><button type="button" data-off="${i}">${gone ? "Enable" : "Disable"}</button></td></tr>`;
+    }).join("");
+}
+function edit(i) {
+  const t = TABLES[key];
+  const row = t.rows[i] || t.fields.map(([, options]) => (options ? options[0] : ""));
+  editing = i;
+  $("[data-edit] h2").textContent = `${i < 0 ? "Add" : "Edit"} ${t.one}`;
+  $(".fields").innerHTML = t.fields.map(([name, options], n) => `<label>${name}` + (options
+    ? `<select>${options.map((o) => `<option${o === row[n] ? " selected" : ""}>${o}</option>`).join("")}</select>`
+    : `<input required value="${row[n]}">`) + "</label>").join("");
+  const dialog = $("[data-edit]");
+  dialog.returnValue = "";
+  dialog.showModal();
+}
+$("[data-edit]").addEventListener("close", () => {
+  if ($("[data-edit]").returnValue !== "yes") return;
+  const values = [...document.querySelectorAll(".fields input, .fields select")].map((n) => clean(n.value));
+  if (editing < 0) TABLES[key].rows.push(values);
+  else TABLES[key].rows[editing] = values;
+  draw();
+});
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) { key = b.dataset.tab; draw(); }
+  else if (b.dataset.row) edit(Number(b.dataset.row));
+  else if (b.dataset.off) { const id = `${key}:${b.dataset.off}`; off.has(id) ? off.delete(id) : off.add(id); draw(); }
+  else if ("add" in b.dataset) edit(-1);
+});
+$("[data-search]").addEventListener("input", draw);
+draw();
+</script>
+</body>
+</html>

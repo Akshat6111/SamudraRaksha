@@ -1,0 +1,46 @@
+/* the board */
+body.states section { align-items: flex-start; }
+.states iframe { border: 0; transform-origin: 0 0; background: var(--white); }
+.lap { width: 864px; height: 540px; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: 14px; box-shadow: 0 30px 50px -30px var(--scrim-deep-a45); }
+.lap iframe { transform: scale(0.6); }
+.mob { width: 262px; height: 553px; overflow: hidden; border: 6px solid var(--device-dark); border-radius: 34px; }
+.mob iframe { transform: scale(0.641); }
+.phonebox { width: 262px; height: 552px; }
+.phonebox .phone { transform: scale(0.648); transform-origin: 0 0; margin: 4px; }
+.gps p strong { display: block; }
+
+/* states laid over the pages (added inside each frame) */
+.st-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 28px; text-align: center; }
+.st-card .icon { width: 44px !important; height: 44px !important; stroke-width: 1.5; }
+.st-card h3 { margin: 6px 0 0; font-size: 22px; letter-spacing: -0.01em; }
+.st-card p { margin: 0; max-width: 320px; color: var(--grey); line-height: 1.5; text-align: center; }
+.st-card.centre { position: absolute; z-index: 5; top: 50%; left: 50%; width: 380px; box-sizing: border-box; transform: translate(-50%, -50%); border-radius: 20px; background: var(--white); box-shadow: 0 30px 60px -25px var(--scrim-blue-a55); }
+.st-card.good .icon { color: var(--safe); }
+.st-card.bad .icon { color: var(--accent); }
+.st-retry { margin-top: 14px; min-height: 42px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--ink); color: var(--white); font: 600 14px "Instrument Sans", sans-serif; }
+.st-calm .maplibregl-marker, .st-idle .maplibregl-marker.me, .st-calm canvas.cloud, .st-calm [data-chip], .st-calm .timeline, .st-nocloud .map canvas:not(.maplibregl-canvas), .st-nocloud .mk-beach { display: none !important; }
+.st-notime .timeline { display: none !important; }
+.st-idle .deck > :not(.st-card) { display: none !important; }
+.st-banner { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 16px; background: var(--careful-wash); color: var(--careful-text); }
+.st-banner span { opacity: 0.85; }
+.st-banner i, .st-loading i { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: st-spin 0.9s linear infinite; }
+.st-banner i { margin-left: auto; }
+.st-none { color: var(--grey); }
+.st-bone, .st-row i { display: block; height: 12px; margin: 8px 0; border-radius: 6px; background: linear-gradient(90deg, var(--tile) 25%, var(--wash-light) 45%, var(--tile) 65%) 0 0 / 300% 100%; animation: st-shine 1.6s ease-in-out infinite; }
+.st-bone.title { width: 50%; height: 24px; }
+.st-bone.huge { width: 70%; height: 44px; margin: 18px 0 10px; }
+.st-field { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.room .cases li.st-row { display: block; padding: 8px 12px; }
+.st-row i:first-child { width: 45%; }
+.st-row i:last-child { width: 70%; height: 10px; }
+.st-loading { position: absolute; z-index: 5; top: 50%; left: 50%; display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 20px; transform: translate(-50%, -50%); border-radius: 999px; background: var(--white); box-shadow: 0 14px 30px -12px var(--scrim-blue-a50); font-weight: 600; white-space: nowrap; }
+.st-progress { display: block; width: 100%; height: 6px; margin-top: 16px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 45% 100% no-repeat var(--tile); animation: st-run 1.8s ease-in-out infinite; }
+.st-wrong input { border: 2px solid var(--accent) !important; }
+.signin .error .icon { vertical-align: -3px; margin-right: 6px; }
+.signin .error a { color: inherit; font-weight: 700; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+@keyframes st-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes st-run { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+@media (prefers-reduced-motion: reduce) { .st-bone, .st-row i, .st-progress, .st-banner i, .st-loading i { animation: none; } }
+
+@media (max-width: 640px) { .lap { zoom: 0.37; } }

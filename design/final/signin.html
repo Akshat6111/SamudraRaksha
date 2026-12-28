@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apps.css">
+</head>
+<body class="app-page signin">
+<main class="card">
+  <div class="strip" role="img" aria-label="Sea currents off the Andhra coast"></div>
+  <div class="inner">
+    <a class="brand" href="index.html"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>SamudraRaksha</a>
+    <h1>Sign in</h1>
+    <div class="seg" role="group" aria-label="Sign-in method">
+      <button type="button" data-way="phone" aria-pressed="true">Phone</button>
+      <button type="button" data-way="email" aria-pressed="false">Officers and admin</button>
+    </div>
+    <form data-form="phone">
+      <label>Phone number<span class="prefix"><em>+91</em><input name="phone" inputmode="numeric" value="00000 00007" autocomplete="tel-national"></span></label>
+      <label data-otp hidden>Code from SMS<input name="code" inputmode="numeric" maxlength="6" value="482915" autocomplete="one-time-code"></label>
+      <button class="btn dark wide">Send code</button>
+    </form>
+    <form data-form="email" hidden>
+      <label>Email<input type="email" name="email" value="officer@demo.invalid" autocomplete="username"></label>
+      <label>Password<input type="password" name="password" value="demo-only" autocomplete="current-password"></label>
+      <button class="btn dark wide">Sign in</button>
+    </form>
+    <p class="error" role="alert"></p>
+    <a class="demo-link" href="control-room.html">Try the live demo</a>
+    <details><summary>Demo accounts</summary>
+      <p>Phone ending 07: fisherman · 21: family · 31: search team<br>officer@ · harbour@ · admin@demo.invalid</p>
+    </details>
+  </div>
+</main>
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+/* no role picker: the account decides which screen opens */
+const BY_PHONE = { "07": "phone.html", "21": "phone.html", "31": "team.html" };
+const BY_EMAIL = { officer: "control-room.html", harbour: "harbour.html", admin: "admin.html" };
+document.querySelectorAll("[data-way]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-way]").forEach((n) => n.setAttribute("aria-pressed", n === b));
+  document.querySelectorAll("[data-form]").forEach((f) => (f.hidden = f.dataset.form !== b.dataset.way));
+  $(".error").textContent = "";
+}));
+document.querySelectorAll("form").forEach((form) => form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = $("[data-otp]");
+  if (form.dataset.form === "phone" && code.hidden) {
+    code.hidden = false;
+    form.querySelector("button").textContent = "Sign in";
+    return;
+  }
+  const to = form.dataset.form === "phone"
+    ? BY_PHONE[form.phone.value.replace(/\D/g, "").slice(-2)]
+    : BY_EMAIL[form.email.value.split("@")[0]];
+  if (to) location.href = to;
+  else $(".error").textContent = "No demo account with these details. See “Demo accounts”.";
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search team · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apps.css">
+</head>
+<body class="app-page team">
+<div class="map" data-map></div>
+<header class="float-head"><b data-name>Patrol boat A</b><span>Zone A · DEMO-007</span></header>
+<p class="notice" role="status" hidden><i data-icon="bell"></i><span><b>Updated plan</b>Your zone has moved. Follow the new outline.</span></p>
+<section class="deck">
+  <div class="stats">
+    <p><small>Sweep time</small><b data-sweep></b></p>
+    <p><small>Chance of finding</small><b data-chance></b></p>
+  </div>
+  <p class="gps"><i data-icon="navigation"></i><span data-gps></span></p>
+  <button type="button" class="btn dark tall" data-nothing>Searched — nothing found</button>
+  <button type="button" class="btn safe tall" data-found>Found the boat</button>
+</section>
+<dialog data-confirm><form method="dialog"><h2>Found the boat?</h2><p>The control room and family will be told.</p>
+  <div><button class="btn" value="no">Not yet</button><button class="btn safe" value="yes">Yes, found</button></div></form></dialog>
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script src="data/landing-data.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="map-kit.js"></script>
+<script src="layer.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const { case: demo } = window.TIDE;
+const KIT = window.KIT;
+window.drawIcons();
+let view = demo.before;
+const zone = () => view.plan.teams.find((t) => t.name === "Patrol boat A");
+const where = () => { const z = zone(); return [z.west + 0.02, z.south + 0.03]; };
+const snapshot = new URLSearchParams(location.search).has("still"); // the states board
+let map = KIT.open({ container: $("[data-map]"), style: KIT.style(), center: [82, 15.9], zoom: 8,
+  interactive: false, attributionControl: false, canvasContextAttributes: { preserveDrawingBuffer: snapshot } });
+let marker;
+function show() {
+  const z = zone();
+  const [lon, lat] = where();
+  $("[data-sweep]").textContent = `${z.hours} h`;
+  $("[data-chance]").textContent = `${Math.round(100 * z.success)}%`;
+  $("[data-gps]").textContent = `${lat.toFixed(3)}° N, ${lon.toFixed(3)}° E · sent 1 min ago`;
+  if (!map || !map.loaded()) return;
+  marker.setLngLat([lon, lat]);
+  const host = $("[data-map]");
+  const points = [[z.west, z.south], [z.east, z.north], ...KIT.smooth(view.ring50)];
+  map.easeTo({ ...KIT.fit(host, points, { top: 150, bottom: 40, side: 56 }), duration: snapshot ? 0 : 700 });
+  map.triggerRepaint();
+}
+map?.on("load", () => {
+  KIT.layer(map, (draw) => {
+    draw.cloud(KIT.smooth(view.ring50), KIT.smooth(view.ring90));
+    const z = zone();
+    draw.box(z, "A");
+  });
+  const node = document.createElement("div");
+  node.className = "me";
+  marker = new maplibregl.Marker({ element: node }).setLngLat(where()).addTo(map);
+  show();
+  if (snapshot) {
+    KIT.whenDrawn(map, () => {
+      KIT.freeze(map);
+      map = undefined;
+      document.documentElement.dataset.still = "done";
+    });
+  }
+});
+if (!map) document.documentElement.dataset.still = "done";
+show();
+$("[data-nothing]").addEventListener("click", (event) => {
+  view = demo.after;
+  $(".notice").hidden = false;
+  event.target.textContent = "Report sent";
+  event.target.disabled = true;
+  show();
+});
+$("[data-found]").addEventListener("click", () => {
+  const dialog = $("[data-confirm]");
+  dialog.returnValue = "";
+  dialog.onclose = () => {
+    if (dialog.returnValue !== "yes") return;
+    document.body.classList.add("done");
+    $("[data-found]").textContent = "Reported found (demo)";
+    $("[data-found]").disabled = $("[data-nothing]").disabled = true;
+  };
+  dialog.showModal();
+});
+</script>
+</body>
+</html>

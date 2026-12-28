@@ -208,6 +208,9 @@ Login, role-based home pages, and a demo-login panel ("Try as Control Room / Fam
 
 ### Step 3.8 🟦 Public evaluation page
 The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-only, area to find the buoy, calibration plot, honest limits.
+### Step 3.9 🟥 Landing page and its animations
+- Build the public landing page from `design/final/index.html`, then add its full animations (the drift story growing with the scroll, section reveals, the moving currents) with Motion, within the rules in `docs/DESIGN.md`.
+✅ Matches the approved design; 55+ frames a second while scrolling on a mid-range laptop; reduced motion stops everything.
 🛑 **Gate 3:** full click-through of all roles on the deployed site.
 
 ---

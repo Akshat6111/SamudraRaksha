@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SamudraRaksha: find the boat while there is still time (mockup I)</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Noto+Sans+Telugu&family=Noto+Sans+Oriya&family=Noto+Sans+Devanagari&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sections.css">
+</head>
+<body class="landing">
+<div class="topbar">
+<header class="top wrap">
+  <a class="brand" href="#top">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="14" cy="14" r="12"/><path d="M5 16c3-3 6 3 9 0s6 3 9 0"/></svg>
+    SamudraRaksha
+  </a>
+  <nav aria-label="Page">
+    <a href="#ai">The AI</a>
+    <a href="#how">How it works</a>
+    <a href="#proof">Proof</a>
+    <a href="#data">Data</a>
+  </nav>
+  <a class="button dark small" href="signin.html">Sign in</a>
+  <button class="menu-button" type="button" popovertarget="sections" aria-label="Page sections"><i data-icon="menu"></i></button>
+</header>
+</div>
+
+<main id="top" class="wrap">
+  <h1>
+    <span class="row">Find the
+      <span class="chip"><i class="dot"></i><span><span class="id"><b>DEMO-007</b> · </span>Overdue</span></span>
+      boat</span>
+    <span class="row">while there is
+      <span class="chip clock"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12h4"/><path class="hand" d="M12 12V6.5"/></svg><b><time data-now>18:42</time></b></span>
+      still time.</span>
+  </h1>
+  <p class="lead">SamudraRaksha notices a late fishing boat, forecasts where the sea carried it, and shows search teams where to look first.</p>
+  <div class="actions">
+    <a class="button dark" href="control-room.html">Try the live demo</a>
+    <a class="button grey" href="signin.html">Sign in</a>
+  </div>
+
+  <div class="art">
+    <section class="app" data-app aria-label="Control room, demo">
+      <div class="bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>SamudraRaksha · Control room</div>
+    <div class="body">
+      <aside class="side">
+        <ul class="cases" aria-label="Cases">
+          <li class="on" aria-current="true"><b>DEMO-007</b><span class="state late"><i data-icon="triangle-alert"></i>Overdue</span><small>Kakinada · due 18:00</small></li>
+          <li><b>DEMO-003</b><span class="state">At sea</span><small>Visakhapatnam · due 20:30</small></li>
+          <li><b>DEMO-012</b><span class="state">At sea</span><small>Uppada · due 21:00</small></li>
+          <li><b>DEMO-009</b><span class="state">At sea</span><small>Antervedi · due 22:00</small></li>
+          <li><b>DEMO-005</b><span class="state safe"><i data-icon="check"></i>Back safe</span><small>Kakinada · in at 16:40</small></li>
+          <li><b>DEMO-015</b><span class="state safe"><i data-icon="check"></i>Back safe</span><small>Uppada · in at 17:10</small></li>
+        </ul>
+        <div class="case">
+          <h2>DEMO-007</h2>
+          <dl>
+            <div><dt>Last GPS fix</dt><dd data-fix></dd></div>
+            <div><dt>Likely area (50%) at <span data-at></span></dt><dd class="num"><b data-a50></b> km²</dd></div>
+          </dl>
+          <p>AI forecast · demo data</p>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="map" data-map role="region" aria-label="Drift forecast map for demo boat DEMO-007"></div>
+        <div class="timeline" role="group" aria-label="Drift playback">
+          <button type="button" class="play" data-play aria-label="Play" disabled></button>
+          <label class="time">
+            <span class="sr">Hours after the last GPS fix</span>
+            <input type="range" min="0" max="72" step="1" value="0" data-slider disabled>
+            <span class="ticks" aria-hidden="true"><i>0</i><i>24</i><i>48</i><i>72 h</i></span>
+          </label>
+          <output data-hour>+0 h</output>
+          <div class="levels" role="group" aria-label="Areas shown">
+            <button type="button" data-level="50" aria-pressed="true"><i class="key fill"></i>50%</button>
+            <button type="button" data-level="90" aria-pressed="true"><i class="key dash"></i>90%</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </section>
+    <p class="credit">Painted from real Bay of Bengal depth and currents, 12–15 Nov 2024 · E.U. Copernicus Marine Service</p>
+  </div>
+
+<section id="ai" class="sec ai" aria-labelledby="h-ai">
+  <p class="huge"><span data-count>938</span><small>km²</small></p>
+  <h2 id="h-ai">of water to search, to reach half of the test buoys at 48 hours.</h2>
+  <div class="compare">
+    <figure>
+      <div class="seamap" data-map-areas role="group" aria-label="The four search areas drawn to the same scale"></div>
+      <figcaption>Each area drawn to scale as a circle on one centre. Real search areas are irregular.</figcaption>
+    </figure>
+    <dl class="bars">
+      <div data-bar="circle" tabindex="0"><dt>Circle around the last fix</dt><dd></dd><span><i></i></span></div>
+      <div data-bar="physics" tabindex="0"><dt>Physics: current + wind</dt><dd></dd><span><i></i></span></div>
+      <div data-bar="persistence" tabindex="0"><dt>Keep the last drift going</dt><dd></dd><span><i></i></span></div>
+      <div data-bar="ai" class="ours" tabindex="0"><dt>SamudraRaksha AI</dt><dd></dd><span><i></i></span></div>
+    </dl>
+  </div>
+  <div class="notes">
+    <p>All four use the same 26,652 cases, from 66 NOAA drifting buoys the model never saw, each with 24&nbsp;h of drift history. These are buoys, not missing boats.</p>
+    <p><b>Without a track the AI didn’t beat physics, so the app uses physics there.</b></p>
+    <p>The <span data-hero-area></span>&nbsp;km² in the demo above is different: it is where this one boat is likely to be (half of its simulated drifts). <span data-ai></span>&nbsp;km² is the water searched, outward from the forecast, to reach half of the test buoys.</p>
+  </div>
+</section>
+
+<section id="how" class="sec how" aria-labelledby="h-how">
+  <h2 id="h-how" class="title">From harbour to rescue</h2>
+
+  <div class="pair">
+    <article class="card risk">
+      <h3>Sea-risk check</h3>
+      <p>One big answer before leaving, in two languages.</p>
+      <div class="ui">
+        <div class="line"><span lang="te">కాకినాడ · ఈ రోజు సముద్రం</span><span>Kakinada, today</span></div>
+        <div class="verdict"><i data-icon="triangle-alert"></i><b lang="te">జాగ్రత్త</b><span>CAREFUL</span></div>
+        <div class="line"><span><i data-icon="waves"></i> <span lang="te">అలలు</span> · Waves</span><b>1.8 m</b></div>
+        <div class="line"><span><i data-icon="wind"></i> <span lang="te">గాలి</span> · Wind</span><b>32 km/h</b></div>
+        <p class="fine">Not an official warning. Check <a href="https://incois.gov.in" target="_blank" rel="noopener">INCOIS</a> and <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">IMD</a>. Demo values.</p>
+      </div>
+    </article>
+
+    <article class="card register">
+      <h3>Trip register</h3>
+      <p>Crew, fishing area and return time, saved while the phone still has signal.</p>
+      <div class="ui trip">
+        <div>
+          <div class="line"><span>Boat</span><b>DEMO-007</b></div>
+          <div class="line"><span>Harbour</span><b>Kakinada</b></div>
+          <div class="line"><span>Crew</span><b>4</b></div>
+          <div class="line"><span>Back by</span><b>18:00</b></div>
+          <p class="trip-state" data-trip-state aria-live="polite"></p>
+          <button class="button dark wide" type="button" data-trip></button>
+        </div>
+        <div class="seamap" data-map-trip role="group" aria-label="Planned fishing area off Kakinada"></div>
+      </div>
+    </article>
+  </div>
+
+  <article class="split alert">
+    <div>
+      <h3>Late alert</h3>
+      <p>A boat that misses its return time opens a case by itself. Nobody has to notice.</p>
+    </div>
+    <div class="window">
+      <div class="bar">DEMO-007 · case opened automatically</div>
+      <ol data-alerts></ol>
+    </div>
+  </article>
+
+  <article class="family">
+    <div class="words">
+      <h3>Family view</h3>
+      <p>What the family gets on their phone, in their own language.</p>
+      <div class="langs" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="te" aria-pressed="false" lang="te">తెలుగు</button>
+        <button type="button" data-lang="or" aria-pressed="false" lang="or">ଓଡ଼ିଆ</button>
+        <button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button>
+      </div>
+      <div class="picks" role="group" aria-label="Demo state">
+        <button type="button" data-state="sea" aria-pressed="false">At sea</button>
+        <button type="button" data-state="late" aria-pressed="true">Late</button>
+        <button type="button" data-state="safe" aria-pressed="false">Back safe</button>
+      </div>
+      <p class="fine">Demo names and times. Telugu, Odia and Hindi are drafts, not yet checked by a native speaker.</p>
+    </div>
+    <div class="device lock">
+      <p class="clock" data-clock>18:42</p>
+      <ol data-notes aria-live="polite"></ol>
+    </div>
+    <div class="device status" data-status aria-live="polite"></div>
+  </article>
+
+  <article class="planner">
+    <div class="head">
+      <div>
+        <h3>Search planner</h3>
+        <p>Splits the likeliest water between the boats you have, and replans when one comes back empty.</p>
+      </div>
+      <button class="button dark" type="button" data-nothing>Nothing found in A</button>
+    </div>
+    <div class="window plan">
+      <div class="seamap" data-map-plan role="group" aria-label="Search zones A, B and C on the drift area"></div>
+      <div>
+        <ul data-teams></ul>
+        <p class="total" aria-live="polite" data-total></p>
+        <p class="fine">Chances are the model’s own estimate for this demo, not tested on real searches.</p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section id="proof" class="sec proof" aria-labelledby="h-proof">
+  <h2 id="h-proof" class="title">Checked against a buoy that really drifted</h2>
+  <p class="sub">Hide where it went, forecast from its last track, then drag through what really happened.</p>
+  <div class="proof-grid">
+    <div class="window">
+      <div class="seamap" data-map-replay role="group" aria-label="48 hour forecast area with the real buoy track"></div>
+      <label class="scrub">
+        <span data-scrub-out></span>
+        <input type="range" min="0" max="48" step="1" value="48" data-scrub aria-label="Hours of the real drift">
+      </label>
+    </div>
+    <dl>
+      <div><dt>NOAA buoy</dt><dd data-fact="buoy"></dd></div>
+      <div><dt>Forecast starts</dt><dd data-fact="start"></dd></div>
+      <div><dt>Centre of forecast off by</dt><dd data-fact="error"></dd></div>
+      <div><dt>Real position at 48 h</dt><dd data-fact="inside"></dd></div>
+      <p class="fine">A typical case, chosen by rule: the median error among test cases in our region. Shaded: 50% area at 48&nbsp;h. Dashed: 90%. Solid line: the past 24&nbsp;h the forecast saw. Dotted: where the buoy went.</p>
+    </dl>
+  </div>
+</section>
+
+<section class="sec closing" aria-labelledby="h-closing">
+  <h2 id="h-closing" class="title">Try it on a demo case</h2>
+  <div class="actions">
+    <a class="button dark" href="control-room.html">Try the live demo</a>
+    <a class="button grey" href="signin.html">Sign in</a>
+  </div>
+</section>
+</main>
+
+<footer id="data">
+  <div class="wrap">
+    <strong>Not an official warning — check <a href="https://incois.gov.in" target="_blank" rel="noopener">INCOIS</a> and <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">IMD</a>.</strong>
+    <div>
+      <p>Data: NOAA Global Drifter Program buoys · Copernicus Marine currents and wind (E.U. Copernicus Marine Service Information) · US Coast Guard leeway coefficients (through OpenDrift’s table), not Indian-boat measurements · OpenStreetMap contributors · OpenFreeMap · Terrain Tiles on AWS Open Data.</p>
+      <p>Boats, crews, alerts, search teams and sea conditions shown here are demo data. Demo emergencies are replays.</p>
+    </div>
+  </div>
+</footer>
+
+<nav id="sections" popover aria-label="Page sections">
+  <a href="#ai">The AI</a>
+  <a href="#how">How it works</a>
+  <a href="#proof">Proof</a>
+  <a href="#data">Data</a>
+</nav>
+
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script src="data/landing-data.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@12/dist/motion.js"></script>
+<script src="map-kit.js"></script>
+<script src="app.js"></script>
+<script src="sections.js"></script>
+<script src="data/flow.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>

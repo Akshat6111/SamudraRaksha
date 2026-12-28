@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finishing states · SamudraRaksha (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Geist:wght@200..400&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="states.css">
+</head>
+<body class="board states">
+<header><h1>Finishing states</h1><p>Demo data · laptop shown at 60%, phone at 64%.</p></header>
+
+<h2>1 · Empty</h2>
+<section>
+  <figure><div class="lap"><iframe data-src="control-room.html?s=1&amp;still=1" data-state="room-empty" title="Control room · no overdue boats" width="1440" height="900"></iframe></div><figcaption>Control room · no overdue boats</figcaption></figure>
+  <figure><div class="lap"><iframe data-src="harbour.html?s=1" data-state="harbour-empty" title="Harbour · no boats today" width="1440" height="900"></iframe></div><figcaption>Harbour · no boats today</figcaption></figure>
+  <figure><div class="mob"><iframe data-src="harbour.html?s=2" data-state="harbour-empty" title="Harbour on a phone" width="390" height="844"></iframe></div><figcaption>Harbour on a phone</figcaption></figure>
+  <figure><div class="mob"><iframe data-src="team.html?s=1&amp;still=1" data-state="team-empty" title="Search team · no assignment" width="390" height="844"></iframe></div><figcaption>Search team · no assignment</figcaption></figure>
+</section>
+
+<h2>2 · Offline</h2>
+<section>
+  <figure><div class="lap"><iframe data-src="control-room.html?s=2&amp;still=1" data-state="room-offline" title="Control room · live data paused" width="1440" height="900"></iframe></div><figcaption>Control room · live data paused</figcaption></figure>
+  <figure><div class="phonebox"><div class="phone app"><div class="statusbar"><b>14:05</b><span aria-hidden="true"><i></i><i></i><i></i><em></em></span></div><div class="screen">
+  <p class="hello">At sea</p><div class="due"><small>Back by</small><b>18:00</b></div>
+  <div class="gps off"><i data-icon="cloud"></i><p><strong>No signal</strong>Your trip is saved, location will send when you’re back in range.</p></div>
+  <div class="mini tall" data-map></div>
+  <div class="end"><button type="button" class="big safe huge"><i data-icon="circle-check"></i>I’m back safe</button></div>
+</div><div class="homebar"></div></div></div><figcaption>Fisherman · no signal</figcaption></figure>
+</section>
+
+<h2>3 · Errors</h2>
+<section>
+  <figure><div class="lap"><iframe data-src="signin.html?s=1" data-state="signin-error" title="Sign-in · wrong code" width="1440" height="900"></iframe></div><figcaption>Sign-in · wrong code</figcaption></figure>
+  <figure><div class="mob"><iframe data-src="signin.html?s=2" data-state="signin-error" title="Sign-in on a phone" width="390" height="844"></iframe></div><figcaption>Sign-in on a phone</figcaption></figure>
+  <figure><div class="lap"><iframe data-src="control-room.html?s=3&amp;still=1" data-state="room-failed" title="Control room · forecast failed" width="1440" height="900"></iframe></div><figcaption>Control room · forecast failed</figcaption></figure>
+  <figure><div class="lap"><iframe data-src="404.html" data-state="none" title="404 page" width="1440" height="900"></iframe></div><figcaption>404 page</figcaption></figure>
+  <figure><div class="mob"><iframe data-src="404.html?s=2" data-state="none" title="404 on a phone" width="390" height="844"></iframe></div><figcaption>404 on a phone</figcaption></figure>
+</section>
+
+<h2>4 · Loading</h2>
+<section>
+  <figure><div class="lap"><iframe data-src="control-room.html?s=4&amp;still=1" data-state="room-skeleton" title="Control room · case list and panel loading" width="1440" height="900"></iframe></div><figcaption>Control room · case list and panel loading</figcaption></figure>
+  <figure><div class="lap"><iframe data-src="control-room.html?s=5&amp;still=1" data-state="room-running" title="Control room · forecast running (about 10–18 s on the free server)" width="1440" height="900"></iframe></div><figcaption>Control room · forecast running (about 10–18 s on the free server)</figcaption></figure>
+</section>
+
+<script src="lib/icons.js"></script>
+<script src="lib/icon.js"></script>
+<script src="data/landing-data.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script src="map-kit.js"></script>
+<script src="states.js"></script>
+</body>
+</html>
