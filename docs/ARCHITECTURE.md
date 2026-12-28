@@ -117,6 +117,12 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 - A trip marked `returned` or `cancelled` sends that news to everyone told it was late. The case stays open until the controller closes it, and a cancelled trip can still send GPS fixes until then.
 - New alerts ask the `send-push` Edge Function (`pg_net`, with a token kept in Vault) to send Web Push at once. The 5-minute check asks again for anything undelivered: at most 5 tries, for 24 hours.
 - Subscription addresses are limited to the Google, Mozilla, Apple and Microsoft push services.
+- A family member can report a problem (`report_problem`, logged in `audit_log`). Before the due time it opens a case marked `family_concern` and sends a `concern` alert while the trip stays `at_sea`; after it, the trip becomes `overdue` at once. A boat that then becomes late keeps the same case.
+
+### 6.2 The website on a phone
+- A web manifest and icons let the site be added to the Home Screen; an iPhone offers Web Push only then. `public/sw.js` handles push only; offline use is Step 3.5.
+- GPS is sent only while the page is open. Fixes that could not be sent wait on the phone.
+- The browser calls `/drift-api/*` on the site's own address; a route handler passes only the API's known calls to its fixed host, with the sign-in token and no cookies. No CORS entry is needed.
 - A fix newer than an open case's start moves the start to it, under power or drifting, and ends an unknown-start window. Controllers are alerted at most once in 30 minutes per case, but at once for the first news of drifting. No drift is run by itself: the old map stays until a controller runs it again, and reports dated before the new start are left out of the new map with a warning.
 
 ## 7. Free-tier limits and how we stay inside them

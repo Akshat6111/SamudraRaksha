@@ -165,6 +165,11 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
   Closing the page or locking the phone stops the positions.
 - A late boat with an open case shows the family "Search started" and a small "Add information"
   link in place of the report button. Every timeline row has a date and a time.
+- A signed-in fisher or family member has an "Alerts on this phone" switch. It says why it cannot
+  be used: blocked in the phone's settings, or an iPhone that needs the Home Screen icon first.
+  The demo has no such switch.
+- The sea-risk card gives a level only in the demo, with made-up values. Real users get the INCOIS
+  and IMD links and no level until Step 3.7.
 - Phones get a section menu on the landing page and "Call owner" on the closed case sheet.
 
 ## Sign-in by role

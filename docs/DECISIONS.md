@@ -75,3 +75,9 @@
 | 2026-12-28 | "Try as…" sets a demo pass (an httpOnly cookie naming a role), not a Supabase login. Demo screens show made-up data only, so Steps 3.3 to 3.5 each need a made-up version | A real demo login would put a working token in the visitor's browser, which could change live data or the shared password. No password or code is stored in the web app |
 | 2026-12-28 | A forged demo pass is accepted on purpose | It opens only what the sign-in screen already offers; database and API access are unchanged |
 | 2026-12-28 | A real sign-in deletes the demo pass | Signing out must not drop someone back into the demo |
+| 2026-12-29 | A family report before the due time opens a `family_concern` case and leaves the trip `at_sea` | Nobody should be told a boat is late when it is not |
+| 2026-12-29 | Real users see no sea-risk level until Step 3.7, only INCOIS and IMD links | No invented values on real screens |
+| 2026-12-29 | The family's call button dials Coast Guard 1554; in the demo it dials nothing | 1554 is the Coast Guard's search and rescue number |
+| 2026-12-29 | The browser reaches the drift API through `/drift-api` (a route handler with a list of allowed calls, not a rewrite) | The site's address can change without CORS changes, and it is not an open proxy |
+| 2026-12-29 | Signing out removes this phone's push subscription | The next person on a shared phone must not get another family's alerts |
+| 2026-12-29 | The phone check used an iPhone over localtunnel; Cloudflare's quick tunnel was dropped | Both Cloudflare addresses never appeared in DNS. The tunnel was only for the test and is stopped |

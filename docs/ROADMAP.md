@@ -188,7 +188,9 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 - Fisher: my boats, **start trip** (harbour, area drawn on map, crew, expected return; captures phone GPS while online), **end trip**, today's sea-risk card.
 - Family: boat status timeline, "not back yet" button (opens a case early).
 ✅ The full trip flow works on a phone browser.
-✅ Carried over from Step 2.4: a push for a late trip reaches a real Android phone.
+✅ Carried over from Step 2.4: a push for a late trip reaches a real Android phone. (Changed before the step started: a real iPhone, over a temporary HTTPS tunnel.)
+
+**Outcome (29 Dec 2026):** done, with the phone check narrower than written. Against the live project, the whole flow (start, family view, back safe) passed in a phone-sized Chromium browser. On a real iPhone over a localtunnel address: a trip was started, one GPS fix was saved, and the overdue push (trip made late by hand, grace 0) appeared on the lock screen; the push service accepted it 6 s after the alert was made (one run). Tapping it opened the tunnel's password page. **Not tried on the iPhone:** "I'm back safe", the family's report, the screen after the password page and "Keep screen on". **No Android phone was tested.** 87 database tests, 99 web unit tests and 38 browser tests passed.
 
 ### Step 3.4 🟥 Control room (the main screen)
 - Left: case list (overdue / searching / closed). Centre: map with probability heat-cells, 50/90% outlines, drift animation over time (slider 0–72 h), harbours, sorties, sightings. Right: case details, "Run drift", "Plan search" (teams form), "Mark searched", timeline.
@@ -218,10 +220,15 @@ The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-onl
 
 ---
 
+### Later 🟦 "My engine failed" / SOS
+A fisher-side button that says the boat is in trouble before it is late. Not built: today only the family can report, and a web page sends it only with signal.
+
+---
+
 ## Week 4 — Deploy, harden, tell the story. Days 22–28
 
 ### Step 4.1 🟥 Deploy web to Vercel (Hobby)
-Env vars: Supabase URL + anon key, API URL. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
+Env vars: Supabase URL + publishable key, API URL, Web Push public key. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
 ✅ Production URL works on a phone; Lighthouse PWA installable.
 
 ### Step 4.2 🟥 Cold-start + failure handling
