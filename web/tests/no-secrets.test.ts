@@ -5,7 +5,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Anything here would let a browser act as the server, so it may never reach web code.
-const FORBIDDEN = [/sb_secret_[A-Za-z0-9_-]{8,}/, /SUPABASE_SECRET_KEY/, /DATABASE_URL/];
+const FORBIDDEN = [
+  /sb_secret_[A-Za-z0-9_-]{8,}/,
+  /SUPABASE_SECRET_KEY/,
+  /DATABASE_URL/,
+  /DEMO_PASSWORD/,
+];
 const ROOT = join(__dirname, "..");
 const SOURCES = ["app", "components", "lib", "messages", "proxy.ts", "next.config.ts"];
 // the files a browser downloads, present after `npm run build`
