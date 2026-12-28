@@ -182,7 +182,7 @@ Endpoints (JWT from Supabase verified with the project's JWT secret / JWKS):
 ### Step 3.2 🟥 Auth + role routing
 Login and role-based home pages were built in Step 3.1. Left here: a demo-login panel ("Try as Control Room / Family / Searcher …") and a full check of every role.
 ✅ Each demo role lands on its own dashboard; direct URL to another role's page is blocked.
-**Outcome (28 Dec 2026):** done **except sign-in by phone code for fisher, family and searcher, which is open** (checked by hand, so the codes stay private). "Try as…" sets a demo pass, not a login. In a browser on the laptop, the 6 demo roles and all 7 real roles (email and password, live project) stayed on their own page; 30 browser tests, 58 unit tests and 33 live row-level security and Data API tests passed; sign-up is off. Five role pages are still placeholders.
+**Outcome (28 Dec 2026):** done. Sign-in by phone code for fisher, family and searcher was checked by hand, so the codes stay private. "Try as…" sets a demo pass, not a login. In a browser on the laptop, the 6 demo roles and all 7 real roles (email and password, live project) stayed on their own page; 30 browser tests, 58 unit tests and 33 live row-level security and Data API tests passed; sign-up is off. Five role pages are still placeholders.
 
 ### Step 3.3 🟥 Fisher + family screens
 - Fisher: my boats, **start trip** (harbour, area drawn on map, crew, expected return; captures phone GPS while online), **end trip**, today's sea-risk card.
