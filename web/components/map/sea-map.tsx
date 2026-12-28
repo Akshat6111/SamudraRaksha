@@ -1,0 +1,227 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import type { Map as MapLibreMap, Marker, PositionAnchor } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/cn";
+import { addDriftCanvas, type DriftView } from "@/lib/map/drift-layer";
+import { fit, type LngLat, type Padding } from "@/lib/map/geometry";
+import { seaStyle, tilesBase } from "@/lib/map/style";
+
+export type MapMarker = {
+  /** "town", "water", "boat", "tag" or "beach": the class in globals.css */
+  kind: "town" | "water" | "boat" | "tag" | "beach";
+  text?: string;
+  at: LngLat;
+  anchor?: PositionAnchor;
+  offset?: [number, number];
+};
+
+type Props = {
+  /** what the map shows, for people who cannot see it */
+  label: string;
+  unavailableLabel: string;
+  /** the camera frames these points */
+  points: LngLat[];
+  padding?: Padding;
+  markers?: MapMarker[];
+  drift?: DriftView;
+  globe?: boolean;
+  interactive?: boolean;
+  /** draw once, keep the picture, give up the graphics context */
+  still?: boolean;
+  onDrawn?: () => void;
+  className?: string;
+};
+
+const NO_PADDING: Padding = { top: 40, bottom: 40, side: 40 };
+let liveMaps = 0;
+let protocolAdded = false;
+
+async function loadMapLibre() {
+  const [maplibre, { Protocol }] = await Promise.all([import("maplibre-gl"), import("pmtiles")]);
+  if (!protocolAdded) {
+    maplibre.setWorkerUrl(
+      new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
+    );
+    maplibre.addProtocol("pmtiles", new Protocol().tile);
+    protocolAdded = true;
+  }
+  return maplibre;
+}
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Turn a drawn map into a plain picture: copy its canvas, keep labels and credit, remove it. */
+function freeze(map: MapLibreMap, host: HTMLElement) {
+  const source = map.getCanvas();
+  const picture = document.createElement("canvas");
+  picture.width = source.width;
+  picture.height = source.height;
+  picture.style.cssText = "display:block;width:100%;height:100%";
+  picture.getContext("2d")?.drawImage(source, 0, 0);
+  const above = [...map.getCanvasContainer().children].filter((node) => node !== source);
+  const credit = host.querySelector(".maplibregl-control-container")?.cloneNode(true);
+  map.remove();
+  const holder = document.createElement("div");
+  holder.className = "maplibregl-canvas-container";
+  holder.style.cssText = "width:100%;height:100%";
+  holder.append(picture, ...above);
+  host.classList.add("maplibregl-map");
+  host.append(holder, ...(credit ? [credit] : []));
+}
+
+/** A label cut by the edge of its map is hidden rather than shown in part. */
+function tidy(host: HTMLElement) {
+  const frame = host.getBoundingClientRect();
+  host.querySelectorAll<HTMLElement>(".mk").forEach((label) => {
+    const box = label.getBoundingClientRect();
+    const whole =
+      box.left >= frame.left &&
+      box.right <= frame.right &&
+      box.top >= frame.top &&
+      box.bottom <= frame.bottom;
+    label.style.visibility = whole ? "" : "hidden";
+  });
+}
+
+/** The one map of the app. Keep one live map per page; make the others still. */
+export function SeaMap({
+  label,
+  unavailableLabel,
+  points,
+  padding = NO_PADDING,
+  markers,
+  drift,
+  globe = true,
+  interactive = true,
+  still = false,
+  onDrawn,
+  className,
+}: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const live = useRef<{ map: MapLibreMap; maplibre: typeof import("maplibre-gl") }>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // read by the map's own event handlers, which outlive a render
+  const driftNow = useRef(drift);
+  const first = useRef({ points, padding, onDrawn });
+
+  useEffect(() => {
+    let gone = false;
+    let map: MapLibreMap | undefined;
+    const node = host.current;
+    if (!node) return;
+
+    async function start(node: HTMLDivElement) {
+      const maplibre = await loadMapLibre();
+      if (gone) return;
+      try {
+        map = new maplibre.Map({
+          container: node,
+          style: seaStyle(tilesBase(), globe && !still),
+          ...fit(
+            { width: node.clientWidth, height: node.clientHeight },
+            first.current.points,
+            first.current.padding,
+          ),
+          maxZoom: 11,
+          interactive: interactive && !still,
+          attributionControl: { compact: true },
+          canvasContextAttributes: { preserveDrawingBuffer: still },
+        });
+      } catch (error) {
+        console.warn("map unavailable", error);
+        setFailed(true);
+        return;
+      }
+      if (!still) {
+        liveMaps += 1;
+        if (liveMaps > 1 && process.env.NODE_ENV !== "production") {
+          console.warn("more than one live map on this page; make the others still");
+        }
+        if (interactive) {
+          map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+        }
+      }
+      addDriftCanvas(map, () => driftNow.current);
+      map.on("moveend", () => tidy(node));
+      live.current = { map, maplibre };
+      setReady(true);
+      map.once("idle", () => {
+        tidy(node);
+        node.dataset.drawn = "true";
+        first.current.onDrawn?.();
+        if (still && map && !gone) {
+          live.current = null;
+          freeze(map, node);
+          map = undefined;
+        }
+      });
+    }
+    start(node);
+
+    return () => {
+      gone = true;
+      if (map && !still) liveMaps -= 1;
+      map?.remove();
+      live.current = null;
+      setReady(false);
+      node.replaceChildren();
+      delete node.dataset.drawn;
+    };
+  }, [globe, interactive, still]);
+
+  useEffect(() => {
+    driftNow.current = drift;
+    live.current?.map.triggerRepaint();
+  }, [drift]);
+
+  // the camera moves when the points to show change, not on every render
+  const framing = JSON.stringify([points, padding]);
+  useEffect(() => {
+    const current = live.current;
+    const node = host.current;
+    if (!current || !node) return;
+    const [nextPoints, nextPadding] = JSON.parse(framing) as [LngLat[], Padding];
+    const camera = fit(
+      { width: node.clientWidth, height: node.clientHeight },
+      nextPoints,
+      nextPadding,
+    );
+    current.map.easeTo({ ...camera, duration: reducedMotion() ? 0 : 900 });
+  }, [framing, ready]);
+
+  useEffect(() => {
+    const current = live.current;
+    if (!current || !markers) return;
+    const added: Marker[] = markers.map((spec) => {
+      const element = document.createElement("div");
+      element.className = `mk mk-${spec.kind}`;
+      element.textContent = spec.text ?? "";
+      return new current.maplibre.Marker({
+        element,
+        anchor: spec.anchor,
+        offset: spec.offset,
+        opacityWhenCovered: "0",
+      })
+        .setLngLat(spec.at)
+        .addTo(current.map);
+    });
+    if (host.current) tidy(host.current);
+    return () => added.forEach((marker) => marker.remove());
+  }, [markers, ready]);
+
+  return (
+    <div className={cn("bg-sea relative", className)}>
+      <div ref={host} role="region" aria-label={label} className="absolute! inset-0" />
+      {failed && (
+        <p role="status" className="text-grey absolute inset-x-6 top-2/5 text-center">
+          {unavailableLabel}
+        </p>
+      )}
+    </div>
+  );
+}
