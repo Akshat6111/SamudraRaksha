@@ -20,6 +20,7 @@ interface Alert {
     at?: string; // of a new_fix
     drifting?: boolean;
     has_map?: boolean;
+    reason?: string; // of a concern; the family's own note is never sent
   };
 }
 
@@ -85,12 +86,24 @@ function inIndia(time?: string): string {
   }).format(new Date(time));
 }
 
+const REASONS: Record<string, string> = {
+  called_for_help: "A call for help",
+  bad_weather: "Bad weather",
+  no_contact: "No contact for a long time",
+  other: "Other: see the case log",
+};
+
 function message(alert: Alert): string {
   const { boat, reg_no, expected_return_at } = alert.payload;
   const name = `${boat || "Boat"} (${reg_no ?? "no number"})`;
   const { at, drifting, has_map } = alert.payload;
+  const reason = REASONS[alert.payload.reason ?? ""] ?? "Problem reported";
   const open = "The case stays open until the control room closes it.";
   const news: Record<string, [string, string]> = {
+    concern: [
+      `Family concern: ${name}`,
+      `${reason}. Due back ${inIndia(expected_return_at)} IST.`,
+    ],
     returned: [`Back: ${name}`, `Marked returned. ${open}`],
     cancelled: [`Cancelled: ${name}`, `Trip cancelled by fisher. ${open}`],
     new_fix: [
