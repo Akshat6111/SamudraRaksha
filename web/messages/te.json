@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "reviewed": false
+  },
+  "common": {
+    "language": "భాష",
+    "draft": "ఇది చిత్తు అనువాదం, మాతృభాష వక్త ఇంకా పరిశీలించలేదు.",
+    "demo": "డెమో",
+    "signIn": "సైన్ ఇన్",
+    "signOut": "సైన్ అవుట్",
+    "tryDemo": "లైవ్ డెమో చూడండి",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "coming": "దశ {step}లో వస్తుంది",
+    "noMap": "మ్యాప్ అందుబాటులో లేదు."
+  },
+  "status": {
+    "overdue": "ఆలస్యం",
+    "sea": "సముద్రంలో ఉన్నారు",
+    "safe": "క్షేమంగా వచ్చారు",
+    "cancelled": "రద్దు చేశారు"
+  },
+  "phone": {
+    "seaToday": "ఈ రోజు సముద్రం",
+    "riskSafe": "సురక్షితం",
+    "riskCareful": "జాగ్రత్త",
+    "riskDanger": "ప్రమాదం",
+    "waves": "అలలు",
+    "wind": "గాలి",
+    "notOfficial": "ఇది అధికారిక హెచ్చరిక కాదు",
+    "checkSources": "INCOIS / IMD చూడండి",
+    "startTrip": "ప్రయాణం మొదలుపెట్టు",
+    "yourPhone": "మీ ఫోన్ నంబర్",
+    "smsCode": "SMS కోడ్",
+    "continue": "ముందుకు",
+    "crew": "సిబ్బంది",
+    "backBy": "తిరిగి రాక",
+    "fishingArea": "చేపలు పట్టే ప్రాంతం",
+    "confirmTrip": "ప్రయాణం నిర్ధారించు",
+    "locationSent": "స్థానం {minutes} నిమిషాల క్రితం పంపాం",
+    "noSignal": "సిగ్నల్ లేదు — రాగానే పంపుతాం",
+    "imBack": "క్షేమంగా వచ్చాను",
+    "welcomeBack": "స్వాగతం",
+    "familyTold": "కుటుంబానికి, హార్బర్‌కు తెలిపాం",
+    "newTrip": "కొత్త ప్రయాణం",
+    "dueBack": "తిరిగి రాక {time}",
+    "searchStarted": "వెతుకులాట {time}కి మొదలైంది",
+    "callControlRoom": "కంట్రోల్ రూమ్‌కు కాల్"
+  }
+}

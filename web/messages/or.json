@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "reviewed": false
+  },
+  "common": {
+    "language": "ଭାଷା",
+    "draft": "ଏହା ଏକ ଖସଡ଼ା ଅନୁବାଦ, ମାତୃଭାଷୀ ଏପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ କରିନାହାନ୍ତି।",
+    "demo": "ଡେମୋ",
+    "signIn": "ସାଇନ୍ ଇନ୍",
+    "signOut": "ସାଇନ୍ ଆଉଟ୍",
+    "tryDemo": "ଲାଇଭ୍ ଡେମୋ ଦେଖନ୍ତୁ",
+    "retry": "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ",
+    "coming": "ପର୍ଯ୍ୟାୟ {step}ରେ ଆସିବ",
+    "noMap": "ମାନଚିତ୍ର ଉପଲବ୍ଧ ନାହିଁ।"
+  },
+  "status": {
+    "overdue": "ବିଳମ୍ବ",
+    "sea": "ସମୁଦ୍ରରେ ଅଛନ୍ତି",
+    "safe": "ସୁରକ୍ଷିତ ଫେରିଛନ୍ତି",
+    "cancelled": "ବାତିଲ"
+  },
+  "phone": {
+    "seaToday": "ଆଜି ସମୁଦ୍ର",
+    "riskSafe": "ସୁରକ୍ଷିତ",
+    "riskCareful": "ସାବଧାନ",
+    "riskDanger": "ବିପଦ",
+    "waves": "ଢେଉ",
+    "wind": "ପବନ",
+    "notOfficial": "ଏହା ସରକାରୀ ଚେତାବନୀ ନୁହେଁ",
+    "checkSources": "INCOIS / IMD ଦେଖନ୍ତୁ",
+    "startTrip": "ଯାତ୍ରା ଆରମ୍ଭ କରନ୍ତୁ",
+    "yourPhone": "ଆପଣଙ୍କ ଫୋନ ନମ୍ବର",
+    "smsCode": "SMS କୋଡ",
+    "continue": "ଆଗକୁ",
+    "crew": "ନାବିକ",
+    "backBy": "ଫେରିବା ସମୟ",
+    "fishingArea": "ମାଛ ଧରା ଅଞ୍ଚଳ",
+    "confirmTrip": "ଯାତ୍ରା ନିଶ୍ଚିତ କରନ୍ତୁ",
+    "locationSent": "{minutes} ମିନିଟ ପୂର୍ବେ ସ୍ଥାନ ପଠାଗଲା",
+    "noSignal": "ସିଗନାଲ ନାହିଁ — ଫେରିଲେ ପଠାଯିବ",
+    "imBack": "ମୁଁ ସୁରକ୍ଷିତ ଫେରିଲି",
+    "welcomeBack": "ସ୍ୱାଗତ",
+    "familyTold": "ପରିବାର ଓ ବନ୍ଦରକୁ ଜଣାଗଲା",
+    "newTrip": "ନୂଆ ଯାତ୍ରା",
+    "dueBack": "ଫେରିବା ସମୟ {time}",
+    "searchStarted": "ଖୋଜା {time}ରେ ଆରମ୍ଭ ହେଲା",
+    "callControlRoom": "କଣ୍ଟ୍ରୋଲ ରୁମକୁ କଲ୍"
+  }
+}

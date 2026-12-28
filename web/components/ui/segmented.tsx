@@ -2,7 +2,12 @@
 
 import { cn } from "@/lib/cn";
 
-export type Option<T extends string> = { value: T; label: string; lang?: string };
+export type Option<T extends string> = {
+  value: T;
+  label: string;
+  lang?: string;
+  className?: string;
+};
 
 /** A pill row where one choice is on, such as Andhra / Odisha. */
 export function Segmented<T extends string>({
@@ -31,7 +36,10 @@ export function Segmented<T extends string>({
           lang={option.lang}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="aria-pressed:bg-ink flex-1 rounded-full px-3 py-1 text-small font-semibold whitespace-nowrap aria-pressed:text-white min-h-[30px] touch:min-h-11"
+          className={cn(
+            "aria-pressed:bg-ink flex-1 rounded-full px-3 py-1 text-small font-semibold whitespace-nowrap aria-pressed:text-white min-h-[30px] touch:min-h-11",
+            option.className,
+          )}
         >
           {option.label}
         </button>

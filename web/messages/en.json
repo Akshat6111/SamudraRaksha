@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "reviewed": true
+  },
+  "common": {
+    "language": "Language",
+    "draft": "Draft translation, not yet checked by a native speaker.",
+    "demo": "Demo",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "tryDemo": "Try the live demo",
+    "retry": "Retry",
+    "coming": "Coming in Step {step}",
+    "noMap": "Map unavailable."
+  },
+  "status": {
+    "overdue": "Late",
+    "sea": "At sea",
+    "safe": "Back safe",
+    "cancelled": "Cancelled"
+  },
+  "phone": {
+    "seaToday": "Sea today",
+    "riskSafe": "SAFE",
+    "riskCareful": "CAREFUL",
+    "riskDanger": "DANGER",
+    "waves": "Waves",
+    "wind": "Wind",
+    "notOfficial": "Not an official warning",
+    "checkSources": "Check INCOIS / IMD",
+    "startTrip": "Start trip",
+    "yourPhone": "Your phone number",
+    "smsCode": "Code from SMS",
+    "continue": "Continue",
+    "crew": "Crew",
+    "backBy": "Back by",
+    "fishingArea": "Fishing area",
+    "confirmTrip": "Confirm trip",
+    "locationSent": "Location sent {minutes} min ago",
+    "noSignal": "No signal — will send when back",
+    "imBack": "I’m back safe",
+    "welcomeBack": "Welcome back",
+    "familyTold": "Family and harbour told",
+    "newTrip": "New trip",
+    "dueBack": "Due back {time}",
+    "searchStarted": "Search started {time}",
+    "callControlRoom": "Call control room"
+  }
+}

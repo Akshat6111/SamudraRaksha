@@ -148,6 +148,8 @@
 @theme inline {
   --font-sans: var(--font-instrument), sans-serif;
   --font-figure: var(--font-geist), sans-serif;
+  /* the device's own fonts, for a word in a script whose web font is not worth a download */
+  --font-device: system-ui, "Nirmala UI", sans-serif;
 }
 
 :root {

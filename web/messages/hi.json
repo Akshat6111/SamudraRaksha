@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "reviewed": false
+  },
+  "common": {
+    "language": "भाषा",
+    "draft": "यह अनुवाद का मसौदा है, किसी मातृभाषी ने अभी जाँचा नहीं है।",
+    "demo": "डेमो",
+    "signIn": "साइन इन",
+    "signOut": "साइन आउट",
+    "tryDemo": "लाइव डेमो देखें",
+    "retry": "फिर कोशिश करें",
+    "coming": "चरण {step} में आएगा",
+    "noMap": "नक्शा उपलब्ध नहीं है।"
+  },
+  "status": {
+    "overdue": "देर हो गई",
+    "sea": "समुद्र में",
+    "safe": "सुरक्षित लौट आए",
+    "cancelled": "रद्द"
+  },
+  "phone": {
+    "seaToday": "आज का समुद्र",
+    "riskSafe": "सुरक्षित",
+    "riskCareful": "सावधान",
+    "riskDanger": "खतरा",
+    "waves": "लहरें",
+    "wind": "हवा",
+    "notOfficial": "यह सरकारी चेतावनी नहीं है",
+    "checkSources": "INCOIS / IMD देखें",
+    "startTrip": "यात्रा शुरू करें",
+    "yourPhone": "आपका फ़ोन नंबर",
+    "smsCode": "SMS कोड",
+    "continue": "आगे",
+    "crew": "मछुआरे",
+    "backBy": "वापसी",
+    "fishingArea": "मछली पकड़ने का इलाका",
+    "confirmTrip": "यात्रा पक्की करें",
+    "locationSent": "जगह {minutes} मिनट पहले भेजी गई",
+    "noSignal": "सिग्नल नहीं — लौटने पर भेजेंगे",
+    "imBack": "मैं सुरक्षित लौट आया",
+    "welcomeBack": "वापसी पर स्वागत",
+    "familyTold": "परिवार और बंदरगाह को बता दिया",
+    "newTrip": "नई यात्रा",
+    "dueBack": "वापसी {time}",
+    "searchStarted": "{time} पर खोज शुरू हुई",
+    "callControlRoom": "कंट्रोल रूम को कॉल करें"
+  }
+}
