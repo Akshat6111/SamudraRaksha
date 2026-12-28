@@ -114,7 +114,14 @@
     "alreadyOut": "This boat already has a trip at sea.",
     "reportFailed": "Not sent. Try again, or call 1554.",
     "stale": "Not updated since {time}. Check your signal.",
-    "sendingFor": "This phone is sending the location of {boat}."
+    "sendingFor": "This phone is sending the location of {boat}.",
+    "alerts": "Alerts on this phone",
+    "alertsOff": "A message if a boat is late.",
+    "alertsIsOn": "On. Signing out turns them off.",
+    "alertsBlocked": "Blocked. Allow notifications in your phone’s settings.",
+    "alertsInstall": "On an iPhone: tap Share, then Add to Home Screen, and open the app from its icon.",
+    "alertsUnsupported": "This browser cannot receive alerts.",
+    "alertsFailed": "Not changed. Check your signal and try again."
   },
   "signin": {
     "title": "Sign in",

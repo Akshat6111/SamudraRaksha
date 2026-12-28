@@ -60,6 +60,58 @@ async function phone(browser: Browser, name: string): Promise<Page> {
   return page;
 }
 
+/**
+ * A test browser has no push service, so only the browser's half is stood in for: the switch, the
+ * service worker and the saving under row-level security are real.
+ */
+async function fakePush(page: Page) {
+  await page.addInitScript(() => {
+    const endpoint = `https://web.push.apple.com/e2e-not-a-real-device-${Math.random().toString(36).slice(2)}`;
+    let on = false;
+    const subscription = {
+      endpoint,
+      toJSON: () => ({ endpoint, keys: { p256dh: "test", auth: "test" } }),
+      unsubscribe: async () => !(on = false),
+    };
+    PushManager.prototype.getSubscription = async () =>
+      (on ? subscription : null) as unknown as PushSubscription;
+    PushManager.prototype.subscribe = async () => {
+      on = true;
+      return subscription as unknown as PushSubscription;
+    };
+    Object.defineProperty(Notification, "permission", { get: () => "default" });
+    Notification.requestPermission = async () => "granted";
+  });
+}
+
+test("alerts are saved for this phone, and signing out removes them", async ({ browser }) => {
+  const family = await phone(browser, "family1");
+  await fakePush(family);
+  await family.reload();
+  const alerts = family.getByRole("switch", { name: /Alerts on this phone/ });
+  const stored = (method: string) =>
+    family.waitForResponse(
+      (r) => r.url().includes("/rest/v1/push_subscriptions") && r.request().method() === method,
+    );
+  await expect(alerts).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
+
+  for (const [method, checked] of [
+    ["POST", "true"],
+    ["DELETE", "false"],
+    ["POST", "true"],
+  ]) {
+    const reply = stored(method);
+    await alerts.click();
+    expect((await reply).status()).toBeLessThan(300);
+    await expect(alerts).toHaveAttribute("aria-checked", checked);
+  }
+  await shot(family, "4-family-alerts");
+  const removed = stored("DELETE");
+  await family.getByRole("button", { name: "Sign out" }).click();
+  expect((await removed).status()).toBeLessThan(300);
+  await expect(family).toHaveURL(/\/signin$/);
+});
+
 test("a trip from start to back safe, as the fisher and the family see it", async ({ browser }) => {
   test.setTimeout(150_000);
   const fisher = await phone(browser, "fisher1");

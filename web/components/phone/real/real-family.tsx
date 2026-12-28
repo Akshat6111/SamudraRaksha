@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import { AlertsSwitch } from "@/components/phone/alerts-switch";
 import { FamilyScreen } from "@/components/phone/family/family-screen";
 import { BoatPicker } from "@/components/phone/fisher/boat-picker";
 import { useLive } from "@/lib/phone/use-live";
@@ -53,6 +54,7 @@ export function RealFamily({ start, account }: { start: number; account: ReactNo
       now={now}
       account={account}
       picker={<BoatPicker boats={data.boats} selected={boat.id} onSelect={setBoatId} />}
+      extra={<AlertsSwitch />}
       demo={false}
       busy={busy}
       problem={

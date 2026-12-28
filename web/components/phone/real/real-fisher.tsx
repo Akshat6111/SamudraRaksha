@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useState } from "react";
 
+import { AlertsSwitch } from "@/components/phone/alerts-switch";
 import { FisherFlow } from "@/components/phone/fisher/fisher-flow";
 import { SeaLinksCard } from "@/components/phone/sea-card";
 import { useGps } from "@/lib/phone/use-gps";
@@ -115,7 +116,13 @@ export function RealFisher({
       gps={gps}
       now={now}
       account={account}
-      seaCard={<SeaLinksCard />}
+      seaCard={
+        <>
+          <SeaLinksCard />
+          <AlertsSwitch />
+        </>
+      }
+      extra={<AlertsSwitch />}
       busy={busy}
       problem={problem}
       onStart={onStart}

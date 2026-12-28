@@ -10,6 +10,7 @@ const FORBIDDEN = [
   /SUPABASE_SECRET_KEY/,
   /DATABASE_URL/,
   /DEMO_PASSWORD/,
+  /VAPID_PRIVATE_KEY/,
 ];
 const ROOT = join(__dirname, "..");
 const SOURCES = ["app", "components", "lib", "messages", "proxy.ts", "next.config.ts"];

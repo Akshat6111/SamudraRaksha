@@ -10,6 +10,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "SamudraRaksha",
   description: "Find a late fishing boat: drift forecast and search plan.",
+  appleWebApp: { capable: true, title: "SamudraRaksha" },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

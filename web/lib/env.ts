@@ -16,5 +16,10 @@ export const supabaseKey = () =>
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
 
+/** Web Push's public key: the browser needs it to subscribe. */
+export const vapidPublicKey = () =>
+  required("NEXT_PUBLIC_VAPID_PUBLIC_KEY", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
+
+/** The drift API's host, used by our server to pass calls on. */
 export const apiUrl = () =>
   required("NEXT_PUBLIC_API_URL", process.env.NEXT_PUBLIC_API_URL).replace(/\/+$/, "");
