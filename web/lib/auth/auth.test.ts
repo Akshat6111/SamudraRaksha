@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
+import { DEMO_ROLES, isDemoRole } from "./demo";
 import { HOMES, isRole, redirectFor, type Role } from "./roles";
 import { signInProblem, toIndianNumber } from "./sign-in";
 
@@ -26,6 +27,19 @@ describe("roles", () => {
     expect(isRole("superuser")).toBe(false);
     expect(isRole("toString")).toBe(false);
     expect(isRole(undefined)).toBe(false);
+  });
+});
+
+describe("demo pass", () => {
+  it("offers every role that has a screen", () => {
+    expect([...DEMO_ROLES].sort()).toEqual(ROLES.filter((role) => role !== "public").sort());
+  });
+
+  it("accepts nothing else", () => {
+    expect(isDemoRole("family")).toBe(true);
+    expect(isDemoRole("public")).toBe(false);
+    expect(isDemoRole("superuser")).toBe(false);
+    expect(isDemoRole(undefined)).toBe(false);
   });
 });
 

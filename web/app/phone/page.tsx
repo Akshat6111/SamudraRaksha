@@ -3,5 +3,5 @@ import { requireRole } from "@/lib/auth/account";
 
 export default async function PhonePage() {
   const account = await requireRole("fisher", "family");
-  return <RolePlaceholder screen="phone" name={account.name} step="3.3" />;
+  return <RolePlaceholder screen="phone" account={account} step="3.3" />;
 }

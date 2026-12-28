@@ -3,7 +3,7 @@
 import { Menu, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type MapMarker, SeaMap } from "@/components/map/sea-map";
 import { ListSkeleton, MapLoading, PanelSkeleton } from "@/components/states/loading";
@@ -34,7 +34,8 @@ const TOWNS: Record<Region, string[]> = {
 };
 const HOURS_PER_SECOND = 9;
 
-export function ControlRoom() {
+/** `leave` replaces the link home for a visitor who came through "Try as…". */
+export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const status = useStatusLabel();
@@ -224,9 +225,11 @@ export function ControlRoom() {
           <time className="font-semibold whitespace-nowrap max-lg:hidden">
             {t("room.clock", { time: clock })}
           </time>
-          <Link href="/" className="font-semibold underline max-sm:hidden">
-            {t("room.leave")}
-          </Link>
+          {leave ?? (
+            <Link href="/" className="font-semibold underline max-sm:hidden">
+              {t("room.leave")}
+            </Link>
+          )}
         </TopBar>
         <OfflineBanner />
       </div>

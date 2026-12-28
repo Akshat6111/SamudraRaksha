@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { DEMO_COOKIE } from "@/lib/auth/demo";
 import { supabaseKey, supabaseUrl } from "@/lib/env";
 
 /** Keep the sign-in cookie fresh. Who may see what is decided by each page, not here. */
@@ -18,7 +19,9 @@ export async function proxy(request: NextRequest) {
     },
   });
   // must follow createServerClient directly, or people can be signed out at random
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  // a real sign-in ends the demo, so signing out later does not fall back into it
+  if (data?.claims && request.cookies.has(DEMO_COOKIE)) response.cookies.delete(DEMO_COOKIE);
   return response;
 }
 

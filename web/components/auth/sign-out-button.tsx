@@ -1,9 +1,11 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { leaveDemo } from "@/lib/auth/demo-actions";
 import { browserClient } from "@/lib/supabase/client";
 
 export function SignOutButton() {
@@ -21,5 +23,18 @@ export function SignOutButton() {
     >
       {t("signOut")}
     </Button>
+  );
+}
+
+export function LeaveDemoButton() {
+  const t = useTranslations("room");
+  return (
+    <form action={leaveDemo}>
+      {/* an icon alone on a phone, where the top bar has no room for the words */}
+      <Button type="submit" size="small" className="max-sm:size-11 max-sm:px-0">
+        <LogOut aria-hidden="true" className="size-5 sm:hidden" />
+        <span className="max-sm:sr-only">{t("leave")}</span>
+      </Button>
+    </form>
   );
 }

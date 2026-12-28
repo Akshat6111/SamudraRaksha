@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { TryAs } from "@/components/auth/try-as";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { Brand } from "@/components/ui/brand";
 import { Sheet } from "@/components/ui/card";
@@ -12,7 +13,9 @@ import { getAccount } from "@/lib/auth/account";
 export const metadata: Metadata = { title: "Sign in · SamudraRaksha" };
 
 export default async function SignInPage() {
-  if (await getAccount()) redirect("/home");
+  const account = await getAccount();
+  // a demo visitor stays here to pick another role or to sign in for real
+  if (account && !account.demo) redirect("/home");
   const t = await getTranslations();
   return (
     <main className="bg-wash grid min-h-dvh place-items-center max-sm:block max-sm:bg-white">
@@ -33,6 +36,7 @@ export default async function SignInPage() {
           >
             {t("common.tryDemo")}
           </Link>
+          <TryAs />
           <LanguageSwitch className="mt-2 text-center" />
         </div>
       </Sheet>
