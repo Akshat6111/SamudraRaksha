@@ -7,11 +7,12 @@ import { type ReactNode, useState } from "react";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { PhoneScreen } from "@/components/phone/screen";
 import { Button } from "@/components/ui/button";
+import type { Gps } from "@/lib/phone/use-gps";
 import { useWhen } from "@/lib/phone/use-when";
 import { isOpen } from "@/lib/trips/logic";
 import type { Boat, NewTrip, Trip } from "@/lib/trips/types";
 
-import { AtSea, type Gps } from "./at-sea";
+import { AtSea } from "./at-sea";
 import { BackSafe } from "./back-safe";
 import { BoatPicker } from "./boat-picker";
 import { StartTrip } from "./start-trip";
@@ -25,6 +26,7 @@ export function FisherFlow({
   trips,
   name,
   gps,
+  tracked,
   now,
   account,
   seaCard,
@@ -39,6 +41,8 @@ export function FisherFlow({
   trips: Trip[];
   name: string;
   gps: Gps;
+  /** the trip this phone sends positions for */
+  tracked?: string;
   now: number;
   account: ReactNode;
   seaCard: ReactNode;
@@ -60,12 +64,14 @@ export function FisherFlow({
   const picker = <BoatPicker boats={boats} selected={boat.id} onSelect={setBoatId} />;
 
   if (isOpen(trip)) {
+    const other = tracked !== trip.id && trips.find((item) => item.id === tracked);
     return (
       <AtSea
         key={trip.id}
         boat={boat}
         trip={trip}
         gps={gps}
+        sendingFor={other ? boats.find((b) => b.id === other.boatId)?.regNo : undefined}
         now={now}
         account={account}
         picker={picker}

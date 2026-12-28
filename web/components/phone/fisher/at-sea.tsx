@@ -12,11 +12,9 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { stamp } from "@/lib/i18n/stamp";
 import type { LngLat } from "@/lib/map/geometry";
+import type { Gps } from "@/lib/phone/use-gps";
 import { sameIndianDay } from "@/lib/trips/logic";
 import type { Boat, Trip } from "@/lib/trips/types";
-
-/** What the phone knows about its own position. */
-export type Gps = "finding" | "sent" | "offline" | "denied";
 
 const GPS = {
   finding: { icon: Navigation, look: "bg-wash text-ink" },
@@ -29,6 +27,7 @@ export function AtSea({
   boat,
   trip,
   gps,
+  sendingFor,
   now,
   account,
   picker,
@@ -40,6 +39,8 @@ export function AtSea({
   boat: Boat;
   trip: Trip;
   gps: Gps;
+  /** set when this phone is sending for another of the owner's boats */
+  sendingFor?: string;
   now: number;
   account: ReactNode;
   picker: ReactNode;
@@ -57,13 +58,14 @@ export function AtSea({
   const minutes = trip.lastFix
     ? Math.max(0, Math.round((now - Date.parse(trip.lastFix.at)) / 60_000))
     : 0;
-  const { icon: Icon, look } = GPS[gps];
-  const said = {
+  const { icon: Icon, look } = GPS[sendingFor ? "finding" : gps];
+  const sending = {
     finding: t("findingLocation"),
     sent: t("locationSent", { minutes }),
     offline: t("noSignal"),
     denied: t("locationOff"),
   }[gps];
+  const said = sendingFor ? t("sendingFor", { boat: sendingFor }) : sending;
 
   const [lon, lat] = position ?? boat.harbour.at;
   const points = useMemo<LngLat[]>(

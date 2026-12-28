@@ -80,3 +80,20 @@ describe("a report", () => {
     expect(canSend({ reason: "no_contact", note: "x".repeat(201) })).toBe(false);
   });
 });
+
+describe("a position timed just before the trip", () => {
+  it("still comes after leaving", () => {
+    const trip: Trip = {
+      id: "t",
+      boatId: "b",
+      status: "at_sea",
+      crew: 4,
+      departAt: "2027-01-01T04:00:10Z",
+      dueAt: "2027-01-01T10:00:00Z",
+      returnedAt: null,
+      lastFix: { at: "2027-01-01T04:00:00Z", position: [83.4, 17.6] },
+    };
+    const kinds = timeline(trip, null, Date.parse(trip.departAt)).map((event) => event.kind);
+    expect(kinds).toEqual(["left", "position", "due"]);
+  });
+});

@@ -75,9 +75,17 @@ export function timeline(trip: Trip, search: CaseInfo | null, now: number): Even
     ["caseOpened", search?.openedAt],
     ["back", trip.status === "returned" ? trip.returnedAt : null],
   ];
-  return moments
-    .flatMap(([kind, at]) => (at ? [{ kind, at, ahead: Date.parse(at) > now }] : []))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return (
+    moments
+      .flatMap(([kind, at]) => (at ? [{ kind, at, ahead: Date.parse(at) > now }] : []))
+      // leaving comes first whatever the clocks say: a phone's position can carry a time a few
+      // seconds older than the trip
+      .sort(
+        (a, b) =>
+          Number(b.kind === "left") - Number(a.kind === "left") ||
+          Date.parse(a.at) - Date.parse(b.at),
+      )
+  );
 }
 
 /** A report can be sent: a reason, and words when the reason is "other". */

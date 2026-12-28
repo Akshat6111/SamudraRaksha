@@ -105,7 +105,16 @@
     "returnedLabel": "Back at",
     "searchStarted": "Search started · {time}",
     "addInformation": "Add information",
-    "addTells": "The control room and harbour officer are told."
+    "addTells": "The control room and harbour officer are told.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load. Check your signal.",
+    "retry": "Try again",
+    "noBoat": "No boat is linked to this account.",
+    "notSaved": "Not saved. Check your signal and try again.",
+    "alreadyOut": "This boat already has a trip at sea.",
+    "reportFailed": "Not sent. Try again, or call 1554.",
+    "stale": "Not updated since {time}. Check your signal.",
+    "sendingFor": "This phone is sending the location of {boat}."
   },
   "signin": {
     "title": "Sign in",
