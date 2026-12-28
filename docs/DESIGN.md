@@ -169,6 +169,9 @@ link to another role's page is refused. (The mockup only imitates it with demo n
 - **Demo:** the landing page's "Try the live demo" opens the control room with invented boats and a
   replay of past sea data, without sign-in. Every such screen is marked `Demo`. No demo action
   calls, messages or alerts anyone.
+- **Try as…:** the sign-in screen's "Demo accounts" fold-out has one button per role. It signs
+  nobody in; the role's screens show made-up data, carry the `Demo` badge and offer "Leave the
+  demo" (an icon on a phone).
 - **Real:** only after sign-in, only the user's own data, and no invented values anywhere.
 - The two never mix on one screen.
 

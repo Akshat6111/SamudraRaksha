@@ -19,7 +19,9 @@
 | `searcher` (search team) | See assigned area offline, log "searched", report sightings with photo |
 | `public` | Public evaluation page, anonymised stats |
 
-Demo accounts for every role are seeded. Email + password login (no SMS OTP; it costs money).
+There is also an `admin` role with its own page and no access to other people's data.
+
+Demo accounts for every role are seeded. Officers and admin use email and password; fishers, family and searchers use a phone number and code (Supabase test numbers only, as real SMS costs money). New sign-ups are off. The sign-in screen's "Try as…" opens a role's screen on made-up data without signing in.
 
 ## 3. System diagram
 ```
