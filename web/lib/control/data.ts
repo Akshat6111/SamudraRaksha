@@ -2,6 +2,7 @@
 
 import type { LngLat } from "@/lib/map/geometry";
 import { browserClient } from "@/lib/supabase/client";
+import { lines } from "@/lib/team/track";
 
 import { type Geometry, type HarbourRow, ringOf, toHarbour, toVessels, type TripRow } from "./rows";
 import type { CaseDetail, Fleet } from "./types";
@@ -58,37 +59,42 @@ type Named = { name: string; role?: string } | null;
 
 export async function loadCase(caseId: string): Promise<CaseDetail> {
   const db = browserClient();
-  const [jobs, alerts, zones, sorties, sightings, audit, teams, people] = await Promise.all([
-    db
-      .from("jobs")
-      .select("id, status, error, created_at, finished_order")
-      .eq("case_id", caseId)
-      .eq("kind", "drift"),
-    db
-      .from("alerts")
-      .select("id, kind, created_at, sent_at, person:profiles(name, role)")
-      .eq("case_id", caseId)
-      .order("created_at", { ascending: false }),
-    db
-      .from("assignments")
-      .select(
-        "id, team_id, zone, area, pod, success, search_at, status, created_at, team:teams(name)",
-      )
-      .eq("case_id", caseId)
-      .neq("status", "cancelled")
-      .order("zone"),
-    db
-      .from("search_sorties")
-      .select("id, team_id, corners, done_at, created_at, reported_by, withdrawn_at")
-      .eq("case_id", caseId),
-    db
-      .from("sightings")
-      .select("id, team_id, geom, seen_at, created_at, reported_by, withdrawn_at")
-      .eq("case_id", caseId),
-    db.from("audit_log").select("at, actor, action, reason").eq("case_id", caseId),
-    db.from("teams").select("id, name").order("name"),
-    db.from("profiles").select("id, name"),
-  ]);
+  const [jobs, alerts, zones, sorties, sightings, audit, teams, people, sweeps] = await Promise.all(
+    [
+      db
+        .from("jobs")
+        .select("id, status, error, created_at, finished_order")
+        .eq("case_id", caseId)
+        .eq("kind", "drift"),
+      db
+        .from("alerts")
+        .select("id, kind, created_at, sent_at, person:profiles(name, role)")
+        .eq("case_id", caseId)
+        .order("created_at", { ascending: false }),
+      db
+        .from("assignments")
+        .select(
+          "id, team_id, zone, area, pod, success, search_at, status, created_at, team:teams(name)",
+        )
+        .eq("case_id", caseId)
+        .neq("status", "cancelled")
+        .order("zone"),
+      db
+        .from("search_sorties")
+        .select("id, team_id, corners, done_at, created_at, reported_by, withdrawn_at")
+        .eq("case_id", caseId),
+      db
+        .from("sightings")
+        .select(
+          "id, team_id, geom, seen_at, kind, photo_path, created_at, reported_by, withdrawn_at",
+        )
+        .eq("case_id", caseId),
+      db.from("audit_log").select("at, actor, action, reason").eq("case_id", caseId),
+      db.from("teams").select("id, name").order("name"),
+      db.from("profiles").select("id, name"),
+      db.from("sweeps").select("track").eq("case_id", caseId).order("created_at"),
+    ],
+  );
   const teamList = rows<{ id: string; name: string }>(teams);
   const teamName = new Map(teamList.map((t) => [t.id, t.name]));
   const personName = new Map(rows<{ id: string; name: string }>(people).map((p) => [p.id, p.name]));
@@ -170,8 +176,17 @@ export async function loadCase(caseId: string): Promise<CaseDetail> {
         at: s.done_at,
         points: s.corners.map(([lat, lon]): LngLat => [lon, lat]),
       })),
-      ...rows<ReportRow & { geom: Geometry; seen_at: string }>(sightings).map((s) => ({
+      ...rows<
+        ReportRow & {
+          geom: Geometry;
+          seen_at: string;
+          kind: "boat" | "debris" | "other";
+          photo_path: string | null;
+        }
+      >(sightings).map((s) => ({
         ...report(s),
+        seen: s.kind,
+        photo: s.photo_path,
         kind: "sighting" as const,
         at: s.seen_at,
         points: ringOf(s.geom),
@@ -184,7 +199,14 @@ export async function loadCase(caseId: string): Promise<CaseDetail> {
       by: personName.get(a.actor) ?? "",
     })),
     teams: teamList,
+    swept: rows<{ track: [number, number, number][][] }>(sweeps).flatMap((row) => lines(row.track)),
   };
+}
+
+/** A link to a sighting's photo that works for one minute. */
+export async function photoLink(path: string): Promise<string | null> {
+  const { data } = await browserClient().storage.from("sightings").createSignedUrl(path, 60);
+  return data?.signedUrl ?? null;
 }
 
 export async function ownerPhone(boatId: string): Promise<string | null> {
@@ -209,7 +231,15 @@ export async function reopenCase(caseId: string): Promise<boolean> {
 export async function sendPlan(
   caseId: string,
   at: string,
-  zones: { team_id: string; corners: [number, number][]; pod: number; success: number }[],
+  zones: {
+    team_id: string;
+    corners: [number, number][];
+    pod: number;
+    success: number;
+    speed_kmh: number;
+    hours: number;
+    sweep_width_km: number;
+  }[],
 ): Promise<boolean> {
   const { error } = await browserClient().rpc("send_plan", {
     case_id: caseId,

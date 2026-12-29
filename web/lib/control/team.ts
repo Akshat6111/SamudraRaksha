@@ -1,8 +1,8 @@
 // What a search team sees and sends. Row-level security limits it to their own team's cases.
 
-import { browserApi } from "@/lib/api/browser";
 import type { LngLat } from "@/lib/map/geometry";
 import { browserClient } from "@/lib/supabase/client";
+import type { Effort } from "@/lib/team/route";
 
 import { type Geometry, ringOf } from "./rows";
 
@@ -17,6 +17,9 @@ export type TeamZone = {
   success: number;
   searchAt: string | null;
   searched: boolean;
+  teamId: string;
+  /** what the team was planned with; none for zones sent before it was kept */
+  effort: Effort | null;
 };
 
 type Row = {
@@ -28,6 +31,10 @@ type Row = {
   success: number | null;
   search_at: string | null;
   status: "assigned" | "done";
+  team_id: string;
+  speed_kmh: number | null;
+  hours: number | null;
+  sweep_width_km: number | null;
   team: { name: string } | null;
   case: { status: string; trip: { boat: { reg_no: string } | null } | null } | null;
 };
@@ -37,7 +44,8 @@ export async function loadTeamZone(): Promise<{ zone: TeamZone | null }> {
   const { data, error } = await browserClient()
     .from("assignments")
     .select(
-      "id, case_id, zone, area, pod, success, search_at, status, team:teams(name), " +
+      "id, case_id, team_id, zone, area, pod, success, search_at, status, " +
+        "speed_kmh, hours, sweep_width_km, team:teams(name), " +
         "case:cases(status, trip:trips(boat:boats(reg_no)))",
     )
     .neq("status", "cancelled")
@@ -58,16 +66,11 @@ export async function loadTeamZone(): Promise<{ zone: TeamZone | null }> {
       success: row.success ?? 0,
       searchAt: row.search_at,
       searched: row.status === "done",
+      teamId: row.team_id,
+      effort:
+        row.speed_kmh && row.hours && row.sweep_width_km
+          ? { speedKmh: row.speed_kmh, hours: row.hours, widthKm: row.sweep_width_km }
+          : null,
     },
   };
-}
-
-/** "Searched, nothing found" over the whole zone. The same id and time make a retry harmless. */
-export async function reportNothing(zone: TeamZone, id: string, doneAt: string): Promise<void> {
-  await browserApi().updateSearch({
-    case_id: zone.caseId,
-    sorties: [
-      { id, area: zone.corners.map(([lon, lat]) => [lat, lon]), pod: zone.pod, done_at: doneAt },
-    ],
-  });
 }

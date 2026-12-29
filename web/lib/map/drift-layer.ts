@@ -19,6 +19,10 @@ export type DriftView = {
   exact?: { centre: LngLat; inner: LngLat[][]; outer: LngLat[][] };
   /** search zones, with their letters */
   zones?: { ring: LngLat[]; letter: string; searched: boolean }[];
+  /** the suggested sweep of a zone */
+  route?: LngLat[];
+  /** paths recorded by search teams, in unbroken pieces */
+  swept?: LngLat[][];
   /** where something was reported seen */
   sightings?: LngLat[];
 };
@@ -167,6 +171,8 @@ export function paintDrift(
   for (const zone of view.zones ?? []) {
     paintZone(ctx, zone.ring.map(project), zone.letter, zone.searched);
   }
+  if (view.route) line(ctx, view.route.map(project), CLOUD.route, 1.2, [6, 4]);
+  for (const piece of view.swept ?? []) line(ctx, piece.map(project), CLOUD.swept, 3);
   for (const at of view.sightings ?? []) {
     const p = project(at);
     ctx.beginPath();

@@ -289,7 +289,8 @@ export function LiveControlRoom({
   const sightings = (detail?.reports ?? [])
     .filter((r) => r.kind === "sighting" && !r.withdrawnAt)
     .map((r) => r.points[0]);
-  const view = run ? { ...liveDrift(run, hour, shown), zones, sightings } : undefined;
+  const swept = detail?.swept;
+  const view = run ? { ...liveDrift(run, hour, shown), zones, sightings, swept } : undefined;
   const area = vessel?.search && vessel.search.start.length > 2 ? vessel.search.start : undefined;
 
   const arrive = () => {

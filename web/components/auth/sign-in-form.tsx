@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { type Problem, signInProblem, toIndianNumber } from "@/lib/auth/sign-in";
 import { browserClient } from "@/lib/supabase/client";
+import { forgetTeamPage } from "@/lib/offline/saved-page";
 
 type Way = "phone" | "email";
 
@@ -37,7 +38,8 @@ export function SignInForm() {
     }
   }
 
-  const goHome = () => {
+  const goHome = async () => {
+    await forgetTeamPage().catch(() => {});
     router.replace("/home");
     router.refresh();
   };

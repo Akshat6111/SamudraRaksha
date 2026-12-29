@@ -83,6 +83,9 @@ export type Report = {
   withdrawnAt: string | null;
   /** the searched ring, or the sighting's one point */
   points: LngLat[];
+  /** of a sighting */
+  seen?: "boat" | "debris" | "other";
+  photo?: string | null;
 };
 
 export type Audit = { at: string; action: string; reason: string; by: string };
@@ -94,4 +97,6 @@ export type CaseDetail = {
   reports: Report[];
   audit: Audit[];
   teams: { id: string; name: string }[];
+  /** paths the teams' phones recorded, in unbroken pieces */
+  swept: LngLat[][];
 };

@@ -26,9 +26,11 @@ export const savedZone = (userId: string) => kv.get<SavedZone>(`zone:${userId}`)
 export const keepZone = (userId: string, saved: SavedZone) => kv.put(`zone:${userId}`, saved);
 export const dropZone = (userId: string) => kv.delete(`zone:${userId}`);
 
-/** On signing out: the zone, its map and any sweep in progress go. Reports stay. */
+/** On signing out: the zone and its map go. Reports and a sweep being recorded stay. */
 export async function forgetZone(): Promise<void> {
   const db = await teamDb();
-  await db.clear("kv");
+  for (const key of await db.getAllKeys("kv")) {
+    if (String(key).startsWith("zone:")) await db.delete("kv", key);
+  }
   await db.clear("ranges");
 }

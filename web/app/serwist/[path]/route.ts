@@ -14,5 +14,7 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     globPatterns: [".next/static/**/*.{js,mjs,css,woff2}", "public/icon-*.png"],
     additionalPrecacheEntries: [{ url: "/offline", revision }],
     useNativeEsbuild: true,
+    // one of the map library's workers is over the 2 MB default, and offline maps need it
+    maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
   },
 );

@@ -140,6 +140,7 @@ describe("caseLog", () => {
       reports: [],
       audit: [{ at: "2026-01-04T00:00:00Z", action: "reopen case", reason: "reopened", by: "C" }],
       teams: [],
+      swept: [],
     });
     expect(got.map((e) => e.text)).toEqual(["logReopened", "logPlan", "logOpened", "logDeparted"]);
     expect(got[1].values).toEqual({ count: 2 });

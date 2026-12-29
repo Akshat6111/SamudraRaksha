@@ -31,5 +31,8 @@ export const CLOUD = {
   track: "rgba(255,255,255,0.85)",
   path: "rgba(255,255,255,0.7)",
   zone: "#ffffff",
+  route: "rgba(255,255,255,0.9)",
+  /** a team's own recorded path: the colour of one's own position */
+  swept: "#1668d8",
   ink: "#111214",
 } as const;

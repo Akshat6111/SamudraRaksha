@@ -12,6 +12,7 @@ const TABLES = [
   "assignments",
   "search_sorties",
   "sightings",
+  "sweeps",
   "alerts",
 ] as const;
 

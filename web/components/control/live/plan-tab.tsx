@@ -9,14 +9,42 @@ import { Field } from "@/components/ui/field";
 import { browserApi } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/errors";
 import type { Frame, Plan } from "@/lib/api/schemas";
-import { sendPlan } from "@/lib/control/data";
+import type { TeamIn } from "@/lib/api/schemas";
+import { photoLink, sendPlan } from "@/lib/control/data";
 import type { CaseDetail, Report, Zone } from "@/lib/control/types";
 import { stamp } from "@/lib/i18n/stamp";
 
 import { useProblemText } from "./problem";
 
 /** A plan not yet sent; the map shows it until it is sent or replaced. */
-export type Preview = Plan & { caseId: string };
+function effortFor(teams: TeamIn[], name: string) {
+  const team = teams.find((t) => t.name === name)!;
+  const { speed_kmh, hours, sweep_width_km } = team;
+  return { speed_kmh, hours, sweep_width_km };
+}
+
+/** Opens a sighting's photo in a new tab. */
+function PhotoButton({ path }: { path: string }) {
+  const t = useTranslations("control");
+  return (
+    <Button
+      size="small"
+      onClick={async () => {
+        // opened at once, inside the tap, or the browser would block it
+        const tab = window.open("", "_blank");
+        const url = await photoLink(path);
+        if (tab && url) {
+          tab.opener = null;
+          tab.location.href = url;
+        } else tab?.close();
+      }}
+    >
+      {t("photo")}
+    </Button>
+  );
+}
+
+export type Preview = Plan & { caseId: string; teams: TeamIn[] };
 
 type Effort = { on: boolean; speed: string; hours: string; width: string };
 const EFFORT: Effort = { on: true, speed: "20", hours: "4", width: "1" };
@@ -42,6 +70,7 @@ export function PlanTab({
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations("control");
+  const sighted = useTranslations("team");
   const locale = useLocale();
   const problemText = useProblemText();
   const [efforts, setEfforts] = useState<Record<string, Effort>>({});
@@ -82,7 +111,7 @@ export function PlanTab({
         return;
       }
       const got = await browserApi().planSearch({ case_id: caseId, at: frame!.at, teams });
-      onPreview({ ...got, caseId });
+      onPreview({ ...got, caseId, teams });
     });
 
   const send = () =>
@@ -96,6 +125,8 @@ export function PlanTab({
           corners: a.area,
           pod: a.pod,
           success: a.success,
+          // the effort this zone was planned with: the team's screen draws its sweep from it
+          ...effortFor(preview!.teams, a.team),
         })),
       );
       if (!saved) throw new ApiError("failed");
@@ -277,12 +308,14 @@ export function PlanTab({
                 <span className="min-w-0 flex-1">
                   <b className="block font-medium">
                     {t(report.kind === "sortie" ? "logSearched" : "logSighting")}
+                    {report.seen && ` · ${sighted(report.seen)}`}
                   </b>
                   <small className="text-grey text-caption">
                     {stamp(locale, report.at)} · {t("by", { name: report.team ?? report.by })}
                     {report.withdrawnAt && ` · ${t("withdrawn")}`}
                   </small>
                 </span>
+                {report.photo && <PhotoButton path={report.photo} />}
                 {!report.withdrawnAt && (
                   <Button
                     size="small"
