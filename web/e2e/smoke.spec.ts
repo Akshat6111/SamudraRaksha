@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 test("the landing page loads with both ways in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Find the");
-  await expect(page.getByRole("link", { name: "Try the live demo" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "INCOIS" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try the live demo" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "INCOIS" }).first()).toBeVisible();
 });
 
 test("the sign-in page loads", async ({ page }) => {

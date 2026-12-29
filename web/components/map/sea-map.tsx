@@ -111,6 +111,15 @@ function freeze(map: MapLibreMap, host: HTMLElement) {
   picture.getContext("2d")?.drawImage(source, 0, 0);
   const above = [...map.getCanvasContainer().children].filter((node) => node !== source);
   const credit = host.querySelector(".maplibregl-control-container")?.cloneNode(true);
+  if (credit instanceof HTMLElement) {
+    // the copy has no listeners: give the credit its button back, and drop zoom for a picture
+    const note = credit.querySelector(".maplibregl-ctrl-attrib");
+    note?.querySelector("summary")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      note.toggleAttribute("open", !note.classList.contains("maplibregl-compact-show"));
+      note.classList.toggle("maplibregl-compact-show");
+    });
+  }
   map.remove();
   const holder = document.createElement("div");
   holder.className = "maplibregl-canvas-container";

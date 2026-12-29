@@ -223,6 +223,7 @@ The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-onl
 ### Step 3.9 🟥 Landing page and its animations
 - Build the public landing page from `design/final/index.html`, then add its full animations (the drift story growing with the scroll, section reveals, the moving currents) with Motion, within the rules in `docs/DESIGN.md`.
 ✅ Matches the approved design; 55+ frames a second while scrolling on a mid-range laptop; reduced motion stops everything.
+**Outcome (30 Dec 2026):** built, not yet deployed. All sections of the mockup, with subtle motion only: Akshat asked on the day for no scroll-driven or large animation, so the drift story growing with the scroll and the moving currents were left out and are listed as extras in `docs/plans/step-3.9-animations.md`. The buoy panel uses the replay file written by `ml/08_replays.py` (16.5 km off at 48 h, engine cell outlines), not the mockup's design-script numbers (11.6 km). In Chrome on the laptop, two runs each at 1440 and 390 px averaged 88 to 144 frames a second while scrolling; the longest single stall was 118 ms. Not checked on a phone.
 🛑 **Gate 3:** full click-through of all roles on the deployed site.
 
 ---

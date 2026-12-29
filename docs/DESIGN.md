@@ -132,7 +132,10 @@ Little, slow, and never needed to understand the page.
 - Allowed: the drift cloud growing over time, one opening globe per visit, a soft pulse on a late
   boat, current particles on the art, sections fading in once, a short slide for a new alert or a
   reordered list row, the phone sheet sliding.
-- The full landing page animations are not built yet; they are planned in ROADMAP Step 3.9.
+- The landing page adds: sections fading and rising once, the big number counting up, the bars
+  growing, a soft hover lift, smooth anchor scrolling and a shadow under the stuck header. All of it
+  is in `web/components/landing/motion.tsx` and one marked block of `globals.css`
+  (`docs/plans/step-3.9-animations.md`). No scroll-driven animation and no moving currents.
 - `prefers-reduced-motion` stops all of it: maps open settled, nothing loops, nothing is hidden.
 - Web app libraries: Motion, AutoAnimate and at most 2 or 3 React Bits effects on public pages.
 

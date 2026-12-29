@@ -18,7 +18,10 @@ export function Timeline({
   onShown,
   className,
   last = 72,
+  markNow = true,
 }: {
+  /** mark "now" on the track; off where there is no present, as on the landing page */
+  markNow?: boolean;
   /** the run's length; a live run can be longer than 72 h */
   last?: number;
   hour: number;
@@ -32,7 +35,7 @@ export function Timeline({
 }) {
   const t = useTranslations("room");
   const h = Math.round(hour);
-  const isNow = h === now;
+  const isNow = markNow && h === now;
   const levels = [
     ["p50", "50%", "bg-cloud-50"],
     ["p90", "90%", "border-[1.5px] border-dashed border-cloud-line"],
@@ -72,6 +75,7 @@ export function Timeline({
           {/* where "now" is on the track */}
           <i
             aria-hidden="true"
+            hidden={!markNow}
             className="bg-accent pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full"
             style={{ left: `calc(6px + (100% - 13px) * ${now / last})` }}
           />
