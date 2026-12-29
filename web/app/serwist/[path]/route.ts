@@ -12,6 +12,8 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     swSrc: "app/sw.ts",
     // every built file, with the map's worker (.mjs) and the fonts
     globPatterns: [".next/static/**/*.{js,mjs,css,woff2}", "public/icon-*.png"],
+    // development copies of the map library, never loaded by a built site
+    globIgnores: [".next/static/**/maplibre-gl*-dev.*"],
     additionalPrecacheEntries: [{ url: "/offline", revision }],
     useNativeEsbuild: true,
     // one of the map library's workers is over the 2 MB default, and offline maps need it

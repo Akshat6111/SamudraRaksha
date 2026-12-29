@@ -250,24 +250,27 @@ export function TeamView(props: Props) {
             )}
           </>
         )}
+        {/* a live region around the button, so that the button keeps its own words */}
         {panel.open !== "list" && (
-          <button
-            type="button"
-            className="border-line rounded-card min-h-11 border px-3 py-2 text-left text-small"
-            onClick={() => setPanel({ open: "list" })}
-          >
-            <span role="status">
-              {status}
-              {waiting.length - refused > 0 &&
-                ` · ${t("statusWaiting", { count: waiting.length - refused })}`}
-            </span>
-            {refused > 0 && (
-              <b className="text-accent-deep block">{t("statusRefused", { count: refused })}</b>
-            )}
-            {waiting.length - refused > 0 && (
-              <span className="text-grey block text-caption">{t("openOnly")}</span>
-            )}
-          </button>
+          <div role="status" className="grid">
+            <button
+              type="button"
+              className="border-line rounded-card min-h-11 border px-3 py-2 text-left text-small"
+              onClick={() => setPanel({ open: "list" })}
+            >
+              <span>
+                {status}
+                {waiting.length - refused > 0 &&
+                  ` · ${t("statusWaiting", { count: waiting.length - refused })}`}
+              </span>
+              {refused > 0 && (
+                <b className="text-accent-deep block">{t("statusRefused", { count: refused })}</b>
+              )}
+              {waiting.length - refused > 0 && (
+                <span className="text-grey block text-caption">{t("openOnly")}</span>
+              )}
+            </button>
+          </div>
         )}
         {panel.open === "list" && (
           <ReportList
