@@ -696,3 +696,19 @@ Case `300234062423030_1_2016040906`, 5,000 particles, 2 km cells. One case, to s
 | Fishing boat, no jibing | 72 h | 10,180 | 31,376 |
 
 <!-- boats:end -->
+
+<!-- replay:start -->
+
+## Step 3.6: buoy replays
+
+Written by `python ml/08_replays.py`; do not edit by hand. Real NOAA drifting buoys from the test split, not missing boats, drifted with historical forcing as in Step 1.6 (the buoy's own wind push, not a boat's). The areas are the product's most probable cells from 5,000 particles, so they differ from Step 1.6's ellipses of 200.
+
+200 cases starting inside the demo box with a 24 h past track, from 44 buoys, picked with seed 0. Brackets are 95% intervals from resampling whole buoys. Rule fixed before the run: at each lead most buoys are inside the 90% area and the interval holds Step 1.6's share.
+
+| Lead | Inside 50% area | Inside 90% area | Step 1.6 (90%) | Median 90% area, km² | Median error, km | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| 24 h | 66% (59 to 72%) | 95% (92 to 98%) | 89% | 1,332 | 8.3 | **fail** |
+| 48 h | 70% (61 to 78%) | 94% (91 to 97%) | 91% | 4,684 | 15.6 | pass |
+| 72 h | 62% (54 to 70%) | 88% (84 to 92%) | 90% | 9,580 | 25.1 | pass |
+
+<!-- replay:end -->
