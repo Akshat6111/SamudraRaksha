@@ -98,9 +98,7 @@ def test_the_tables_the_control_room_watches_are_published(db: psycopg.Connectio
     assert wanted | {"sightings", "alerts"} <= {r[0] for r in got}
 
 
-@pytest.mark.parametrize(
-    ("outcome", "state"), [("returned", "returned"), ("cancelled", "cancelled")]
-)
+@pytest.mark.parametrize("outcome", ["returned", "cancelled"])
 def test_closing_a_late_case_ends_the_trip_tells_everyone_and_is_logged(
     db: psycopg.Connection, outcome: str
 ) -> None:
