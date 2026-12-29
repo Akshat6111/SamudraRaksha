@@ -148,9 +148,9 @@ export function createApi({
     planSearch: (body: { case_id: string; at: string; teams: TeamIn[] }, call: Call = {}) =>
       write("/search/plan", planSchema, body, call),
     updateSearch: (
-      body: { case_id: string; sorties?: SortieIn[]; sightings?: SightingIn[]; hour?: number },
+      body: { case_id: string; sorties?: SortieIn[]; sightings?: SightingIn[] },
       call: Call = {},
-    ) => write("/search/update", updateSchema, body, call),
+    ) => write("/search/update", updateSchema, { ...body, map: false }, call),
     withdrawReport: (
       body: {
         case_id: string;

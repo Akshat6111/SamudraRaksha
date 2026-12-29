@@ -84,10 +84,11 @@ export const planSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+// asked without the map: both screens that report read the new areas themselves
 export const updateSchema = z.object({
   job_id: z.string(),
-  ...mapShape,
   withdrawn: z.array(z.string()),
+  warnings: z.array(z.string()),
 });
 
 export const withdrawSchema = z.object({ job_id: z.string(), ...mapShape });

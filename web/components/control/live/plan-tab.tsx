@@ -119,7 +119,6 @@ export function PlanTab({
             done_at: doneAt,
           },
         ],
-        hour: frame?.hour,
       });
       await onChanged();
     });
