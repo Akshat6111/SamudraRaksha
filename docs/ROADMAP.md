@@ -208,6 +208,7 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 ### Step 3.6 🟥 Replay mode (makes the demo real)
 - "Replay a real buoy as a missing boat": pick a test-year buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
 ✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
+**Outcome so far (30 Dec 2026):** not done. On 200 test cases the true position was inside the 90% area in 95% at 24 h, 94% at 48 h and 88% at 72 h (`docs/EVALUATION.md`). The rule fixed before the run (the 95% interval must hold Step 1.6's share) **failed at 24 h**: 92–98% against 89%. The `/replay` page is written but not committed (in `git stash`), and no page files exist. Also done with this step: the first visit of a fisher went from 1.84 to 0.39 MB sent, a family's from 1.84 to 0.37 MB, a search team's from 1.85 to 0.86 MB.
 
 ### Step 3.7 🟦 Sea-risk card
 - Waves are fetched here (moved from Step 2.5), for the harbour points only; the drift does not use them.
@@ -234,6 +235,7 @@ A fisher-side button that says the boat is in trouble before it is late. Not bui
 Env vars: Supabase URL + publishable key, API URL, Web Push public key. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
 ✅ Production URL works on a phone; Lighthouse PWA installable.
 ✅ Carried over from Step 3.5, on a real iPhone opened from the Home Screen: the team page opens in flight mode with its map, a sighting with a camera photo waits and is sent after the signal returns, a sweep records, and push alerts still arrive.
+✅ Carried over from Step 3.6, same iPhone on weak mobile data: the fisher screen loads, "Start trip" shows its map, and after a site update the team page still opens in flight mode.
 
 ### Step 4.2 🟥 Cold-start + failure handling
 - On the first page load, ping Render `/health`; if slow, show "Waking the drift engine (≈1 min)". Retry with backoff.

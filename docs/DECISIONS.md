@@ -94,3 +94,8 @@
 | 2026-12-29 | "Found the boat" sends a boat sighting, and the text names only the control room | The family is not told automatically, so the screen must not say so |
 | 2026-12-29 | Signing out keeps unsent reports on the phone | Losing a report is worse than leaving it, hidden, for that person's next sign-in |
 | 2026-12-29 | Browser tests run one at a time | The live tests share demo boats and the searcher account |
+| 2026-12-30 | The service worker keeps only the "No connection" page; a search team saves its own screen's files with its zone | Every phone was downloading every built file (1.5 MB sent on top of the page) |
+| 2026-12-30 | The team's screen is not split into separate downloads | Splitting it gained nothing when measured |
+| 2026-12-30 | A fisher's map library is downloaded when a map is first shown | 0.43 MB that a first visit does not need; if it cannot be had, the screen says the map is unavailable |
+| 2026-12-30 | The replay is planned as a public page of real buoys, computed ahead on the laptop | A made-up buoy proves nothing, and Render has no past sea data |
+| 2026-12-30 | The replay check's 24 h failure is recorded as it is; nothing was re-run or tuned | The rule was fixed before the run |
