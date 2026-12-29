@@ -253,6 +253,11 @@ The 90 target is missed on `/` for phones and on the two map-first pages. There 
 
 Still to do at this gate: the click-through on the deployed site, and the hand checks (a real iPhone among them).
 
+### Harbour officer and admin pages (30 Dec 2026)
+- `/harbour`: today's boats of the officer's harbour, read only, on the existing access rules. Checked on the live project with a late demo trip, removed afterwards.
+- `/admin`: users, boats and harbours on made-up data. A real admin account is told it is not switched on.
+- **Not applied to the live project:** `supabase/migrations/20261230000200_admin_manage.sql` (admin reads and writes, disabling, control room phone). Its 12 tests apply it inside a transaction and roll back. **The next `python scripts/db_push.py` will apply it**, so read it first. After that the screen still has to be connected to it, and adding a new login needs the Auth admin API on a server.
+
 ---
 
 ### Later 🟦 "My engine failed" / SOS

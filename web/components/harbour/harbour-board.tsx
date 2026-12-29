@@ -59,7 +59,7 @@ export function HarbourBoard({
         <p className="text-grey py-6">{t("none")}</p>
       ) : (
         <table className="w-full text-left text-app max-sm:block">
-          <thead className="text-grey text-small max-sm:sr-only">
+          <thead className="text-grey text-small max-sm:hidden">
             <tr className="border-line border-b">
               {(["boat", "crew", "left", "due", "status"] as const).map((key) => (
                 <th key={key} scope="col" className="px-3 py-2 font-medium">
