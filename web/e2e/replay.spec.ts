@@ -32,6 +32,7 @@ for (const [width, height] of [
 
     await page.goto("/replay");
     await expect(page.locator("[data-drawn]")).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByRole("img", { name: /east coast/ })).toBeVisible();
     // the worst forecast is on the list, so a miss is shown too
     const worst = index.buoys[index.buoys.length - 1].buoy;
     for (const buoy of [index.buoys[0].buoy, worst]) {

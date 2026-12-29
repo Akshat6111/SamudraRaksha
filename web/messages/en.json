@@ -461,6 +461,7 @@
     "map": "Map of the forecast for buoy {id}",
     "loading": "Loading the replay",
     "failed": "The replay could not be loaded.",
-    "link": "Replay a real buoy"
+    "link": "Replay a real buoy",
+    "locator": "Where this is, on India's east coast"
   }
 }

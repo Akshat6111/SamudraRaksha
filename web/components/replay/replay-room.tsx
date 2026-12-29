@@ -20,8 +20,10 @@ import {
   replayPoints,
   replayView,
 } from "@/lib/replay/data";
+import { nearestHarbours } from "@/lib/replay/locator";
 
 import { useReplayTime } from "./replay-time";
+import { Locator } from "./locator";
 import { ResultPanel } from "./result-panel";
 
 const PADDING = { top: 40, bottom: 110, side: 40 };
@@ -87,7 +89,20 @@ export function ReplayRoom() {
     [current, hour, ran, revealed],
   );
   const markers = useMemo<MapMarker[]>(
-    () => (current ? [{ kind: "boat", at: current.start }] : []),
+    () =>
+      current
+        ? [
+            // the map hides a label that is not wholly in view
+            ...nearestHarbours(current.start).map((harbour): MapMarker => ({
+              kind: "town",
+              text: harbour.name,
+              at: harbour.at,
+              anchor: "right",
+              offset: [3, 0],
+            })),
+            { kind: "boat", at: current.start },
+          ]
+        : [],
     [current],
   );
   const beach = useMemo(() => {
@@ -144,6 +159,7 @@ export function ReplayRoom() {
           ) : (
             <div className="bg-sea absolute inset-0" />
           )}
+          {current && <Locator points={points} label={t("replay.locator")} />}
           {!current && !failed && <MapLoading label={t("replay.loading")} />}
           {failed && (
             <StateCard
