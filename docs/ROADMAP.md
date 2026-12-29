@@ -225,6 +225,33 @@ The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-onl
 ✅ Matches the approved design; 55+ frames a second while scrolling on a mid-range laptop; reduced motion stops everything.
 **Outcome (30 Dec 2026):** built, not yet deployed. All sections of the mockup, with subtle motion only: Akshat asked on the day for no scroll-driven or large animation, so the drift story growing with the scroll and the moving currents were left out and are listed as extras in `docs/plans/step-3.9-animations.md`. The buoy panel uses the replay file written by `ml/08_replays.py` (16.5 km off at 48 h, engine cell outlines), not the mockup's design-script numbers (11.6 km). In Chrome on the laptop, two runs each at 1440 and 390 px averaged 88 to 144 frames a second while scrolling; the longest single stall was 118 ms. Not checked on a phone.
 🛑 **Gate 3:** full click-through of all roles on the deployed site.
+**Outcome (30 Dec 2026), on the laptop. The gate stays open:** the site is not deployed until Step 4.1, so these ran on the production build at `localhost` against the live Supabase project.
+
+| Check | Result |
+|---|---|
+| Python tests | `ml` 86, `api` 200, design scripts 23, tile scripts 7, all passed |
+| Database tests (live, rolled back) | 123 passed |
+| Web unit tests | 169 passed |
+| ruff, typecheck, ESLint, Prettier, production build | clean |
+| Browser tests with a local drift API | 55 passed, 3 skipped (a download measurement run only on request) |
+| Roles | every demo and real role stayed on its own page |
+| Layout at 1440, 1024, 390, 360 | no sideways scroll; four faults found and fixed (link inside a link on `/proof`, replay play bar at 1024, two header buttons wrapping at 360, small "Home" link) |
+| Secrets (tracked files, history, browser bundle) | none; the publishable Supabase key is in the bundle by design |
+| AI attribution | none; 125 commits, one author |
+
+Lighthouse (accessibility, best practices and SEO are 100 except best practices 96 on `/demo` laptop, from Chrome's cache error on map tile requests):
+
+| Page | Performance, phone | Performance, laptop |
+|---|---|---|
+| `/` | 85 (was 56 before the hero map was made to wait for a touch) | 96 |
+| `/proof` | 95 | 100 |
+| `/replay` | 44 | 81 |
+| `/signin` | 90 | 100 |
+| `/demo` | 48 | 68 |
+
+The 90 target is missed on `/` for phones and on the two map-first pages. There the map is the content, so it was not delayed or replaced to raise the score.
+
+Still to do at this gate: the click-through on the deployed site, and the hand checks (a real iPhone among them).
 
 ---
 

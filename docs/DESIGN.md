@@ -132,6 +132,8 @@ Little, slow, and never needed to understand the page.
 - Allowed: the drift cloud growing over time, one opening globe per visit, a soft pulse on a late
   boat, current particles on the art, sections fading in once, a short slide for a new alert or a
   reordered list row, the phone sheet sliding.
+- On a phone the landing page's live map starts at the first touch or scroll (or after 8 s), so the
+  first screen is not slowed by it.
 - The landing page adds: sections fading and rising once, the big number counting up, the bars
   growing, a soft hover lift, smooth anchor scrolling and a shadow under the stuck header. All of it
   is in `web/components/landing/motion.tsx` and one marked block of `globals.css`
