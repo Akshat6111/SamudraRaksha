@@ -79,7 +79,45 @@ function frame({ area50, ring90 }: Raw, inner: LngLat[], outer: LngLat[]) {
   };
 }
 
+/* the recorded search plan, its zones as corners */
+type RawTeam = {
+  letter?: string;
+  name: string;
+  hours: number;
+  pod: number;
+  success: number;
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+};
+const plan = (raw: { success: number; teams: RawTeam[] }) => ({
+  success: raw.success,
+  teams: raw.teams
+    .map((t, i) => ({
+      letter: t.letter ?? "ABC"[i],
+      name: t.name,
+      hours: t.hours,
+      pod: t.pod,
+      success: t.success,
+      ring: points([
+        [t.west, t.north],
+        [t.east, t.north],
+        [t.east, t.south],
+        [t.west, t.south],
+      ]),
+    }))
+    .sort((a, b) => a.letter.localeCompare(b.letter)),
+});
+
 const c = landing.case;
+/* after team A's report: the areas at the hour the zones were planned for */
+const after = {
+  area50: Math.round(c.after.area50),
+  ring50: points(smooth(c.after.ring50)),
+  ring90: points(contain([smooth(c.after.ring90)], [smooth(c.after.ring50)])[0]),
+  plan: plan(c.after.plan),
+};
 const out = {
   harbours: landing.harbours.map((h: { name: string; lon: number; lat: number }) => ({
     name: h.name,
@@ -92,6 +130,9 @@ const out = {
     track: c.track,
     startUtc: "2024-11-12T12:00:00Z",
     frames: frames(c.frames, 1),
+    planHour: c.searchHour,
+    plan: plan(c.before.plan),
+    after,
   },
   physics: {
     mode: "physics",
@@ -99,6 +140,8 @@ const out = {
     fix: physics.lastFix,
     track: null,
     startUtc: physics.lastFixUtc,
+    planHour: physics.searchHour,
+    plan: plan(physics.plan),
     frames: frames(
       physics.frames.map((f: { area50: number; levels: Record<string, Loops> }) => ({
         area50: f.area50,

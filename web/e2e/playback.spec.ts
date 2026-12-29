@@ -127,3 +127,30 @@ test("the map does not move while the drift plays", async ({ page }) => {
   }
   expect([...seen]).toEqual([camera]);
 });
+
+test("the demo control room has a search plan, alerts and a log, with no database call", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on(
+    "request",
+    (r) => /\/rest\/|\/auth\/|\/realtime\/|drift-api/.test(r.url()) && calls.push(r.url()),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo");
+  await page.getByRole("tab", { name: "Search plan" }).click();
+  await expect(page.getByText(/chance that any team finds the boat/)).toBeVisible();
+  await page.getByRole("button", { name: "Nothing found in A" }).click();
+  await expect(page.getByText(/Before the report it was 4[12]%/)).toBeVisible();
+  await page.waitForTimeout(2_000);
+  const shots = process.env.SHOTS_DIR;
+  if (shots) await page.screenshot({ path: `${shots}/demo-plan.png` });
+  await page.getByRole("tab", { name: "Alerts" }).click();
+  await expect(page.getByText(/Overdue · Push sent/).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Log" }).click();
+  await expect(page.getByText("Searched, nothing found")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1_500);
+  if (shots) await page.screenshot({ path: `${shots}/demo-390.png` });
+  expect(calls).toEqual([]);
+});

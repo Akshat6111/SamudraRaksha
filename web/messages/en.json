@@ -226,7 +226,13 @@
     "bay": "Bay of Bengal",
     "loadingMap": "Loading the map…",
     "credits": "Currents and wind: E.U. Copernicus Marine Service. Boat wind push uses US Coast Guard leeway coefficients, not Indian-boat measurements.",
-    "leave": "Leave the demo"
+    "leave": "Leave the demo",
+    "nothingInA": "Nothing found in A",
+    "undoReport": "Undo the report",
+    "replanOnly": "Replanning is recorded for DEMO-007 only.",
+    "wasChance": "Before the report it was {percent}%. An empty search removes likely water, so what is left is more spread out.",
+    "demoData": "Demo data.",
+    "noAlertsNotLate": "No alerts: this boat is not overdue."
   },
   "landing": {
     "find": "Find the",

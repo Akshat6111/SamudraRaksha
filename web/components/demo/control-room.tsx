@@ -16,6 +16,8 @@ import { DemoBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/chip";
 import { Segmented } from "@/components/ui/segmented";
+import { StatusTag } from "@/components/ui/status-tag";
+import { Tabs } from "@/components/ui/tabs";
 import { CASES, countOf, DEMO_NOW, type DemoCase, listCases } from "@/lib/demo/cases";
 import { type DemoData, loadDemo } from "@/lib/demo/data";
 import { corners, driftAt, frameAt, hoursSinceFix, LAST_HOUR } from "@/lib/demo/view";
@@ -24,6 +26,7 @@ import { stamp } from "@/lib/i18n/stamp";
 import type { LngLat } from "@/lib/map/geometry";
 
 import { CasePanel, useCaseLine } from "./case-panel";
+import { DemoAlerts, DemoLog, DemoPlanTab } from "./case-tabs";
 
 type Region = DemoCase["region"];
 
@@ -51,6 +54,10 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const [selected, setSelected] = useState(CASES[0].id);
   const [shown, setShown] = useState<Shown>({ p50: true, p90: true });
   const [drawn, setDrawn] = useState(false);
+  const [tab, setTab] = useState("case");
+  /** the made-up "nothing found" report from team A */
+  const [searched, setSearched] = useState(false);
+  const c = useTranslations("control");
 
   const load = useCallback(() => {
     loadDemo().then(setData, (error) => {
@@ -69,6 +76,7 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const select = useCallback(
     (id: string) => {
       reset();
+      setSearched(false);
       setSelected(id);
     },
     [reset],
@@ -97,6 +105,28 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
         : { top: 70, bottom: forecast ? 110 : 48, side: 56 },
     [narrow, forecast],
   );
+
+  // on the search plan tab the recorded zones are drawn at the hour they were planned for
+  const planning = tab === "plan" && forecast !== undefined && h === forecast.planHour;
+  const after = planning && searched ? forecast.after : undefined;
+  const plan = planning ? (after?.plan ?? forecast.plan) : undefined;
+  const view = forecast
+    ? {
+        ...driftAt(forecast, at, shown),
+        ...(after && { inner: shown.p50 ? after.ring50 : undefined }),
+        ...(after && { outer: shown.p90 ? after.ring90 : undefined }),
+        zones: plan?.teams.map((team) => ({
+          ring: team.ring,
+          letter: team.letter,
+          searched: after !== undefined && team.letter === "A",
+        })),
+      }
+    : undefined;
+
+  const openTab = (next: string) => {
+    setTab(next);
+    if (next === "plan" && forecast) scrub(forecast.planHour);
+  };
 
   const beach = forecast && shown.p90 && h >= 1 ? frameAt(forecast, at).beach : null;
   const beachKey = beach?.join();
@@ -148,13 +178,13 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
       forecast
         ? {
             kind: forecast.mode,
-            area: frameAt(forecast, h).area50,
+            area: after ? after.area50 : frameAt(forecast, h).area50,
             at: h === now ? null : stamp(locale, Date.parse(forecast.startUtc) + h * 3_600_000),
             fix: forecast.fix,
             fixTime,
           }
         : undefined,
-    [forecast, h, now, fixTime, locale],
+    [forecast, after, h, now, fixTime, locale],
   );
 
   const clock = stamp(locale, DEMO_NOW);
@@ -233,7 +263,7 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
               points={points}
               padding={padding}
               markers={markers}
-              drift={forecast ? driftAt(forecast, at, shown) : undefined}
+              drift={view}
               onDrawn={() => setDrawn(true)}
             />
           ) : (
@@ -289,13 +319,51 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
           )}
         </>
       )}
-      detail={({ sheet }) =>
-        data ? (
-          <CasePanel item={item} forecast={facts} collapsed={narrow && !sheet} />
-        ) : (
-          <PanelSkeleton />
-        )
-      }
+      detail={({ sheet }) => {
+        if (!data) return <PanelSkeleton />;
+        const collapsed = narrow && !sheet;
+        const caseFacts = <CasePanel item={item} forecast={facts} collapsed={collapsed} />;
+        return (
+          <>
+            <header className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
+              <h2 className="text-[1.375rem] font-semibold tracking-tight">{item.id}</h2>
+              <StatusTag status={item.status} label={status(item.status)} pill />
+            </header>
+            {collapsed ? (
+              caseFacts
+            ) : (
+              <Tabs
+                label={t("room.caseDetails")}
+                value={tab}
+                onChange={openTab}
+                tabs={[
+                  { id: "case", label: c("tabCase"), content: caseFacts },
+                  {
+                    id: "plan",
+                    label: c("tabPlan"),
+                    content: (
+                      <DemoPlanTab
+                        forecast={forecast}
+                        searched={searched}
+                        onSearched={(next) => {
+                          setSearched(next);
+                          if (forecast) scrub(forecast.planHour);
+                        }}
+                      />
+                    ),
+                  },
+                  { id: "alerts", label: c("tabAlerts"), content: <DemoAlerts item={item} /> },
+                  {
+                    id: "log",
+                    label: c("tabLog"),
+                    content: <DemoLog item={item} forecast={forecast} searched={searched} />,
+                  },
+                ]}
+              />
+            )}
+          </>
+        );
+      }}
     />
   );
 }

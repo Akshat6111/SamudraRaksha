@@ -49,13 +49,15 @@ export function caseLog(vessel: Vessel, detail: CaseDetail): LogEntry[] {
   for (const [at, count] of plans) out.push(entry(at, "logPlan", "", { count }));
   for (const report of detail.reports) {
     out.push(entry(report.createdAt, reportText(report), report.team ?? report.by));
-    if (report.withdrawnAt) out.push(entry(report.withdrawnAt, "logWithdrawn"));
   }
   for (const audit of detail.audit) {
     if (audit.action === "close case") {
       out.push(entry(audit.at, "logClosed", audit.by, { reason: audit.reason }));
     } else if (audit.action === "reopen case") {
       out.push(entry(audit.at, "logReopened", audit.by));
+    } else if (audit.action.startsWith("withdraw ")) {
+      // from the audit log, which knows who did it
+      out.push(entry(audit.at, "logWithdrawn", audit.by));
     }
   }
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

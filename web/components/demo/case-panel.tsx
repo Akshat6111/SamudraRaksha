@@ -4,12 +4,9 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { memo, type ReactNode, useCallback } from "react";
 
 import { KindBadge } from "@/components/ui/badge";
-import { StatusTag } from "@/components/ui/status-tag";
 import { DEMO_NOW, type DemoCase } from "@/lib/demo/cases";
 import { cn } from "@/lib/cn";
 import { stamp } from "@/lib/i18n/stamp";
-
-import { useStatusLabel } from "@/components/control/case-list";
 
 /** "due 18:00", "in at 16:40" or "trip cancelled". */
 export function useCaseLine() {
@@ -50,7 +47,6 @@ export const CasePanel = memo(function CasePanel({
   collapsed: boolean;
 }) {
   const t = useTranslations("room");
-  const status = useStatusLabel();
   const line = useCaseLine();
   const locale = useLocale();
   const format = useFormatter();
@@ -64,15 +60,11 @@ export const CasePanel = memo(function CasePanel({
   return (
     <div
       className={cn(
-        "px-5 py-4",
+        "px-5 py-3",
         collapsed &&
           "max-lg:grid max-lg:grid-cols-[auto_1fr] max-lg:content-start max-lg:gap-x-3 max-lg:py-0",
       )}
     >
-      <header className="col-span-2 mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-[1.375rem] font-semibold tracking-tight">{item.id}</h2>
-        <StatusTag status={item.status} label={status(item.status)} pill />
-      </header>
       {forecast && late !== null ? (
         <>
           <p className="text-base font-medium">
