@@ -156,8 +156,11 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
 
 ## Screen behaviour
 - The landing headline's clock chip shows the time now in India. The headline makes no claim in hours.
-- The control room opens at the replay clock's "now" (hours since the last fix), marked on the slider;
-  the search plan stays at +24 h. The slider runs to 72 h.
+- The control room opens at "now" (hours since the drift starts), marked on the slider. The demo's
+  slider runs to 72 h and its search plan stays at +24 h. The live slider runs as far as the drift
+  run does, and a plan is made for the hour on the slider.
+- The live map draws the engine's own cell edges, not smoothed shapes, so it can break into patches.
+- The opening globe shows once per browser session in the live control room, never with reduced motion.
 - A phone screen with a main action is as tall as the phone: the content scrolls above the
   button, which keeps clear of the phone's safe areas and covers nothing.
 - A web page cannot send GPS in the background. The at-sea screen says to keep the page open, and

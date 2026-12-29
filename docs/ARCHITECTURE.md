@@ -105,7 +105,7 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 | `cases`, `jobs` | missing boats (start point or area) and the drift queue |
 | `teams`, `team_members`, `assignments` | which search team has which case |
 | `search_sorties`, `sightings` | field reports, with who sent them and any withdrawal |
-| `audit_log` | withdrawals; append-only |
+| `audit_log` | withdrawals, closed and reopened cases, family reports; append-only |
 | `alerts`, `push_subscriptions` | one row per person and piece of news; the browsers to push to |
 
 **Row-level security** applies to the website, which uses the signed-in user's token. A fisher sees their own boats, a family the boat they follow (no search reports), an officer their harbour, a searcher what their team is assigned, a controller everything, a visitor only harbours. Field reports and jobs can be written only through the API. The API connects as the database owner, so RLS does not limit it; its own role checks do. Tests: `supabase/tests/`.
@@ -119,7 +119,14 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 - Subscription addresses are limited to the Google, Mozilla, Apple and Microsoft push services.
 - A family member can report a problem (`report_problem`, logged in `audit_log`). Before the due time it opens a case marked `family_concern` and sends a `concern` alert while the trip stays `at_sea`; after it, the trip becomes `overdue` at once. A boat that then becomes late keeps the same case.
 
-### 6.2 The website on a phone
+### 6.2 The control room and search teams
+- The website reads Supabase as the signed-in person. Realtime says which table changed and the screen reloads; a 30 s reload is the backup.
+- `GET /drift/{id}/frames` gives the 50% and 90% areas (the grid's own cell edges) for the whole run, with the reports in force: every hour up to 72 h, every 6 h beyond. `?hour=N` gives one, so the hour on screen updates first.
+- `send_plan()` replaces a case's zones in one step. A report over the same area marks the zone searched; withdrawing it reopens the zone.
+- `close_case()` and `reopen_case()` are for controllers and are logged. Closing also ends the trip, so the usual news goes to everyone told it was late; cancelling a family-concern case leaves a boat that is not late at sea.
+- `/team` shows a searcher their zone and one "nothing found" button. It needs a connection; offline use is Step 3.5.
+
+### 6.3 The website on a phone
 - A web manifest and icons let the site be added to the Home Screen; an iPhone offers Web Push only then. `public/sw.js` handles push only; offline use is Step 3.5.
 - GPS is sent only while the page is open. Fixes that could not be sent wait on the phone.
 - The browser calls `/drift-api/*` on the site's own address; a route handler passes only the API's known calls to its fixed host, with the sign-in token and no cookies. No CORS entry is needed.

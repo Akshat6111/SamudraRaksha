@@ -1,6 +1,6 @@
 """Make one late trip on a demo boat, for a browser test of the control room.
 
-Usage: python scripts/make_late_trip.py
+Usage: python scripts/make_late_trip.py [HOURS_SINCE_FIX | none]
 Prints "TRIP_ID REG_NO". Remove it afterwards with scripts/remove_test_trips.py.
 The boat is one of fisher2's, so no phone login and no seeded family hears of it.
 """
@@ -23,8 +23,9 @@ BOAT = """
 """
 
 
-def main() -> None:
-    """Start a trip that was due two hours ago, with one fix offshore, and mark it late."""
+def main(fix_hours: float | None) -> None:
+    """Start a late trip, with one fix offshore that many hours old or none, and mark it late."""
+    gone = max(30.0, (fix_hours or 0) + 24)
     (url,) = require("DATABASE_URL")
     with psycopg.connect(url) as conn:
         found = conn.execute(BOAT).fetchone()
@@ -34,20 +35,22 @@ def main() -> None:
         trip = conn.execute(
             "insert into public.trips "
             "(boat_id, harbour_id, crew_count, depart_at, expected_return_at) "
-            "select id, harbour_id, 4, now() - interval '30 hours', now() - interval '2 hours' "
-            "from public.boats where id = %s returning id::text",
-            (boat,),
+            "select id, harbour_id, 4, now() - make_interval(secs => %s), "
+            "now() - interval '2 hours' from public.boats where id = %s returning id::text",
+            (gone * 3600, boat),
         ).fetchone()[0]
-        conn.execute(
-            "insert into public.trip_fixes (trip_id, at, geom) values "
-            "(%s, now() - interval '6 hours', "
-            "extensions.st_setsrid(extensions.st_makepoint(83.9, 17.2), 4326))",
-            (trip,),
-        )
+        if fix_hours is not None:
+            conn.execute(
+                "insert into public.trip_fixes (trip_id, at, geom) values "
+                "(%s, now() - make_interval(secs => %s), "
+                "extensions.st_setsrid(extensions.st_makepoint(83.9, 17.2), 4326))",
+                (trip, fix_hours * 3600),
+            )
         # by hand, as a harbour officer would: the trigger opens the case and alerts
         conn.execute("update public.trips set status = 'overdue' where id = %s", (trip,))
     print(trip, reg_no)
 
 
 if __name__ == "__main__":
-    main()
+    arg = sys.argv[1] if len(sys.argv) > 1 else "6"
+    main(None if arg == "none" else float(arg))

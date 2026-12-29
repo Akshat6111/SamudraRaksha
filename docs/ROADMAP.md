@@ -196,6 +196,7 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 - Left: case list (overdue / searching / closed). Centre: map with probability heat-cells, 50/90% outlines, drift animation over time (slider 0–72 h), harbours, sorties, sightings. Right: case details, "Run drift", "Plan search" (teams form), "Mark searched", timeline.
 - Realtime: new alerts, sorties and sightings appear without refresh (Supabase Realtime).
 ✅ Two browser windows: a searcher marks an area → the controller's map updates in < 3 s.
+**Outcome (29 Dec 2026):** built, but **the 3 s check is not passed on Render**. From the searcher's confirm to the controller's new areas took 3.93–5.49 s over 12 runs (typically about 4 s) with the API on Render, and 2.43–2.95 s over 3 runs with the API on the laptop (same database). The test is `web/e2e/control.spec.ts`. A small online team page was brought forward from Step 3.5.
 
 ### Step 3.5 🟥 Search team app (PWA, offline)
 - Assigned area + suggested sweep route, "start/finish sweep" (records GPS track when available), "report sighting" (photo → Storage).

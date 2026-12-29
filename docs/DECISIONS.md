@@ -81,3 +81,8 @@
 | 2026-12-29 | The browser reaches the drift API through `/drift-api` (a route handler with a list of allowed calls, not a rewrite) | The site's address can change without CORS changes, and it is not an open proxy |
 | 2026-12-29 | Signing out removes this phone's push subscription | The next person on a shared phone must not get another family's alerts |
 | 2026-12-29 | The phone check used an iPhone over localtunnel; Cloudflare's quick tunnel was dropped | Both Cloudflare addresses never appeared in DNS. The tunnel was only for the test and is stopped |
+| 2026-12-29 | The live map draws the engine's exact cell areas (the demo stays smoothed) | A planning map must not show water the engine did not choose |
+| 2026-12-29 | Area frames are hourly up to 72 h and every 6 h beyond | A 240 h run hourly was 42 MB |
+| 2026-12-29 | Closing a case also ends the trip and alerts everyone told it was late; a cancelled family-concern case on a boat that is not late sends nothing | Nobody was told it was late |
+| 2026-12-29 | A small online `/team` page came with Step 3.4; offline use, GPS track and photo sightings stay in 3.5 | The controller's 3 s check needs a real searcher |
+| 2026-12-29 | A live search plan is for the hour on the slider | The controller chooses when the teams will be there |
