@@ -1,6 +1,7 @@
 """Make one late trip on a demo boat, for a browser test of the control room.
 
-Usage: python scripts/make_late_trip.py [HOURS_SINCE_FIX | none]
+Usage: python scripts/make_late_trip.py [HOURS_SINCE_FIX | none] [HARBOUR]
+HARBOUR is the harbour the trip sails from, when it is not the boat's own.
 Prints "TRIP_ID REG_NO". Remove it afterwards with scripts/remove_test_trips.py.
 The boat is one of fisher2's, so no phone login and no seeded family hears of it.
 """
@@ -23,7 +24,7 @@ BOAT = """
 """
 
 
-def main(fix_hours: float | None) -> None:
+def main(fix_hours: float | None, harbour: str | None = None) -> None:
     """Start a late trip, with one fix offshore that many hours old or none, and mark it late."""
     gone = max(30.0, (fix_hours or 0) + 24)
     (url,) = require("DATABASE_URL")
@@ -35,9 +36,10 @@ def main(fix_hours: float | None) -> None:
         trip = conn.execute(
             "insert into public.trips "
             "(boat_id, harbour_id, crew_count, depart_at, expected_return_at) "
-            "select id, harbour_id, 4, now() - make_interval(secs => %s), "
+            "select id, coalesce((select id from public.harbours where name = %s), harbour_id), "
+            "4, now() - make_interval(secs => %s), "
             "now() - interval '2 hours' from public.boats where id = %s returning id::text",
-            (gone * 3600, boat),
+            (harbour, gone * 3600, boat),
         ).fetchone()[0]
         if fix_hours is not None:
             conn.execute(
@@ -53,4 +55,4 @@ def main(fix_hours: float | None) -> None:
 
 if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else "6"
-    main(None if arg == "none" else float(arg))
+    main(None if arg == "none" else float(arg), sys.argv[2] if len(sys.argv) > 2 else None)

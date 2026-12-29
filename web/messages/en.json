@@ -585,5 +585,30 @@
     "limitSearch": "Search chances shown by the planner are the model’s own estimate. They have never been tested on real searches.",
     "source": "Every number comes from scripts in the project’s ml folder. Anyone can run them again.",
     "link": "How accurate is it?"
+  },
+  "harbour": {
+    "title": "{harbour} harbour",
+    "today": "Today’s boats",
+    "tabs": "Boats",
+    "tabLeft": "Left today",
+    "tabSea": "At sea",
+    "tabBack": "Back",
+    "tabLate": "Late",
+    "backSafe": "Back safe",
+    "boat": "Boat",
+    "crew": "Crew",
+    "people": "{count} on board",
+    "left": "Left",
+    "due": "Back by",
+    "status": "Status",
+    "more": "Details",
+    "openDemo": "Open the demo control room",
+    "lastFix": "Last GPS fix {time}: {place}",
+    "noFix": "No GPS fix yet",
+    "none": "No boats in this list.",
+    "only": "Only trips from {harbour} harbour.",
+    "demoData": "Demo data.",
+    "readOnly": "This page only shows; it changes nothing.",
+    "noHarbour": "No harbour is assigned to this account yet. Ask an admin."
   }
 }
