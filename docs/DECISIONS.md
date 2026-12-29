@@ -86,3 +86,11 @@
 | 2026-12-29 | Closing a case also ends the trip and alerts everyone told it was late; a cancelled family-concern case on a boat that is not late sends nothing | Nobody was told it was late |
 | 2026-12-29 | A small online `/team` page came with Step 3.4; offline use, GPS track and photo sightings stay in 3.5 | The controller's 3 s check needs a real searcher |
 | 2026-12-29 | A live search plan is for the hour on the slider | The controller chooses when the teams will be there |
+| 2026-12-29 | Offline uses one Serwist worker (`@serwist/turbopack`) that also handles push | Two workers cannot share the site's scope |
+| 2026-12-29 | Only the map byte ranges for one zone are saved, and the map cannot be panned past them | The full files are about 60 MB; a missing tile would look like land |
+| 2026-12-29 | Reports are sent only while the page is open; no Background Sync | iPhones do not support it, and one behaviour everywhere is easier to explain |
+| 2026-12-29 | A refused report is never deleted; the searcher retries it or marks it as told by radio | A search report must not vanish silently |
+| 2026-12-29 | A sweep path is drawn but does not change the drift map; only an explicit "nothing found" over the whole zone does | A recorded path does not show what was actually seen |
+| 2026-12-29 | "Found the boat" sends a boat sighting, and the text names only the control room | The family is not told automatically, so the screen must not say so |
+| 2026-12-29 | Signing out keeps unsent reports on the phone | Losing a report is worse than leaving it, hidden, for that person's next sign-in |
+| 2026-12-29 | Browser tests run one at a time | The live tests share demo boats and the searcher account |

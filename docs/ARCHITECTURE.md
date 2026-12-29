@@ -124,13 +124,20 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 - `GET /drift/{id}/frames` gives the 50% and 90% areas (the grid's own cell edges) for the whole run, with the reports in force: every hour up to 72 h, every 6 h beyond. `?hour=N` gives one, so the hour on screen updates first.
 - `send_plan()` replaces a case's zones in one step. A report over the same area marks the zone searched; withdrawing it reopens the zone.
 - `close_case()` and `reopen_case()` are for controllers and are logged. Closing also ends the trip, so the usual news goes to everyone told it was late; cancelling a family-concern case leaves a boat that is not late at sea.
-- `/team` shows a searcher their zone and one "nothing found" button. It needs a connection; offline use is Step 3.5.
+- `/team` is the searcher's screen (6.4). A sweep's GPS path goes to `sweeps` and is drawn on the controller's map; it does not change the drift probabilities. A sighting's photo goes to the private `sightings` bucket and is read through a one-minute signed link.
 
 ### 6.3 The website on a phone
-- A web manifest and icons let the site be added to the Home Screen; an iPhone offers Web Push only then. `public/sw.js` handles push only; offline use is Step 3.5.
+- A web manifest and icons let the site be added to the Home Screen; an iPhone offers Web Push only then. The one service worker (`app/sw.ts`, built by Serwist) handles push and offline use.
 - GPS is sent only while the page is open. Fixes that could not be sent wait on the phone.
 - The browser calls `/drift-api/*` on the site's own address; a route handler passes only the API's known calls to its fixed host, with the sign-in token and no cookies. No CORS entry is needed.
 - A fix newer than an open case's start moves the start to it, under power or drifting, and ends an unknown-start window. Controllers are alerted at most once in 30 minutes per case, but at once for the first news of drifting. No drift is run by itself: the old map stays until a controller runs it again, and reports dated before the new start are left out of the new map with a warning.
+
+### 6.4 The search team with no signal
+- **Page:** the worker precaches the site's built files (4.8 MB, 65 files) on first registration. Each time the team page is opened with a signal, its HTML is saved too, but only if every script it names is already on the phone. Offline, `/team` is served from that copy, `/home` redirects to it and other pages show `/offline`.
+- **Map:** the two PMTiles files are tens of megabytes, so only the byte ranges covering the zone and its surroundings are saved (IndexedDB). The map cannot be moved past that area.
+- **Reports:** written to IndexedDB first, then sent one at a time: sightings and searched zones through the API, sweep paths and photos straight to Supabase under row-level security. Ids are made on the phone, so a repeat changes nothing. A report is marked sent only after the server says so; a refused one stays, with the reason. A photo goes after its sighting.
+- **Sending needs the page open.** iPhones have no Background Sync, so none is used.
+- Signing out removes the saved page, zone and map. Unsent reports stay, under that person's id.
 
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |

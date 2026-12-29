@@ -203,6 +203,8 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 - Offline: Serwist service worker; pre-cache the app shell, the assigned area's tiles and the case data; queue actions in IndexedDB and sync when back online.
 ✅ In Chrome DevTools "Offline": the app opens, the map of the assigned area shows, a sighting is queued and syncs when you're back online.
 
+**Outcome (29 Dec 2026):** built, not yet deployed. An automated Chromium test (`web/e2e/team-offline.spec.ts`, live project, drift API on the laptop) passed: with the network off the saved page opened, the zone map drew with no map requests, four reports (sighting, photo, sweep path, searched zone) waited through a reload and were each sent once when the network returned. For that one zone the saved map was 5.3 MB and all site storage 17.3 MB. 124 unit, 42 browser and 111 database tests passed. **Not done:** the DevTools check by hand, and any real phone (iPhone check moved to Step 4.1).
+
 ### Step 3.6 🟥 Replay mode (makes the demo real)
 - "Replay a real buoy as a missing boat": pick a test-year buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
 ✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
@@ -231,6 +233,7 @@ A fisher-side button that says the boat is in trouble before it is late. Not bui
 ### Step 4.1 🟥 Deploy web to Vercel (Hobby)
 Env vars: Supabase URL + publishable key, API URL, Web Push public key. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
 ✅ Production URL works on a phone; Lighthouse PWA installable.
+✅ Carried over from Step 3.5, on a real iPhone opened from the Home Screen: the team page opens in flight mode with its map, a sighting with a camera photo waits and is sent after the signal returns, a sweep records, and push alerts still arrive.
 
 ### Step 4.2 🟥 Cold-start + failure handling
 - On the first page load, ping Render `/health`; if slow, show "Waking the drift engine (≈1 min)". Retry with backoff.

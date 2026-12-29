@@ -175,6 +175,14 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
   and IMD links and no level until Step 3.7.
 - Phones get a section menu on the landing page and "Call owner" on the closed case sheet.
 
+- Search team (Step 3.5) adds to `team.html`, which shows the earlier layout: "Start sweep" and
+  "Report sighting" above the main button, a status line saying what is saved and what is waiting,
+  the suggested sweep as dashed white lanes, the recorded path in the own-position blue, and a
+  sighting form that takes the place of the buttons. The buttons scroll inside the lower part if
+  the phone is short. "Found the boat" says that the control room will be told, not the family.
+- With no signal the team screen says when the zone was last read, and says if the map was not
+  saved. A report is shown as sent only after the server has it.
+
 ## Sign-in by role
 One sign-in screen, no role picker. Fishers, family and searchers use a phone number and SMS code;
 officers and admin use email and password. The account's role decides the screen it opens:
