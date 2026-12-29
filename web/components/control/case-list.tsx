@@ -2,48 +2,59 @@
 
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { memo, useState } from "react";
+import { memo, useCallback, useState } from "react";
 
-import { StatusTag, type BoatStatus } from "@/components/ui/status-tag";
-import { countOf, type DemoCase, listCases } from "@/lib/demo/cases";
+import { type BoatStatus, StatusTag } from "@/components/ui/status-tag";
 import { cn } from "@/lib/cn";
 
 type Filter = BoatStatus | "all";
 
-/** "due 18:00", "in at 16:40" or "trip cancelled". */
-export function useCaseLine() {
-  const t = useTranslations("room");
-  return (c: DemoCase) => {
-    if (c.due) return t("due", { time: c.due });
-    if (c.backAt) return t("inAt", { time: c.backAt });
-    return t("tripCancelled");
-  };
-}
+export type CaseListRow = {
+  id: string;
+  title: string;
+  status: BoatStatus;
+  /** the status word */
+  label: string;
+  /** harbour and time, under the title; the search looks here and at the title */
+  line: string;
+};
 
 export function useStatusLabel() {
   const t = useTranslations();
-  return (status: BoatStatus) => (status === "overdue" ? t("room.overdue") : t(`status.${status}`));
+  return useCallback(
+    (status: BoatStatus) => (status === "overdue" ? t("room.overdue") : t(`status.${status}`)),
+    [t],
+  );
 }
 
+/** The left column: search, filters, the rows of one region and the day's counts. */
 export const CaseList = memo(function CaseList({
-  region,
+  rows,
   selected,
   onSelect,
   onClose,
-  updated,
+  empty,
+  counts,
+  note,
 }: {
-  region: DemoCase["region"];
+  rows: CaseListRow[];
   selected: string;
   onSelect: (id: string) => void;
   onClose: () => void;
-  updated: string;
+  empty: string;
+  counts: { overdue: number; sea: number; safe: number };
+  note: string;
 }) {
   const t = useTranslations("room");
   const status = useStatusLabel();
-  const line = useCaseLine();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
-  const rows = listCases(region, filter, search);
+  const text = search.trim().toLowerCase();
+  const shown = rows.filter(
+    (row) =>
+      (filter === "all" || row.status === filter) &&
+      `${row.title} ${row.line}`.toLowerCase().includes(text),
+  );
   const filters: [Filter, string][] = [
     ["all", t("all")],
     ["overdue", status("overdue")],
@@ -92,40 +103,30 @@ export const CaseList = memo(function CaseList({
         ))}
       </div>
       <ul className="min-h-0 flex-1 overflow-auto p-2">
-        {rows.map((c) => (
-          <li key={c.id}>
+        {shown.map((row) => (
+          <li key={row.id}>
             <button
               type="button"
-              aria-current={c.id === selected}
-              onClick={() => onSelect(c.id)}
+              aria-current={row.id === selected}
+              onClick={() => onSelect(row.id)}
               className={cn(
                 "hover:bg-wash grid w-full grid-cols-[1fr_auto] rounded-lg px-3 py-2.5 text-left",
-                c.status === "overdue"
+                row.status === "overdue"
                   ? "aria-[current=true]:bg-late-wash"
                   : "aria-[current=true]:bg-row-on",
               )}
             >
-              <b className="font-semibold">{c.id}</b>
-              <StatusTag status={c.status} label={status(c.status)} />
-              <small className="text-grey col-span-2 text-small">
-                {c.port} · {line(c)}
-              </small>
+              <b className="font-semibold">{row.title}</b>
+              <StatusTag status={row.status} label={row.label} />
+              <small className="text-grey col-span-2 text-small">{row.line}</small>
             </button>
           </li>
         ))}
-        {rows.length === 0 && (
-          <li className="text-grey px-3 py-4">{t("none", { region: t(region) })}</li>
-        )}
+        {shown.length === 0 && <li className="text-grey px-3 py-4">{empty}</li>}
       </ul>
       <p className="border-line border-t px-4 py-3 text-caption">
-        <b className="block font-semibold">
-          {t("summary", {
-            overdue: countOf("overdue"),
-            sea: countOf("sea"),
-            safe: countOf("safe"),
-          })}
-        </b>
-        <span className="text-grey">{t("updated", { time: updated })}</span>
+        <b className="block font-semibold">{t("summary", counts)}</b>
+        <span className="text-grey">{note}</span>
       </p>
     </>
   );

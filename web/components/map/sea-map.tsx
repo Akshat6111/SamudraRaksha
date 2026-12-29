@@ -35,6 +35,14 @@ type Props = {
   /** where the person tapped the map */
   onTap?: (at: LngLat) => void;
   globe?: boolean;
+  /** open on the turning globe and fly to the points; decided when the map is made */
+  flyIn?: boolean;
+  onArrive?: () => void;
+  /**
+   * Points of an area that may reach land. If two or more are on land, ``text`` is shown at the
+   * one nearest to ``from``.
+   */
+  beach?: { points: LngLat[]; from: LngLat; text: string };
   interactive?: boolean;
   /** draw once, keep the picture, give up the graphics context */
   still?: boolean;
@@ -42,6 +50,8 @@ type Props = {
   className?: string;
 };
 
+/** the opening globe, as in design/final: where it starts, how long it turns, then flies */
+const SPIN = { from: 70, lat: 8, zoom: 2, turnMs: 2500, degPerS: 5, flyMs: 3600 };
 const NO_PADDING: Padding = { top: 40, bottom: 40, side: 40 };
 let liveMaps = 0;
 let protocolAdded = false;
@@ -108,6 +118,25 @@ function freeze(map: MapLibreMap, host: HTMLElement) {
   host.append(holder, ...(credit ? [credit] : []));
 }
 
+/** The point of the area on land that is nearest to the sea side of it, or null. */
+function ashore(
+  map: MapLibreMap,
+  host: Element,
+  { points, from }: { points: LngLat[]; from: LngLat },
+): LngLat | null {
+  if (!map.getLayer("ocean") || !map.areTilesLoaded()) return null;
+  const { clientWidth, clientHeight } = host;
+  const onLand = points.filter((point) => {
+    const at = map.project(point);
+    // outside the picture there is nothing to ask about
+    if (at.x < 0 || at.y < 0 || at.x > clientWidth || at.y > clientHeight) return false;
+    return map.queryRenderedFeatures(at, { layers: ["ocean"] }).length === 0;
+  });
+  if (onLand.length < 2) return null;
+  const far = (p: LngLat) => Math.hypot(p[0] - from[0], p[1] - from[1]);
+  return onLand.reduce((best, p) => (far(p) < far(best) ? p : best));
+}
+
 /** A label cut by the edge of its map is hidden rather than shown in part. */
 function tidy(host: HTMLElement) {
   const frame = host.getBoundingClientRect();
@@ -133,6 +162,9 @@ export function SeaMap({
   area,
   onTap,
   globe = true,
+  flyIn = false,
+  onArrive,
+  beach,
   interactive = true,
   still = false,
   onDrawn,
@@ -146,7 +178,12 @@ export function SeaMap({
   const driftNow = useRef(drift);
   const areaNow = useRef(area);
   const tapNow = useRef(onTap);
-  const first = useRef({ points, padding, onDrawn });
+  const first = useRef({ points, padding, onDrawn, onArrive, flyIn });
+  const arriving = useRef(false);
+  const beachNow = useRef(beach);
+  const beachMark = useRef<Marker>(null);
+  // where the fly-in should land, if the points change while the globe is turning
+  const latest = useRef({ points, padding });
 
   useEffect(() => {
     let gone = false;
@@ -161,11 +198,13 @@ export function SeaMap({
         map = new maplibre.Map({
           container: node,
           style: seaStyle(tilesBase(), globe && !still),
-          ...fit(
-            { width: node.clientWidth, height: node.clientHeight },
-            first.current.points,
-            first.current.padding,
-          ),
+          ...(first.current.flyIn && !reducedMotion()
+            ? { center: [SPIN.from, SPIN.lat] as LngLat, zoom: SPIN.zoom }
+            : fit(
+                { width: node.clientWidth, height: node.clientHeight },
+                first.current.points,
+                first.current.padding,
+              )),
           maxZoom: 11,
           interactive: interactive && !still,
           attributionControl: false,
@@ -196,6 +235,9 @@ export function SeaMap({
       map.on("moveend", () => tidy(node));
       live.current = { map, maplibre };
       setReady(true);
+      if (first.current.flyIn && !reducedMotion()) flyHome(map, node);
+      else first.current.onArrive?.();
+      map.on("idle", () => map && markBeach(map, maplibre, node));
       map.once("idle", () => {
         tidy(node);
         node.dataset.drawn = "true";
@@ -207,9 +249,75 @@ export function SeaMap({
         }
       });
     }
+    let spin = 0;
+    let takeOff: ReturnType<typeof setTimeout> | undefined;
+
+    /** Turn the globe, then fly to the case. A touch on the map skips straight there. */
+    function flyHome(map: MapLibreMap, node: HTMLDivElement) {
+      arriving.current = true;
+      let last = 0;
+      let lon = SPIN.from;
+      const turn = (time: number) => {
+        if (last) lon += (SPIN.degPerS * Math.min(time - last, 100)) / 1000;
+        last = time;
+        map.jumpTo({ center: [lon, SPIN.lat] });
+        spin = requestAnimationFrame(turn);
+      };
+      spin = requestAnimationFrame(turn);
+      const camera = () =>
+        fit(
+          { width: node.clientWidth, height: node.clientHeight },
+          latest.current.points,
+          latest.current.padding,
+        );
+      const arrived = () => {
+        if (!arriving.current) return;
+        arriving.current = false;
+        cancelAnimationFrame(spin);
+        clearTimeout(takeOff);
+        node.removeEventListener("pointerdown", skip);
+        node.removeEventListener("wheel", skip);
+        first.current.onArrive?.();
+      };
+      const skip = () => {
+        map.stop();
+        map.jumpTo(camera());
+        arrived();
+      };
+      node.addEventListener("pointerdown", skip);
+      node.addEventListener("wheel", skip);
+      takeOff = setTimeout(() => {
+        cancelAnimationFrame(spin);
+        map.once("moveend", arrived);
+        map.flyTo({ ...camera(), duration: SPIN.flyMs, curve: 1.3 });
+      }, SPIN.turnMs);
+    }
+
+    function markBeach(map: MapLibreMap, maplibre: typeof import("maplibre-gl"), node: Element) {
+      const wanted = beachNow.current;
+      const hit = wanted && !arriving.current ? ashore(map, node, wanted) : null;
+      if (!hit) {
+        beachMark.current?.remove();
+        beachMark.current = null;
+        return;
+      }
+      if (!beachMark.current) {
+        const element = document.createElement("div");
+        element.className = "mk mk-beach";
+        beachMark.current = new maplibre.Marker({ element, anchor: "top", offset: [0, 4] })
+          .setLngLat(hit)
+          .addTo(map);
+      }
+      beachMark.current.setLngLat(hit).getElement().textContent = wanted!.text;
+    }
+
     start(node);
 
     return () => {
+      cancelAnimationFrame(spin);
+      clearTimeout(takeOff);
+      arriving.current = false;
+      beachMark.current = null;
       gone = true;
       if (map && !still) liveMaps -= 1;
       map?.remove();
@@ -221,6 +329,10 @@ export function SeaMap({
   }, [globe, interactive, still]);
 
   useEffect(() => {
+    latest.current = { points, padding };
+  }, [points, padding]);
+
+  useEffect(() => {
     driftNow.current = drift;
     live.current?.map.triggerRepaint();
   }, [drift]);
@@ -228,6 +340,12 @@ export function SeaMap({
   useEffect(() => {
     tapNow.current = onTap;
   }, [onTap]);
+
+  useEffect(() => {
+    beachNow.current = beach;
+    // a repaint ends in "idle", where the label is placed
+    live.current?.map.triggerRepaint();
+  }, [beach]);
 
   useEffect(() => {
     areaNow.current = area;
@@ -239,7 +357,7 @@ export function SeaMap({
   useEffect(() => {
     const current = live.current;
     const node = host.current;
-    if (!current || !node) return;
+    if (!current || !node || arriving.current) return;
     const [nextPoints, nextPadding] = JSON.parse(framing) as [LngLat[], Padding];
     const camera = fit(
       { width: node.clientWidth, height: node.clientHeight },

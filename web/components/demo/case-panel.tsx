@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useCallback } from "react";
 
 import { KindBadge } from "@/components/ui/badge";
 import { StatusTag } from "@/components/ui/status-tag";
@@ -9,9 +9,22 @@ import { DEMO_NOW, type DemoCase } from "@/lib/demo/cases";
 import { cn } from "@/lib/cn";
 import { stamp } from "@/lib/i18n/stamp";
 
-import { useCaseLine, useStatusLabel } from "./case-list";
+import { useStatusLabel } from "@/components/control/case-list";
 
-function Row({ term, children }: { term: string; children: ReactNode }) {
+/** "due 18:00", "in at 16:40" or "trip cancelled". */
+export function useCaseLine() {
+  const t = useTranslations("room");
+  return useCallback(
+    (c: DemoCase) => {
+      if (c.due) return t("due", { time: c.due });
+      if (c.backAt) return t("inAt", { time: c.backAt });
+      return t("tripCancelled");
+    },
+    [t],
+  );
+}
+
+export function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="border-line border-b py-2">
       <dt className="text-grey text-caption">{term}</dt>

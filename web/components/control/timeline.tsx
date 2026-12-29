@@ -3,7 +3,6 @@
 import { Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { LAST_HOUR } from "@/lib/demo/view";
 import { cn } from "@/lib/cn";
 
 export type Shown = { p50: boolean; p90: boolean };
@@ -18,7 +17,10 @@ export function Timeline({
   onScrub,
   onShown,
   className,
+  last = 72,
 }: {
+  /** the run's length; a live run can be longer than 72 h */
+  last?: number;
   hour: number;
   now: number;
   playing: boolean;
@@ -59,26 +61,28 @@ export function Timeline({
           <input
             type="range"
             min={0}
-            max={LAST_HOUR}
+            max={last}
             step={1}
             value={h}
             onChange={(event) => onScrub(Number(event.target.value))}
             aria-valuetext={isNow ? t("now") : `+${h} h`}
             className="scrub"
-            style={{ "--done": `${(hour / LAST_HOUR) * 100}%` } as React.CSSProperties}
+            style={{ "--done": `${(hour / last) * 100}%` } as React.CSSProperties}
           />
           {/* where "now" is on the track */}
           <i
             aria-hidden="true"
             className="bg-accent pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full"
-            style={{ left: `calc(6px + (100% - 13px) * ${now / LAST_HOUR})` }}
+            style={{ left: `calc(6px + (100% - 13px) * ${now / last})` }}
           />
         </span>
         <span aria-hidden="true" className="text-grey flex justify-between text-xs">
-          <i className="not-italic">0</i>
-          <i className="not-italic">24</i>
-          <i className="not-italic">48</i>
-          <i className="not-italic">72 h</i>
+          {[0, 1, 2, 3].map((third) => (
+            <i key={third} className="not-italic">
+              {Math.round((last * third) / 3)}
+              {third === 3 && " h"}
+            </i>
+          ))}
         </span>
       </label>
       <output className="min-w-14 text-center font-semibold max-xl:hidden">

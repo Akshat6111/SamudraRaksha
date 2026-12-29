@@ -42,6 +42,15 @@ export function seaStyle(base: string, globe: boolean): StyleSpecification {
         },
       },
       {
+        // not drawn: it lets a screen ask whether a point is sea or land
+        id: "ocean",
+        type: "fill",
+        source: "coast",
+        "source-layer": "water",
+        filter: ["==", ["get", "kind"], "ocean"],
+        paint: { "fill-opacity": 0 },
+      },
+      {
         id: "coast",
         type: "line",
         source: "coast",

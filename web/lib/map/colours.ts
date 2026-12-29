@@ -30,4 +30,6 @@ export const CLOUD = {
   outline: "#ffb784",
   track: "rgba(255,255,255,0.85)",
   path: "rgba(255,255,255,0.7)",
+  zone: "#ffffff",
+  ink: "#111214",
 } as const;

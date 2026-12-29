@@ -249,3 +249,13 @@ export function shore(
   const far = (p: LngLat) => Math.hypot(p[0] - centre[0], p[1] - centre[1]);
   return crossings.sort((a, b) => far(a) - far(b))[0] ?? centre;
 }
+
+/** Two opposite corners holding every point: all the camera needs. */
+export function corners(points: LngLat[]): [LngLat, LngLat] {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return [
+    [Math.min(...xs), Math.min(...ys)],
+    [Math.max(...xs), Math.max(...ys)],
+  ];
+}

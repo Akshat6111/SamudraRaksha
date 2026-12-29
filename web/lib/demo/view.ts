@@ -1,5 +1,7 @@
 import type { DriftView } from "@/lib/map/drift-layer";
-import { blend, type LngLat, middle } from "@/lib/map/geometry";
+import { blend, middle } from "@/lib/map/geometry";
+
+export { corners } from "@/lib/map/geometry";
 
 import type { ForecastData } from "./data";
 
@@ -34,14 +36,4 @@ export function driftAt(
     outer: shown.p90 ? outer : undefined,
     patches: frameAt(f, hour).patches,
   };
-}
-
-/** Two opposite corners holding every point: all the camera needs. */
-export function corners(points: LngLat[]): [LngLat, LngLat] {
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  return [
-    [Math.min(...xs), Math.min(...ys)],
-    [Math.max(...xs), Math.max(...ys)],
-  ];
 }

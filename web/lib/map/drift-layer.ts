@@ -15,6 +15,12 @@ export type DriftView = {
   /** 90% area, and small separate parts of it */
   outer?: LngLat[];
   patches?: LngLat[][];
+  /** the engine's own areas: closed loops along its cells, holes included */
+  exact?: { centre: LngLat; inner: LngLat[][]; outer: LngLat[][] };
+  /** search zones, with their letters */
+  zones?: { ring: LngLat[]; letter: string; searched: boolean }[];
+  /** where something was reported seen */
+  sightings?: LngLat[];
 };
 
 type Point = { x: number; y: number };
@@ -52,6 +58,73 @@ function line(
   ctx.setLineDash([]);
 }
 
+/** All the loops as one path, with straight sides: the shape is exactly the engine's. */
+function trace(ctx: CanvasRenderingContext2D, loops: Point[][]) {
+  ctx.beginPath();
+  for (const points of loops) {
+    points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+  }
+}
+
+function warmFill(ctx: CanvasRenderingContext2D, centre: Point, points: Point[]) {
+  const reach = points.reduce(
+    (far, p) => Math.max(far, Math.hypot(p.x - centre.x, p.y - centre.y)),
+    1,
+  );
+  const warm = ctx.createRadialGradient(centre.x, centre.y, 0, centre.x, centre.y, reach);
+  CLOUD.fill.forEach(([stop, colour]) => warm.addColorStop(stop, colour));
+  return warm;
+}
+
+function dashed(ctx: CanvasRenderingContext2D) {
+  ctx.strokeStyle = CLOUD.outline;
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function paintZone(
+  ctx: CanvasRenderingContext2D,
+  ring: Point[],
+  letter: string,
+  searched: boolean,
+) {
+  trace(ctx, [ring]);
+  if (searched) {
+    ctx.save();
+    ctx.clip();
+    const xs = ring.map((p) => p.x);
+    const ys = ring.map((p) => p.y);
+    const [left, right] = [Math.min(...xs), Math.max(...xs)];
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    ctx.beginPath();
+    for (let x = left - (bottom - top); x < right; x += 8) {
+      ctx.moveTo(x, bottom);
+      ctx.lineTo(x + (bottom - top), top);
+    }
+    ctx.strokeStyle = CLOUD.zone;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    trace(ctx, [ring]);
+  }
+  ctx.strokeStyle = CLOUD.zone;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  const corner = ring.reduce((best, p) => (p.x + p.y < best.x + best.y ? p : best));
+  ctx.fillStyle = CLOUD.zone;
+  ctx.beginPath();
+  ctx.roundRect(corner.x - 11, corner.y - 10, 22, 20, 10);
+  ctx.fill();
+  ctx.fillStyle = CLOUD.ink;
+  ctx.font = '700 12px "Instrument Sans", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(letter, corner.x, corner.y + 0.5);
+}
+
 export function paintDrift(
   ctx: CanvasRenderingContext2D,
   project: (point: LngLat) => Point,
@@ -69,15 +142,44 @@ export function paintDrift(
     ctx.fillStyle = warm;
     ctx.fill();
   }
-  if (view.path) line(ctx, view.path.map(project), CLOUD.path, 2.2, [0.1, 6]);
+  if (view.path && !view.exact) line(ctx, view.path.map(project), CLOUD.path, 2.2, [0.1, 6]);
   for (const ring of [view.outer, ...(view.outer ? (view.patches ?? []) : [])]) {
     if (!ring) continue;
     loop(ctx, ring.map(project));
-    ctx.strokeStyle = CLOUD.outline;
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([5, 4]);
+    dashed(ctx);
+  }
+  if (view.exact) {
+    const inner = view.exact.inner.map((ring) => ring.map(project));
+    if (inner.length) {
+      ctx.fillStyle = warmFill(ctx, project(view.exact.centre), inner.flat());
+      trace(ctx, inner);
+      ctx.fill("evenodd");
+    }
+    if (view.path) line(ctx, view.path.map(project), CLOUD.path, 2.2, [0.1, 6]);
+    if (view.exact.outer.length) {
+      trace(
+        ctx,
+        view.exact.outer.map((ring) => ring.map(project)),
+      );
+      dashed(ctx);
+    }
+  }
+  for (const zone of view.zones ?? []) {
+    paintZone(ctx, zone.ring.map(project), zone.letter, zone.searched);
+  }
+  for (const at of view.sightings ?? []) {
+    const p = project(at);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 8);
+    ctx.lineTo(p.x + 8, p.y);
+    ctx.lineTo(p.x, p.y + 8);
+    ctx.lineTo(p.x - 8, p.y);
+    ctx.closePath();
+    ctx.fillStyle = CLOUD.ink;
+    ctx.fill();
+    ctx.strokeStyle = CLOUD.zone;
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.setLineDash([]);
   }
 }
 

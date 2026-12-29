@@ -2,14 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Live } from "@/lib/trips/rows";
-
 /**
  * Server data, loaded at once, every 30 s and when the page comes back into view. When a refresh
  * fails the last data stays, and `failed` says it may be old.
  */
-export function useLive(load: () => Promise<Live>, everyMs = 30_000) {
-  const [data, setData] = useState<Live | null>(null);
+export function useLive<T>(load: () => Promise<T>, everyMs = 30_000) {
+  const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   // a load that started before a newer one, or before a saved change, must not undo it
@@ -29,7 +27,7 @@ export function useLive(load: () => Promise<Live>, everyMs = 30_000) {
   }, [load]);
 
   /** Shows a change the server has already confirmed, without waiting for the next load. */
-  const change = useCallback((edit: (live: Live) => Live) => {
+  const change = useCallback((edit: (live: T) => T) => {
     latest.current++;
     setData((live) => live && edit(live));
   }, []);

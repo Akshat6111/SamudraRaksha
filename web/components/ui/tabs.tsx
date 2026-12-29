@@ -5,8 +5,24 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "rea
 export type Tab = { id: string; label: string; content: ReactNode };
 
 /** Underlined tabs with arrow-key movement. */
-export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
-  const [current, setCurrent] = useState(tabs[0]?.id);
+export function Tabs({
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  label: string;
+  tabs: Tab[];
+  /** give both to keep the choice outside, such as when a map follows it */
+  value?: string;
+  onChange?: (id: string) => void;
+}) {
+  const [own, setOwn] = useState(tabs[0]?.id);
+  const current = value ?? own;
+  const setCurrent = (id: string) => {
+    setOwn(id);
+    onChange?.(id);
+  };
   const base = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const index = Math.max(

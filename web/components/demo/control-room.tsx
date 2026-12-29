@@ -1,30 +1,29 @@
 "use client";
 
-import { Menu, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
+import { CaseList, useStatusLabel } from "@/components/control/case-list";
+import { MapChip, RoomFrame } from "@/components/control/room-frame";
+import { type Shown, Timeline } from "@/components/control/timeline";
+import { usePlayback } from "@/components/control/use-playback";
 import { type MapMarker, SeaMap } from "@/components/map/sea-map";
 import { ListSkeleton, MapLoading, PanelSkeleton } from "@/components/states/loading";
-import { OfflineBanner } from "@/components/states/offline-banner";
 import { OVER_MAP, StateCard } from "@/components/states/state-card";
 import { DemoBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/chip";
 import { Segmented } from "@/components/ui/segmented";
-import { TopBar } from "@/components/ui/top-bar";
-import { CASES, DEMO_NOW, type DemoCase, listCases } from "@/lib/demo/cases";
+import { CASES, countOf, DEMO_NOW, type DemoCase, listCases } from "@/lib/demo/cases";
 import { type DemoData, loadDemo } from "@/lib/demo/data";
 import { corners, driftAt, frameAt, hoursSinceFix, LAST_HOUR } from "@/lib/demo/view";
 import { cn } from "@/lib/cn";
 import { stamp } from "@/lib/i18n/stamp";
 import type { LngLat } from "@/lib/map/geometry";
 
-import { CaseList, useStatusLabel } from "./case-list";
-import { CasePanel } from "./case-panel";
-import { type Shown, Timeline } from "./timeline";
-import { useMedia } from "./use-media";
+import { CasePanel, useCaseLine } from "./case-panel";
 
 type Region = DemoCase["region"];
 
@@ -32,28 +31,26 @@ const TOWNS: Record<Region, string[]> = {
   andhra: ["Kakinada", "Visakhapatnam", "Machilipatnam"],
   odisha: ["Paradip", "Gopalpur"],
 };
-const HOURS_PER_SECOND = 9;
+
+/** Tells the screen which layout the frame is in; the map's markers and margins depend on it. */
+function NarrowWatch({ narrow, onChange }: { narrow: boolean; onChange: (n: boolean) => void }) {
+  useEffect(() => onChange(narrow), [narrow, onChange]);
+  return null;
+}
 
 /** `leave` replaces the link home for a visitor who came through "Try as…". */
 export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const t = useTranslations();
   const locale = useLocale();
   const status = useStatusLabel();
-  const narrow = useMedia("(max-width: 900px)");
-
+  const line = useCaseLine();
+  const [narrow, setNarrow] = useState(false);
   const [data, setData] = useState<DemoData>();
   const [failed, setFailed] = useState(false);
   const [region, setRegion] = useState<Region>("andhra");
   const [selected, setSelected] = useState(CASES[0].id);
-  const [hour, setHour] = useState<number>();
-  const [playing, setPlaying] = useState(false);
   const [shown, setShown] = useState<Shown>({ p50: true, p90: true });
   const [drawn, setDrawn] = useState(false);
-  const [drawer, setDrawer] = useState(false);
-  const [sheet, setSheet] = useState(false);
-  const frame = useRef(0);
-  const list = useRef<HTMLElement>(null);
-  const menu = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(() => {
     loadDemo().then(setData, (error) => {
@@ -66,54 +63,16 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const item = CASES.find((c) => c.id === selected)!;
   const forecast = data && item.forecast ? data[item.forecast] : undefined;
   const now = forecast ? hoursSinceFix(forecast, DEMO_NOW) : 0;
-  const at = hour ?? now;
+  const { at, playing, play, scrub, reset } = usePlayback(LAST_HOUR, now);
   const h = Math.round(at);
-
-  const stop = useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    setPlaying(false);
-  }, []);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-
-  function play() {
-    if (playing) return stop();
-    const from = at >= LAST_HOUR ? 0 : at;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setHour(LAST_HOUR);
-    const started = performance.now();
-    setPlaying(true);
-    const step = (time: number) => {
-      const next = from + (Math.max(0, time - started) / 1000) * HOURS_PER_SECOND;
-      setHour(Math.min(LAST_HOUR, next));
-      if (next >= LAST_HOUR) setPlaying(false);
-      else frame.current = requestAnimationFrame(step);
-    };
-    frame.current = requestAnimationFrame(step);
-  }
 
   const select = useCallback(
     (id: string) => {
-      stop();
+      reset();
       setSelected(id);
-      setHour(undefined);
-      setDrawer(false);
     },
-    [stop],
+    [reset],
   );
-  const closeDrawer = useCallback(() => setDrawer(false), []);
-
-  // the open drawer takes the keyboard, closes on Escape and hands focus back
-  const hidden = drawer && narrow;
-  useEffect(() => {
-    if (!hidden) return;
-    const opener = menu.current;
-    list.current?.querySelector("button")?.focus();
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && setDrawer(false);
-    window.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("keydown", escape);
-      opener?.focus();
-    };
-  }, [hidden]);
 
   const home = data?.harbours.find((harbour) => harbour.name === item.port)?.at;
   // one view per case, holding all 72 hours, so the map never moves during playback
@@ -201,26 +160,38 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
   const clock = stamp(locale, DEMO_NOW);
   const updated = stamp(locale, DEMO_NOW, false);
 
+  const rows = useMemo(
+    () =>
+      listCases(region, "all", "").map((c) => ({
+        id: c.id,
+        title: c.id,
+        status: c.status,
+        label: status(c.status),
+        line: `${c.port} · ${line(c)}`,
+      })),
+    [region, status, line],
+  );
+  const mapLabel = t("room.mapLabel", { boat: item.id });
+
   return (
-    <div className="text-app flex h-dvh flex-col overflow-hidden">
-      <div inert={hidden}>
-        <TopBar
-          title={t("screens.control")}
-          lead={
-            <Segmented<Region>
-              label={t("room.region")}
-              value={region}
-              onChange={(next) => {
-                setRegion(next);
-                select(listCases(next, "all", "")[0].id);
-              }}
-              options={[
-                { value: "andhra", label: t("room.andhra") },
-                { value: "odisha", label: t("room.odisha") },
-              ]}
-            />
-          }
-        >
+    <RoomFrame
+      mapLabel={mapLabel}
+      lead={
+        <Segmented<Region>
+          label={t("room.region")}
+          value={region}
+          onChange={(next) => {
+            setRegion(next);
+            select(listCases(next, "all", "")[0].id);
+          }}
+          options={[
+            { value: "andhra", label: t("room.andhra") },
+            { value: "odisha", label: t("room.odisha") },
+          ]}
+        />
+      }
+      actions={
+        <>
           <DemoBadge label={t("common.demo")} />
           <time className="font-semibold whitespace-nowrap max-lg:hidden">
             {t("room.clock", { time: clock })}
@@ -230,50 +201,33 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
               {t("room.leave")}
             </Link>
           )}
-        </TopBar>
-        <OfflineBanner />
-      </div>
-
-      <main className="relative grid min-h-0 flex-1 grid-cols-[250px_1fr_300px] xl:grid-cols-[300px_1fr_340px] max-lg:block max-lg:overflow-hidden">
-        <aside
-          ref={list}
-          aria-label={t("room.cases")}
-          className={cn(
-            "border-line flex min-h-0 flex-col border-r bg-white max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:w-[min(316px,88%)] max-lg:rounded-r-card",
-            !drawer && "max-lg:invisible max-lg:-translate-x-full",
-          )}
-        >
-          {data ? (
-            <CaseList
-              key={region}
-              region={region}
-              selected={selected}
-              onSelect={select}
-              onClose={closeDrawer}
-              updated={updated}
-            />
-          ) : (
-            <ListSkeleton />
-          )}
-        </aside>
-
-        {hidden && (
-          <button
-            type="button"
-            aria-label={t("room.closeList")}
-            onClick={closeDrawer}
-            className="bg-scrim-a45 absolute inset-0 z-20"
+        </>
+      }
+      list={({ closeDrawer }) =>
+        data ? (
+          <CaseList
+            key={region}
+            rows={rows}
+            selected={selected}
+            onSelect={(id) => {
+              select(id);
+              closeDrawer();
+            }}
+            onClose={closeDrawer}
+            empty={t("room.none", { region: t(`room.${region}`) })}
+            counts={{ overdue: countOf("overdue"), sea: countOf("sea"), safe: countOf("safe") }}
+            note={t("room.updated", { time: updated })}
           />
-        )}
-
-        <section
-          inert={hidden}
-          aria-label={t("room.mapLabel", { boat: item.id })}
-          className="relative min-w-0 max-lg:absolute max-lg:inset-0"
-        >
+        ) : (
+          <ListSkeleton />
+        )
+      }
+      map={(panes) => (
+        <>
+          <NarrowWatch narrow={panes.narrow} onChange={setNarrow} />
           {data && points.length > 0 ? (
             <SeaMap
-              label={t("room.mapLabel", { boat: item.id })}
+              label={mapLabel}
               unavailableLabel={t("common.noMap")}
               className="absolute! inset-0 max-lg:[&_.maplibregl-ctrl-group]:hidden max-lg:[&_.maplibregl-ctrl-top-right]:top-16"
               points={points}
@@ -307,17 +261,7 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
               }
             />
           )}
-          <button
-            ref={menu}
-            type="button"
-            aria-label={t("room.openList")}
-            aria-expanded={drawer}
-            onClick={() => setDrawer(true)}
-            className="shadow-float absolute top-3 left-3 z-10 hidden size-[46px] place-items-center rounded-full bg-white max-lg:grid"
-          >
-            <Menu aria-hidden="true" className="size-5" />
-          </button>
-          <div className="border-line shadow-float absolute top-3.5 left-3.5 z-10 flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2.5 font-medium whitespace-nowrap max-lg:top-3 max-lg:left-[68px] max-lg:min-h-[46px]">
+          <MapChip>
             <StatusDot
               tone={item.status === "overdue" ? "late" : item.status === "safe" ? "safe" : "idle"}
             />
@@ -327,54 +271,31 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
                 {t(`room.${forecast.mode}`)}
               </span>
             )}
-          </div>
+          </MapChip>
           {forecast && (
             <Timeline
               hour={at}
               now={now}
               playing={playing}
               shown={shown}
-              onPlay={play}
-              onScrub={(value) => {
-                stop();
-                setHour(value);
-              }}
+              onPlay={() => play()}
+              onScrub={scrub}
               onShown={setShown}
               className={cn(
                 "absolute right-4 bottom-4 left-4 max-lg:right-2 max-lg:bottom-[218px] max-lg:left-2",
-                sheet && "max-lg:invisible",
+                panes.sheet && "max-lg:invisible",
               )}
             />
           )}
-        </section>
-
-        <aside
-          inert={hidden}
-          aria-label={t("room.caseDetails")}
-          className={cn(
-            "border-line flex min-h-0 flex-col border-l bg-white",
-            "max-lg:shadow-sheet max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:rounded-t-card max-lg:border-0",
-            sheet ? "max-lg:h-[min(560px,82%)]" : "max-lg:h-52",
-          )}
-        >
-          <button
-            type="button"
-            aria-expanded={sheet}
-            aria-label={sheet ? t("room.hideDetails") : t("room.showDetails")}
-            onClick={() => setSheet(!sheet)}
-            className="hidden h-11 w-full flex-none place-items-center max-lg:grid"
-          >
-            <i className="bg-handle h-[5px] w-10 rounded-full" />
-          </button>
-          <div className={cn("min-h-0 flex-1 overflow-auto", !sheet && "max-lg:overflow-hidden")}>
-            {data ? (
-              <CasePanel item={item} forecast={facts} collapsed={narrow && !sheet} />
-            ) : (
-              <PanelSkeleton />
-            )}
-          </div>
-        </aside>
-      </main>
-    </div>
+        </>
+      )}
+      detail={({ sheet }) =>
+        data ? (
+          <CasePanel item={item} forecast={facts} collapsed={narrow && !sheet} />
+        ) : (
+          <PanelSkeleton />
+        )
+      }
+    />
   );
 }
