@@ -105,7 +105,7 @@ function message(alert: Alert): string {
       `${reason}. Due back ${inIndia(expected_return_at)} IST.`,
     ],
     returned: [`Back: ${name}`, `Marked returned. ${open}`],
-    cancelled: [`Cancelled: ${name}`, `Trip cancelled by fisher. ${open}`],
+    cancelled: [`Cancelled: ${name}`, `Trip cancelled. ${open}`],
     new_fix: [
       `New position: ${name}`,
       `${drifting ? "Drifting" : "Under power"} at ${inIndia(at)} IST. ` +
