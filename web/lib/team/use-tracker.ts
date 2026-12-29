@@ -10,14 +10,17 @@ import { addPoint } from "./track";
 
 export type Position = { at: LngLat; time: number };
 
-export type Sweep = { assignmentId: string; startedAt: string; track: TrackPoint[][] };
+/** The zone a sweep was started for: a new plan may arrive before it ends. */
+export type SweptZone = { assignmentId: string; caseId: string; teamId: string; letter: string };
+
+export type Sweep = SweptZone & { startedAt: string; track: TrackPoint[][] };
 
 export type Tracker = {
   position: Position | null;
   /** location is switched off for this site */
   denied: boolean;
   sweep: Sweep | null;
-  start: (assignmentId: string) => void;
+  start: (zone: SweptZone) => void;
   /** ends the sweep and hands over what was recorded */
   finish: () => Sweep | null;
 };
@@ -81,8 +84,7 @@ export function useTracker(userId: string): Tracker {
     denied,
     sweep,
     start: useCallback(
-      (assignmentId: string) =>
-        keep({ assignmentId, startedAt: new Date().toISOString(), track: [] }),
+      (zone: SweptZone) => keep({ ...zone, startedAt: new Date().toISOString(), track: [] }),
       [keep],
     ),
     finish: useCallback(() => {

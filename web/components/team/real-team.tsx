@@ -34,7 +34,8 @@ export function RealTeam({ userId }: { userId: string }) {
   const status = !zone
     ? t("statusNoZone")
     : old && checkedAt
-      ? t("statusStale", { time: stamp(locale, checkedAt) })
+      ? // without a saved map the screen may be blank: say so rather than leave it to be found
+        t(saved?.mapAt ? "statusStale" : "statusStaleNoMap", { time: stamp(locale, checkedAt) })
       : saving === "saved" && saved?.mapAt
         ? t("statusSaved", { time: stamp(locale, saved.mapAt) })
         : t(saving === "failed" ? "statusNotSaved" : "statusSaving");

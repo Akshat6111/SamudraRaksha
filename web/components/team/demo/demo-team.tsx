@@ -107,9 +107,9 @@ function useDemoTracker(): Tracker {
     position: { at: at(step), time },
     denied: false,
     sweep,
-    start: (assignmentId) => {
+    start: (zone) => {
       setTime(Date.now());
-      setSweep({ assignmentId, startedAt: new Date().toISOString(), track: [] });
+      setSweep({ ...zone, startedAt: new Date().toISOString(), track: [] });
     },
     finish: () => {
       setSweep(null);

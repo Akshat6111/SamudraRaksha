@@ -427,6 +427,7 @@
     "demoShow": "Demo: show",
     "demoSignal": "Signal",
     "demoNoSignal": "No signal",
-    "demoNote": "Made-up zone. Reports stay on this page and reach nobody."
+    "demoNote": "Made-up zone. Reports stay on this page and reach nobody.",
+    "statusStaleNoMap": "No signal. Zone as last read {time}. The map was not saved."
   }
 }

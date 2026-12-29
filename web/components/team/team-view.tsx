@@ -52,6 +52,7 @@ export function TeamView(props: Props) {
   const [tapped, setTapped] = useState<LngLat | null>(null);
   const [asking, setAsking] = useState<"nothing" | "found" | null>(null);
   const [failed, setFailed] = useState(false);
+  const [closedMove, setClosedMove] = useState<string | null>(null);
 
   const shape = zone ? JSON.stringify(zone.corners) : "";
   // made again only when the zone itself changes, so the camera stays where the searcher put it
@@ -135,10 +136,10 @@ export function TeamView(props: Props) {
           id: crypto.randomUUID(),
           body: {
             kind: "sweep",
-            caseId: zone.caseId,
-            letter: zone.letter,
+            caseId: done.caseId,
+            letter: done.letter,
             assignmentId: done.assignmentId,
-            teamId: zone.teamId,
+            teamId: done.teamId,
             startedAt: done.startedAt,
             at: new Date().toISOString(),
             track: done.track,
@@ -146,7 +147,8 @@ export function TeamView(props: Props) {
         },
       ]);
     }
-    if (!searched && !reported) setAsking("nothing");
+    // only for the zone that was swept, not one that has replaced it
+    if (done.assignmentId === zone.id && !searched && !reported) setAsking("nothing");
   }
 
   function openSighting(kind: SightingKind) {
@@ -193,14 +195,17 @@ export function TeamView(props: Props) {
             )}
           </header>
         )}
-        {zone && moved && (
-          <p
-            role="status"
-            className="bg-late-screen rounded-card absolute inset-x-3 top-28 px-4 py-3 text-white"
-          >
-            <b className="block">{t("movedTitle")}</b>
-            {t("movedText")}
-          </p>
+        {zone && moved && closedMove !== zone.id && (
+          <div role="status" className="absolute inset-x-3 top-28">
+            <button
+              type="button"
+              onClick={() => setClosedMove(zone.id)}
+              className="bg-late-screen rounded-card w-full px-4 py-3 text-left text-white"
+            >
+              <b className="block">{t("movedTitle")}</b>
+              {t("movedText")}
+            </button>
+          </div>
         )}
       </div>
       <section className="border-line grid max-h-[62dvh] flex-none gap-3 overflow-y-auto border-t bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -297,7 +302,17 @@ export function TeamView(props: Props) {
             <div className="grid grid-cols-2 gap-2">
               <Button
                 size="large"
-                onClick={tracker.sweep ? finishSweep : () => tracker.start(zone.id)}
+                onClick={
+                  tracker.sweep
+                    ? finishSweep
+                    : () =>
+                        tracker.start({
+                          assignmentId: zone.id,
+                          caseId: zone.caseId,
+                          teamId: zone.teamId,
+                          letter: zone.letter,
+                        })
+                }
               >
                 {t(tracker.sweep ? "finishSweep" : "startSweep")}
               </Button>
