@@ -296,3 +296,13 @@ def test_a_long_run_has_a_frame_every_six_hours(tmp_path: Path) -> None:
     job = run(api, hours=80)
     got = api.get(f"/drift/{job}/frames", headers=auth()).json()
     assert [f["hour"] for f in got["frames"]] == [*range(0, 79, 6), 80]
+
+
+def test_a_report_can_be_sent_without_asking_for_the_map(api: TestClient) -> None:
+    run(api)
+    found_nothing = sortie()
+    brief = update(api, sorties=[found_nothing], map=False).json()
+    assert set(brief) == {"job_id", "withdrawn", "warnings"}
+    with_map = update(api, sorties=[found_nothing]).json()  # the same report again
+    assert brief["warnings"] == with_map["warnings"]
+    assert with_map["cells"]["features"]

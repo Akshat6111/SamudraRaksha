@@ -12,7 +12,7 @@ from sim.plan import Team, plan_search
 from sim.probability import area_km2, containment, prob_grid
 
 from service.auth import User, require_role
-from service.evidence import hour_index, reweight
+from service.evidence import Reweighted, hour_index, reweight
 from service.geojson import probability_map, rings
 from service.schemas import DriftRequest, PlanRequest, UpdateRequest, WithdrawRequest
 from service.store import (
@@ -77,7 +77,8 @@ def get_drift(job_id: str, request: Request, hour: int | None = Query(None, ge=0
     if job.status != "done":
         return out | {"error": job.error}
     run = _load(request, job.id)
-    return out | _map(run, store.evidence(job.case_id), _check_hour(run, hour))
+    update = reweight(run, store.evidence(job.case_id))
+    return out | _map(run, update, _check_hour(run, hour))
 
 
 @router.get("/drift/{job_id}/frames", dependencies=[controller])
@@ -151,8 +152,11 @@ def search_update(body: UpdateRequest, request: Request, user: User = field_repo
         tuple(Sighting(**s.model_dump()) for s in body.sightings),
     )
 
+    checked: list[Reweighted] = []
+
     def usable(in_force: Evidence, new: Evidence) -> None:
-        skipped = reweight(run, in_force.plus(new)).skipped
+        checked.append(reweight(run, in_force.plus(new)))
+        skipped = checked[-1].skipped
         refused = {key: why for key, why in skipped.items() if key in new.ids()}
         if refused:
             detail = "; ".join(f"{key}: {why}" for key, why in refused.items())
@@ -162,9 +166,13 @@ def search_update(body: UpdateRequest, request: Request, user: User = field_repo
         gone = store.add_evidence(body.case_id, sent, user.id, usable)
     except EvidenceConflictError as error:
         raise HTTPException(409, str(error)) from None
-    out = {"job_id": job.id} | _map(run, store.evidence(body.case_id), hour)
-    out["withdrawn"] = sorted(gone)
-    out["warnings"] += [f"report {key} was withdrawn earlier and stays out" for key in sorted(gone)]
+    notes = [f"report {key} was withdrawn earlier and stays out" for key in sorted(gone)]
+    out = {"job_id": job.id, "withdrawn": sorted(gone)}
+    if not body.map:
+        return out | {"warnings": run.warnings + checked[-1].warnings + notes}
+    # the check already weighed exactly what is now in force, so it is not read or computed again
+    out |= _map(run, checked[-1], hour)
+    out["warnings"] += notes
     return out
 
 
@@ -176,7 +184,7 @@ def search_withdraw(body: WithdrawRequest, request: Request, user: User = contro
     hour = _check_hour(run, body.hour)
     if not store.withdraw(body.case_id, body.kind, body.id, user.id, body.reason):
         raise HTTPException(404, "no such report")
-    return {"job_id": job.id} | _map(run, store.evidence(body.case_id), hour)
+    return {"job_id": job.id} | _map(run, reweight(run, store.evidence(body.case_id)), hour)
 
 
 def _default_hours(case: Case) -> int:
@@ -225,8 +233,7 @@ def _check_hour(run: DriftResult, hour: int | None) -> int:
     return hour
 
 
-def _map(run: DriftResult, evidence: Evidence, hour: int) -> dict:
-    update = reweight(run, evidence)
+def _map(run: DriftResult, update: Reweighted, hour: int) -> dict:
     grid = prob_grid(run.lat[hour], run.lon[hour], update.weights)
     return {
         "hour": hour,

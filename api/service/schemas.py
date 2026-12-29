@@ -68,6 +68,7 @@ class UpdateRequest(Request):
     sorties: list[SortieIn] = Field(default_factory=list, max_length=50)
     sightings: list[SightingIn] = Field(default_factory=list, max_length=50)
     hour: int | None = Field(None, ge=0, le=MAX_H)  # which hour's map to return; default last
+    map: bool = True  # False for a screen that reads the new areas itself
 
     @model_validator(mode="after")
     def something_to_add(self) -> "UpdateRequest":
