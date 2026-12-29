@@ -51,7 +51,9 @@ case. To try next:
 ## Data credits
 
 Ocean currents and wind: E.U. Copernicus Marine Service Information. Drifting buoys: NOAA Global
-Drifter Program.
+Drifter Program. Sea-risk forecast: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), from
+ECMWF, NOAA and Météo-France (E.U. Copernicus Marine Service Information) models. Coastline for the
+sea points: Natural Earth.
 
 ## License
 

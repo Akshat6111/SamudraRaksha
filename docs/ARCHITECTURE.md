@@ -3,7 +3,7 @@
 ## 1. What the product does (4 stages)
 | Stage | What happens | Who uses it |
 |---|---|---|
-| 1. Before trip | Sea-risk card for a harbour: GO / CAREFUL / DON'T GO from wave height + wind forecast | Fisherman, harbour officer |
+| 1. Before trip | Sea-risk card for a harbour: SAFE / CAREFUL / DANGER from the next 24 h of wave, wind and gust forecast | Fisherman, harbour officer |
 | 2. Trip register | Boat registers crew, harbour, fishing area, expected return. Last phone GPS is saved before signal is lost | Fisherman / boat owner |
 | 3. Late alert | If the boat is not back by expected return + grace period → automatic OVERDUE alert → case opened | System → harbour officer, control room, family |
 | 4. Search (core AI) | Probability map of where the boat is now. Search areas assigned to teams. "Searched, nothing found" / "debris seen" → the map updates | Control room, search teams, nearby fishermen |
@@ -54,9 +54,10 @@ Demo accounts for every role are seeded. Officers and admin use email and passwo
 | Real drifting buoys | NOAA Global Drifter Program on AWS Open Data, bucket `noaa-oar-hourly-gdp-pds` (anonymous). Read with `xarray`+`s3fs` | Training + **evaluation ground truth** | Hourly product ends Oct 2022 (box data: Dec 2021); a 6-hourly file reaches mid-2025 with few buoys. Keep `drogue_lost_date`: undrogued buoys are pushed by wind more (closer to a boat) |
 | Historical currents (hourly, from 2020-11) | **Copernicus Marine SMOC** `cmems_mod_glo_phy_anfc_merged-uv_PT1H-i`, variables `utotal`, `vtotal` (current + tide + Stokes drift), surface | Comparison only, Dec 2020 – Dec 2021 | Free account, no quota. Analysis/forecast archive, not a reanalysis |
 | Historical currents (daily, 1993+) | Copernicus GLORYS `cmems_mod_glo_phy_my_0.083deg_P1D-m`, `uo`, `vo` | **Training and evaluation source** | Daily means, so no tides. Whole padded box, May 2005 – Jun 2025. Credit Copernicus Marine |
-| Live currents (forecast) | Copernicus global analysis-forecast `cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m`. Backup: Open-Meteo Marine | Live drift + sea-risk card | Closer to the GLORYS training data than Open-Meteo (`ml/check_live_current.py`). Free account. Credit Copernicus Marine |
+| Live currents (forecast) | Copernicus global analysis-forecast `cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m`. Backup: Open-Meteo Marine | Live drift | Closer to the GLORYS training data than Open-Meteo (`ml/check_live_current.py`). Free account. Credit Copernicus Marine |
 | Wind 10 m (history) | Copernicus `cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H` (0.25° product before 2007) | Leeway + features | Hourly ERA5 corrected with satellite scatterometers, "stress-equivalent" wind, averaged to 0.5°. Credit Copernicus Marine |
-| Wind (forecast) | Open-Meteo Forecast API, model `ecmwf_ifs025` | Live drift | Daily GitHub Action, 0.5° grid, about 3,000 counted calls. Waves for the sea-risk card come in Step 3.7 |
+| Wind (forecast) | Open-Meteo Forecast API, model `ecmwf_ifs025` | Live drift | Daily GitHub Action, 0.5° grid, about 3,000 counted calls |
+| Sea-risk forecast | Open-Meteo Marine (`ecmwf_wam`, `meteofrance_wave`) and Forecast API (`ecmwf_ifs025`, `gfs_global`) | Sea-risk card | GitHub Action every 6 h, 48 points at sea (`ml/sea_points.py`). CC BY 4.0: credit Open-Meteo and the model providers |
 | Boat wind-push (leeway) | OpenDrift `OBJECTPROP.DAT` (US Coast Guard, Allen & Plourde 1999 / Allen 2005) | Boat drift on top of current | e.g. "Fishing vessel, general" DWL slope 2.47% of wind |
 | Base map | Our own PMTiles: coastline from a Protomaps build (OpenStreetMap, to zoom 9) and sea depth from AWS Terrain Tiles, in the public Supabase bucket `map` (`web/scripts/build_tiles.py`) | Online map; offline in Step 3.6 | Attribute OSM and Terrain Tiles |
 | Harbours | OpenStreetMap (`harbour`, `fishing` tags) + manual list of ~15 Andhra/Odisha fishing harbours | Trip start points | |
@@ -105,6 +106,7 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 | `cases`, `jobs` | missing boats (start point or area) and the drift queue |
 | `teams`, `team_members`, `assignments` | which search team has which case |
 | `search_sorties`, `sightings` | field reports, with who sent them and any withdrawal |
+| `sea_forecasts` | one row per harbour: hourly waves, wind and gusts for the sea-risk card |
 | `audit_log` | withdrawals, closed and reopened cases, family reports; append-only |
 | `alerts`, `push_subscriptions` | one row per person and piece of news; the browsers to push to |
 
@@ -143,6 +145,11 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 ### 6.5 Buoy replay
 - `ml/08_replays.py` drifts real test-split buoys with the frozen with-track model, the buoy's own wind push and historical forcing, checks 200 cases, and writes 6 buoys to `web/public/replay/`.
 - `/replay` is public and only plays these files back: no sign-in, database or drift API. Map tiles are the same public files as elsewhere.
+
+### 6.6 The sea-risk card
+- `.github/workflows/sea-risk.yml` runs `api/jobs/sea_risk.py` every 6 hours. For each harbour it takes, hour by hour, the highest value of two models at three points at sea, for 72 hours, and replaces all 16 rows in one request. Anything missing or unbelievable and nothing is saved.
+- Signed-in users can read `sea_forecasts`; only the job writes it.
+- The website decides the level (`web/lib/sea/risk.ts`) from the next 24 hours. A forecast over 12 hours old, too short or with a gap gives no level. Thresholds and their sources: `docs/DECISIONS.md`. **Not an official warning.**
 
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |

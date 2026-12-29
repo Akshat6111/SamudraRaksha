@@ -215,6 +215,8 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 - From the forecast: max wave height, wind speed and gusts next 24 h at each harbour's offshore point. Thresholds written in `docs/DECISIONS.md` (e.g. DON'T GO if waves ≥ 2.5 m or wind ≥ 45 km/h). Clearly labelled "Not an official warning: check INCOIS / IMD", with links.
 ✅ Card shows for every harbour; the thresholds are unit-tested.
 
+**Outcome (30 Dec 2026):** built, **not live yet**, so the first check is not met. The thresholds are unit-tested, the table's access rules passed in a rolled-back transaction, and a dry run gave all 16 harbours a level (`docs/SEA_RISK_DRY_RUN.md`). Still waiting: the migration on the live project, the first forecast write, and pushing the schedule.
+
 ### Step 3.8 🟦 Public evaluation page
 The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-only, area to find the buoy, calibration plot, honest limits.
 ### Step 3.9 🟥 Landing page and its animations

@@ -101,3 +101,42 @@
 | 2026-12-30 | The replay check's 24 h failure is recorded as it is; nothing was re-run or tuned | The rule was fixed before the run |
 | 2026-12-30 | The replay check's 24 h failure (over-coverage, 95% against 89%) is accepted as it is | The area is too wide, not too narrow; tuning on test data would spoil the test. Studied later on validation data |
 | 2026-12-30 | Replayed buoys are moved by the buoy's own wind push, not a boat's leeway | It is what was evaluated, and these are buoys |
+| 2026-12-30 | Sea-risk card: DANGER at waves 2.5 m or wind or gusts 45 km/h, CAREFUL at 1.25 m or 36 km/h, for the worst hour of the next 24 (see "Sea-risk thresholds" below) | Stricter than the official fishermen warning on purpose |
+| 2026-12-30 | Values are rounded up to what the screen shows before they are compared | A shown figure never contradicts the level, and the error is on the cautious side |
+| 2026-12-30 | A forecast older than 12 hours, not covering the next 24, or with any hour missing gives no level, only the INCOIS and IMD links | No level is better than a wrong SAFE |
+| 2026-12-30 | Each hour keeps the higher of two models (ECMWF WAM and Météo-France for waves, ECMWF IFS and NOAA GFS for wind) at points about 10, 25 and 50 km off the coast | Harbour points are town centres, and water next to the coast reads calm |
+| 2026-12-30 | If any point of any harbour is missing or unbelievable, the job saves nothing | All harbours or none; old rows age out after 12 hours |
+| 2026-12-30 | The sea forecast is a new table that only the job writes, filled every 6 hours by its own workflow | The website decides the level, so the age check also works while a page stays open |
+| 2026-12-30 | The thresholds are one JSON file, `web/lib/sea/thresholds.json`, read by the website and by the job's dry-run table | One place to change; both are tested on the same cases |
+| 2026-12-30 | The real card says "Not an official warning" inside the coloured panel as well as with the links | On a small phone the links are below the first screen |
+
+## Sea-risk thresholds (Step 3.7)
+
+| Level | Waves (significant height) | Wind or gust |
+|---|---|---|
+| DANGER | 2.5 m or more | 45 km/h or more |
+| CAREFUL | 1.25 m or more | 36 km/h or more |
+| SAFE | below both | below both |
+
+What is official, checked by Akshat in IMD's [FAQ](https://rsmcnewdelhi.imd.gov.in/images/pdf/faq.pdf)
+and [terminology](https://rsmcnewdelhi.imd.gov.in/images/pdf/terminology.pdf) PDFs on 30 Dec 2026:
+
+- IMD warns fishermen when wind is expected above 45 km/h, or the sea is "very rough" (waves 4 m
+  or more).
+- IMD's sea terms: "moderate" is 1.25 to 2.5 m, "rough" is 2.5 to 4.0 m.
+- IMD's "squally" description uses gusty wind above 20 knots, written as 36 km/h.
+
+What is our own choice, not an official level:
+
+- **DANGER at 2.5 m**, where IMD's "rough" starts, not at 4 m: our users have small boats.
+- **45 km/h applied to gusts** as well as to wind.
+- **CAREFUL as a level.** IMD gives no "careful" or "safe" level for fishermen.
+
+Reported in a research paper, **not verified and not official**: an
+[INCOIS small-vessel paper](https://www.tandfonline.com/doi/full/10.1080/1755876X.2020.1846267) is
+reported to give a wave alert at 3 m and a warning at 3.5 m. INCOIS also has a boat-size index;
+we found no cut-off numbers for it and do not copy it.
+
+**The card does not include** official or cyclone warnings, lightning, sudden squalls, fog or the
+harbour mouth. No free official warnings feed was found. The thresholds have not been tested
+against incidents at sea, and the forecasts have not been checked against measurements here.

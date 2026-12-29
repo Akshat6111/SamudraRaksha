@@ -41,7 +41,7 @@ numbers.
 | safe | `#17703F` | back safe, always with a tick and words |
 | safe-wash | `#E8F4EC` | safe pill and verdict |
 | amber | `#F2B441` | "careful" sea-risk level, with `#2B1D00` text |
-| stop | `#B3261E` | "don't go" sea-risk level |
+| stop | `#B3261E` | "danger" sea-risk level |
 | own-position | `#1668D8` | the user's own dot on phone maps |
 
 Orange and red mean trouble only. A status is always shape, colour and words together.
@@ -171,8 +171,10 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
 - A signed-in fisher or family member has an "Alerts on this phone" switch. It says why it cannot
   be used: blocked in the phone's settings, or an iPhone that needs the Home Screen icon first.
   The demo has no such switch.
-- The sea-risk card gives a level only in the demo, with made-up values. Real users get the INCOIS
-  and IMD links and no level until Step 3.7.
+- The sea-risk card shows the worst of the next 24 hours at the boat's harbour: the level, waves,
+  wind, gusts, when the forecast was made, "Not an official warning" with INCOIS and IMD links, and
+  that official warnings come first. With no fresh, complete forecast it shows the links only and
+  no level. The demo keeps made-up values and three buttons to see each level.
 - The replay (`/replay`) follows `replay.html`, with a slider to 72 h in 3 h steps, a small table for
   24, 48 and 72 h, and the engine's exact cell areas. The camera widens to the real track only when it
   is revealed. It is public, real past data only, and never shows invented boats or live cases.
