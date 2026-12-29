@@ -2,10 +2,7 @@ import type { Viewport } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { LeaveDemoButton, SignOutButton } from "@/components/auth/sign-out-button";
-import { DemoFamily } from "@/components/phone/demo/demo-family";
-import { DemoFisher } from "@/components/phone/demo/demo-fisher";
-import { RealFamily } from "@/components/phone/real/real-family";
-import { RealFisher } from "@/components/phone/real/real-fisher";
+import { DemoFamily, DemoFisher, RealFamily, RealFisher } from "@/components/phone/screens";
 import { DemoBadge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth/account";
 import { serverClock } from "@/lib/phone/server-clock";

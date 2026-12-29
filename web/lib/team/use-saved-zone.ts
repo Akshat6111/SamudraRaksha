@@ -6,6 +6,7 @@ import type { TeamZone } from "@/lib/control/team";
 import { SAVED_FILES, savedBox, SavedSource, saveMap } from "@/lib/map/saved-tiles";
 import { mapProtocol } from "@/lib/map/protocol";
 import { tilesBase } from "@/lib/map/style";
+import { mapWorkerUrl } from "@/lib/map/worker";
 import { registerWorker } from "@/lib/offline/register";
 import { saveTeamPage } from "@/lib/offline/saved-page";
 
@@ -20,7 +21,19 @@ async function savePage(): Promise<boolean> {
   if (!("serviceWorker" in navigator)) return false;
   const late = new Promise<false>((done) => setTimeout(done, WORKER_WAIT_MS, false));
   const ready = navigator.serviceWorker.ready.then(() => true);
-  return (await Promise.race([ready, late])) && saveTeamPage();
+  if (!(await Promise.race([ready, late]))) return false;
+  // the map's library is loaded only when a map is shown: it has to be in the list below
+  await import("maplibre-gl");
+  // the bundler gives the worker's address without the site's own part
+  const path = (url: string) => {
+    const full = new URL(url, window.location.origin);
+    return full.pathname + full.search;
+  };
+  const loaded = performance
+    .getEntriesByType("resource")
+    .map((entry) => path(entry.name))
+    .filter((url) => url.startsWith("/_next/static/"));
+  return saveTeamPage(loaded, [path(mapWorkerUrl())]);
 }
 
 /** Lets the map read what was saved. It must be done before a map is made. */
@@ -87,7 +100,10 @@ export function useSavedZone(userId: string, fresh: { zone: TeamZone | null } | 
         pageSaved.current ||= await savePage();
         setSaving(pageSaved.current ? "saved" : "failed");
       })
-      .catch(() => setSaving("failed"));
+      .catch((error) => {
+        console.warn("the zone could not be saved for offline use", error);
+        setSaving("failed");
+      });
   }, [userId, fresh]);
 
   return { saved, looked, mapReady, saving, moved };

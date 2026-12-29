@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
-// The service worker: the app's files for offline use, the saved team page, and push alerts.
+// The service worker: the "No connection" page, the saved team page, and push alerts.
 // Built by app/serwist/[path]/route.ts.
 
 import { type PrecacheEntry, Serwist } from "serwist";
 
-import { savedTeamPage, saveTeamPage, TEAM_PAGE } from "../lib/offline/saved-page";
+import { OFFLINE_PAGE, savedTeamPage, saveShell, TEAM_PAGE } from "../lib/offline/saved-page";
 
 declare const self: ServiceWorkerGlobalScope & {
   __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
@@ -20,7 +20,7 @@ const serwist = new Serwist({
 /** how long a weak signal may hold up the team page before the saved one is shown */
 const WAIT_MS = 6_000;
 
-const noConnection = async () => (await serwist.matchPrecache("/offline")) ?? Response.error();
+const noConnection = async () => (await serwist.matchPrecache(OFFLINE_PAGE)) ?? Response.error();
 
 async function open(request: Request, path: string): Promise<Response> {
   const saved = await savedTeamPage();
@@ -45,12 +45,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(open(event.request, url.pathname));
 });
 
-// a new version removes the old files, so the saved page has to be saved again with the new ones
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    savedTeamPage()
-      .then((saved) => saved && saveTeamPage())
-      .catch(() => {}),
+self.addEventListener("install", (event) => event.waitUntil(saveShell()));
+
+// built files have their contents in their name, so a saved copy is never out of date
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith("/_next/static/")) return;
+  event.stopImmediatePropagation();
+  event.respondWith(
+    caches.match(event.request, { ignoreVary: true }).then((hit) => hit ?? fetch(event.request)),
   );
 });
 

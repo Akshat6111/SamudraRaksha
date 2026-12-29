@@ -5,20 +5,9 @@
 // The site must be built to use a drift API that is running, for example a local one:
 //   NEXT_PUBLIC_API_URL=http://localhost:8000 npx playwright test team-offline
 
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { parseEnv } from "node:util";
+import { type Page, expect, test } from "@playwright/test";
 
-import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
-
-function password(): string {
-  try {
-    return parseEnv(readFileSync(resolve("../.env"), "utf8")).DEMO_PASSWORD ?? "";
-  } catch {
-    return "";
-  }
-}
+import { makeLateTrip, password, removeTrips, sendPlanFor, signIn } from "./live";
 
 // a service worker's own requests must go offline with the page
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = "1";
@@ -28,7 +17,6 @@ test.use({ trace: "off", screenshot: "off", video: "off" });
 test.skip(!password(), "DEMO_PASSWORD is not in the root .env: offline use was NOT tested");
 test.setTimeout(300_000);
 
-const PYTHON = resolve("../api/.venv/Scripts/python");
 const SHOTS = process.env.SHOTS_DIR;
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/offline-${name}.png` });
@@ -38,50 +26,12 @@ let tripId = "";
 let regNo = "";
 
 test.beforeAll(() => {
-  const out = execFileSync(PYTHON, [resolve("../scripts/make_late_trip.py")]).toString();
-  [tripId, regNo] = out.trim().split(" ");
+  ({ tripId, regNo } = makeLateTrip());
 });
 
 test.afterAll(() => {
-  if (!tripId) return;
-  execFileSync(PYTHON, [resolve("../scripts/remove_test_trips.py"), tripId], { stdio: "inherit" });
+  if (tripId) removeTrips(tripId);
 });
-
-async function signIn(context: BrowserContext, name: string, home: RegExp): Promise<Page> {
-  const page = await context.newPage();
-  await page.route("**/auth/v1/token?grant_type=password", (route) =>
-    route.continue({ postData: { ...route.request().postDataJSON(), password: password() } }),
-  );
-  await page.goto("/signin");
-  await page.getByRole("button", { name: "Officers and admin" }).click();
-  await page.getByLabel("Email").fill(`demo-${name}@example.com`);
-  await page.getByLabel("Password").fill("stand-in");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(home, { timeout: 30_000 });
-  await page.unrouteAll();
-  return page;
-}
-
-/** A plan for team A on the new case, made and sent by the control room. */
-async function sendPlanFor(browser: Browser) {
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce",
-  });
-  const room = await signIn(context, "controller", /\/control$/);
-  await room
-    .getByRole("button", { name: new RegExp(regNo) })
-    .first()
-    .click();
-  await room.getByRole("button", { name: /^Run drift/ }).click();
-  await expect(room.locator("[data-cloud]")).toBeAttached({ timeout: 180_000 });
-  await room.getByRole("tab", { name: "Search plan" }).click();
-  await room.getByRole("checkbox", { name: "Demo Search Team B" }).uncheck();
-  await room.getByRole("button", { name: "Plan search" }).click();
-  await room.getByRole("button", { name: "Send to teams" }).click({ timeout: 90_000 });
-  await expect(room.getByText("With the teams")).toBeVisible({ timeout: 30_000 });
-  return room;
-}
 
 /** What the phone has saved, read from its own database. */
 const onPhone = (page: Page) =>
@@ -106,7 +56,7 @@ const onPhone = (page: Page) =>
   });
 
 test("the team works with no signal and sends once when it returns", async ({ browser }) => {
-  const room = await sendPlanFor(browser);
+  const room = await sendPlanFor(browser, regNo);
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -130,6 +80,9 @@ test("the team works with no signal and sends once when it returns", async ({ br
   await shot(page, "1-online");
 
   // --- no signal from here ---
+  // the browser's ordinary cache is emptied, so only what the app saved itself can be used
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.clearBrowserCache");
   await context.setOffline(true);
   await page.close();
   page = await context.newPage();

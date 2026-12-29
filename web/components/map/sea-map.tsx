@@ -12,6 +12,7 @@ import { addDriftCanvas, type DriftView } from "@/lib/map/drift-layer";
 import { fit, type LngLat, type Padding } from "@/lib/map/geometry";
 import { mapProtocol } from "@/lib/map/protocol";
 import { seaStyle, tilesBase } from "@/lib/map/style";
+import { mapWorkerUrl } from "@/lib/map/worker";
 
 export type MapMarker = {
   /** the class in globals.css */
@@ -62,9 +63,7 @@ let protocolAdded = false;
 async function loadMapLibre() {
   const [maplibre, protocol] = await Promise.all([import("maplibre-gl"), mapProtocol()]);
   if (!protocolAdded) {
-    maplibre.setWorkerUrl(
-      new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
-    );
+    maplibre.setWorkerUrl(mapWorkerUrl());
     maplibre.addProtocol("pmtiles", protocol.tile);
     protocolAdded = true;
   }
@@ -196,8 +195,16 @@ export function SeaMap({
     if (!node) return;
 
     async function start(node: HTMLDivElement) {
-      const maplibre = await loadMapLibre();
+      // the library is downloaded when a map is first shown, which a weak signal can stop
+      const maplibre = await loadMapLibre().catch((error) => {
+        console.warn("map unavailable", error);
+        return null;
+      });
       if (gone) return;
+      if (!maplibre) {
+        setFailed(true);
+        return;
+      }
       try {
         map = new maplibre.Map({
           container: node,
