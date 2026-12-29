@@ -297,8 +297,8 @@ def test_reports_and_jobs_go_through_the_api_only(
     for who in (world.controller, world.a.searcher):
         assert changed(db, who, sortie, world.a.case, who) == 0
         assert changed(db, who, "delete from public.search_sorties") == 0
-        with signed_in(db, who), pytest.raises(InsufficientPrivilege):
-            db.execute("select 1 from public.jobs")
+        assert changed(db, who, "delete from public.jobs") == 0
+    assert seen(db, world.a.searcher, "jobs", "1") == set()
 
 
 def test_every_table_has_row_level_security(db: psycopg.Connection) -> None:
