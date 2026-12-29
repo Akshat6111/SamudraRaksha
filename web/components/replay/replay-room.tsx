@@ -118,6 +118,9 @@ export function ReplayRoom() {
         <span className="bg-wash rounded-full px-3 py-1 text-caption font-semibold">
           {t("replay.badge")}
         </span>
+        <Link href="/proof" className="font-semibold underline max-lg:sr-only">
+          {t("proof.link")}
+        </Link>
         <Link href="/" className="font-semibold underline">
           {t("replay.back")}
         </Link>
@@ -142,6 +145,11 @@ export function ReplayRoom() {
             ))}
           </ul>
           <p className="text-grey text-caption">{t("replay.rule")}</p>
+          <p className="mt-2">
+            <Link href="/proof" className="inline-block py-2.5 font-semibold underline">
+              {t("proof.link")}
+            </Link>
+          </p>
         </aside>
 
         <section className="relative order-1 h-[max(420px,62dvh)] flex-none lg:order-2 lg:h-auto">

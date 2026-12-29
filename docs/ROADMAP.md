@@ -219,6 +219,7 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 
 ### Step 3.8 🟦 Public evaluation page
 The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-only, area to find the buoy, calibration plot, honest limits.
+**Outcome (30 Dec 2026):** built, not yet deployed. `/proof` is public and draws its numbers from `web/lib/proof/results.json`, written by `python ml/09_proof_data.py` from the saved test results (the test split was not re-run). A web test compares them with `docs/EVALUATION.md`. Calibration is shown as two measured levels (50% and 90%), not a curve. No mockup of this page existed, so its design has not been approved; the Telugu, Odia and Hindi wording is an unreviewed draft.
 ### Step 3.9 🟥 Landing page and its animations
 - Build the public landing page from `design/final/index.html`, then add its full animations (the drift story growing with the scroll, section reveals, the moving currents) with Motion, within the rules in `docs/DESIGN.md`.
 ✅ Matches the approved design; 55+ frames a second while scrolling on a mid-range laptop; reduced motion stops everything.
