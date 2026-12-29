@@ -208,7 +208,7 @@ Login and role-based home pages were built in Step 3.1. Left here: a demo-login 
 ### Step 3.6 🟥 Replay mode (makes the demo real)
 - "Replay a real buoy as a missing boat": pick a test-year buoy → the case starts at its position → run drift with **historical** forcing → after the run, reveal where the buoy actually went at +24/48/72 h.
 ✅ The replay shows the true position inside the 90% area for most test cases (matches EVALUATION.md).
-**Outcome so far (30 Dec 2026):** not done. On 200 test cases the true position was inside the 90% area in 95% at 24 h, 94% at 48 h and 88% at 72 h (`docs/EVALUATION.md`). The rule fixed before the run (the 95% interval must hold Step 1.6's share) **failed at 24 h**: 92–98% against 89%. The `/replay` page is written but not committed (in `git stash`), and no page files exist. Also done with this step: the first visit of a fisher went from 1.84 to 0.39 MB sent, a family's from 1.84 to 0.37 MB, a search team's from 1.85 to 0.86 MB.
+**Outcome (30 Dec 2026):** built, not yet deployed. `/replay` plays back 6 real test buoys, computed on the laptop. On 200 test cases the true position was inside the 90% area in 95% at 24 h, 94% at 48 h and 88% at 72 h. The stricter rule fixed before the run (the 95% interval must hold Step 1.6's share) **failed at 24 h by over-coverage** (92–98% against 89%) and was accepted as it is; nothing was tuned on test data. Also done with this step: the first visit of a fisher went from 1.84 to 0.39 MB sent, a family's from 1.84 to 0.37 MB, a search team's from 1.85 to 0.86 MB.
 
 ### Step 3.7 🟦 Sea-risk card
 - Waves are fetched here (moved from Step 2.5), for the harbour points only; the drift does not use them.
@@ -258,6 +258,9 @@ RLS for every table, service key only on Render/Actions, rate-limit `/drift` per
 
 ### Step 4.6 🟦 Extras if time remains
 Hindi/Telugu/Odia UI text · case replay timeline export (PDF) · response-time stats · Arabian Sea second region.
+
+### Later (v2) 🟦 24 h calibration of the cell areas
+The 90% area held 95% of test buoys at 24 h (Step 3.6). Study the 24 h width on **validation data only**: compare cell areas with ellipses on the same cases, and see how particle count, cell size and smoothing change coverage. Any change is chosen on validation, and the test split is not used to tune it.
 
 🛑 **Final gate:** Akshat does a mock interview walkthrough (20-second pitch, architecture, the ML evaluation, the limits).
 

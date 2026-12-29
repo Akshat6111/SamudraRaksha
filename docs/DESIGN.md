@@ -173,6 +173,9 @@ word. Search team screens work one-handed, with actions at the bottom, and offli
   The demo has no such switch.
 - The sea-risk card gives a level only in the demo, with made-up values. Real users get the INCOIS
   and IMD links and no level until Step 3.7.
+- The replay (`/replay`) follows `replay.html`, with a slider to 72 h in 3 h steps, a small table for
+  24, 48 and 72 h, and the engine's exact cell areas. The camera widens to the real track only when it
+  is revealed. It is public, real past data only, and never shows invented boats or live cases.
 - Phones get a section menu on the landing page and "Call owner" on the closed case sheet.
 
 - Search team (Step 3.5) adds to `team.html`, which shows the earlier layout: "Start sweep" and

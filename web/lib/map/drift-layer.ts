@@ -25,6 +25,8 @@ export type DriftView = {
   swept?: LngLat[][];
   /** where something was reported seen */
   sightings?: LngLat[];
+  /** where a replayed buoy really went, up to the hour shown */
+  truth?: LngLat[];
 };
 
 type Point = { x: number; y: number };
@@ -173,6 +175,18 @@ export function paintDrift(
   }
   if (view.route) line(ctx, view.route.map(project), CLOUD.route, 1.2, [6, 4]);
   for (const piece of view.swept ?? []) line(ctx, piece.map(project), CLOUD.swept, 3);
+  if (view.truth) {
+    const points = view.truth.map(project);
+    line(ctx, points, CLOUD.zone, 3);
+    const end = points[points.length - 1];
+    ctx.beginPath();
+    ctx.arc(end.x, end.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = CLOUD.ink;
+    ctx.fill();
+    ctx.strokeStyle = CLOUD.zone;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
   for (const at of view.sightings ?? []) {
     const p = project(at);
     ctx.beginPath();

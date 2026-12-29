@@ -140,6 +140,10 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 - **Sending needs the page open.** iPhones have no Background Sync, so none is used.
 - Signing out removes the saved page, zone and map. Unsent reports stay, under that person's id.
 
+### 6.5 Buoy replay
+- `ml/08_replays.py` drifts real test-split buoys with the frozen with-track model, the buoy's own wind push and historical forcing, checks 200 cases, and writes 6 buoys to `web/public/replay/`.
+- `/replay` is public and only plays these files back: no sign-in, database or drift API. Map tiles are the same public files as elsewhere.
+
 ## 7. Free-tier limits and how we stay inside them
 | Service | Limit | Our use |
 |---|---|---|

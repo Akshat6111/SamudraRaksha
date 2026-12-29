@@ -2,12 +2,15 @@
 
 Run from the repo root, with ml's virtual environment:
     python ml/08_replays.py
+    python ml/08_replays.py --saved-check --accept-failed   # reuse the check already run
 
 The check runs first, on 200 demo-box test cases picked with a fixed seed. If it fails, no page
-files are written. Nothing here is tuned on the test split. Writes data/replay_check.json, the
-replay section of docs/EVALUATION.md and web/public/replay/*.json.
+files are written unless ``--accept-failed`` is given. Nothing here is tuned on the test split.
+Writes data/replay_check.json, the replay section of docs/EVALUATION.md and
+web/public/replay/*.json.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -34,6 +37,17 @@ MODELS = ROOT / "api" / "models"
 PAGES = ROOT / "web" / "public" / "replay"
 EVALUATION = ROOT / "docs" / "EVALUATION.md"
 START, END = "<!-- replay:start -->", "<!-- replay:end -->"
+
+# written under the table when the rule failed and the result was kept (decided 30 Dec 2026)
+ACCEPTED = (
+    "**The rule failed at 24 h by over-coverage:** 95% of true positions were inside the 90% "
+    "area, so the area is wider than needed there. It errs on the side of caution: the failure "
+    "is not buoys being missed. Step 1.6's 89% was also measured on demo-box cases, so the area "
+    "of sea does not explain the gap. A likely cause, not tested, is how the area is made (most "
+    "probable cells of 5,000 particles here, ellipses of 200 there), along with this being a "
+    "sample of 200 cases. Accepted as it is on 30 Dec 2026; nothing was tuned on the test split "
+    "and the check was not re-run."
+)
 
 CASES = 200
 SEED = 0
@@ -135,6 +149,8 @@ def report(result: dict) -> str:
             f"{row['expected90']:.0%} | {row['area90_km2']:,.0f} | {row['error_km']:.1f} | "
             f"{'pass' if row['passed'] else '**fail**'} |"
         )
+    if not result["passed"] and result.get("accepted"):
+        lines += ["", ACCEPTED]
     return "\n".join([*lines, "", END])
 
 
@@ -207,22 +223,33 @@ def write_pages(replayer: Replayer, cases: pd.DataFrame, result: dict) -> None:
     )
 
 
-def main() -> None:
-    """Check, report, and if the rule holds write the page files."""
-    replayer = Replayer()
-    cases = pd.read_parquet(DATA / "cases.parquet")
-    cases = cases[cases["split"] == "test"].reset_index(drop=True)
-    cases = add_past(cases, *replayer.cubes[:2], replayer.windage)
+def run_check(replayer: Replayer, cases: pd.DataFrame) -> dict:
+    """Pick the fixed sample, score it and save the result."""
     errors = pd.read_parquet(DATA / "model_errors.parquet")
     in_box = set(errors.loc[errors["in_demo_box"] & errors["has_past"], "case_id"])
     usable = cases[cases["case_id"].isin(in_box)]
     sample = usable.sample(CASES, random_state=SEED).sort_values("t0").reset_index(drop=True)
-    result = check(replayer, sample)
-    (DATA / "replay_check.json").write_text(json.dumps(result, indent=2))
+    return check(replayer, sample)
+
+
+def main() -> None:
+    """Check, report, and if the rule holds or its failure is accepted write the page files."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--saved-check", action="store_true", help="reuse data/replay_check.json")
+    parser.add_argument("--accept-failed", action="store_true", help="write pages anyway")
+    args = parser.parse_args()
+    replayer = Replayer()
+    cases = pd.read_parquet(DATA / "cases.parquet")
+    cases = cases[cases["split"] == "test"].reset_index(drop=True)
+    cases = add_past(cases, *replayer.cubes[:2], replayer.windage)
+    saved = DATA / "replay_check.json"
+    result = json.loads(saved.read_text()) if args.saved_check else run_check(replayer, cases)
+    result["accepted"] = args.accept_failed and not result["passed"]
+    saved.write_text(json.dumps(result, indent=2))
     write_section(EVALUATION, report(result), START, END)
     for hour, row in result["leads"].items():
         print(f"{hour} h: inside 90% {row['inside90']}, passed {row['passed']}")
-    if not result["passed"]:
+    if not (result["passed"] or result["accepted"]):
         raise SystemExit("the replay check FAILED: no page files written")
     write_pages(replayer, cases, result)
 

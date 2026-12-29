@@ -1,4 +1,5 @@
 import { Clock } from "lucide-react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { LanguageSwitch } from "@/components/i18n/language-switch";
@@ -64,6 +65,11 @@ export default async function LandingPage() {
             {t("common.signIn")}
           </ButtonLink>
         </div>
+        <p className="mt-3">
+          <Link href="/replay" className="inline-block py-2.5 font-semibold underline">
+            {t("replay.link")}
+          </Link>
+        </p>
         <figure className="bg-sea-art rounded-art relative mt-9 h-[max(220px,100svh-420px)] overflow-hidden lg:mt-6">
           {/* a real image, so the browser finds it early; phones get the smaller file */}
           <picture>

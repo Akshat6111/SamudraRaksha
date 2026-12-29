@@ -226,6 +226,9 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
           <time className="font-semibold whitespace-nowrap max-lg:hidden">
             {t("room.clock", { time: clock })}
           </time>
+          <Link href="/replay" className="font-semibold whitespace-nowrap underline max-xl:hidden">
+            {t("replay.link")}
+          </Link>
           {leave ?? (
             <Link href="/" className="font-semibold underline max-sm:hidden">
               {t("room.leave")}

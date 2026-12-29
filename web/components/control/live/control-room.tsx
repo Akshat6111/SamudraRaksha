@@ -1,6 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -364,6 +365,9 @@ export function LiveControlRoom({
           <time className="font-semibold whitespace-nowrap max-lg:hidden">
             {t("room.clock", { time: stamp(locale, now) })}
           </time>
+          <Link href="/replay" className="font-semibold whitespace-nowrap underline max-xl:hidden">
+            {t("replay.link")}
+          </Link>
           <NoticeBell
             notices={notices.data ?? []}
             onPick={(id) => {

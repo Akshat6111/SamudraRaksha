@@ -99,3 +99,5 @@
 | 2026-12-30 | A fisher's map library is downloaded when a map is first shown | 0.43 MB that a first visit does not need; if it cannot be had, the screen says the map is unavailable |
 | 2026-12-30 | The replay is planned as a public page of real buoys, computed ahead on the laptop | A made-up buoy proves nothing, and Render has no past sea data |
 | 2026-12-30 | The replay check's 24 h failure is recorded as it is; nothing was re-run or tuned | The rule was fixed before the run |
+| 2026-12-30 | The replay check's 24 h failure (over-coverage, 95% against 89%) is accepted as it is | The area is too wide, not too narrow; tuning on test data would spoil the test. Studied later on validation data |
+| 2026-12-30 | Replayed buoys are moved by the buoy's own wind push, not a boat's leeway | It is what was evaluated, and these are buoys |

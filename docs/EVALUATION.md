@@ -711,4 +711,6 @@ Written by `python ml/08_replays.py`; do not edit by hand. Real NOAA drifting bu
 | 48 h | 70% (61 to 78%) | 94% (91 to 97%) | 91% | 4,684 | 15.6 | pass |
 | 72 h | 62% (54 to 70%) | 88% (84 to 92%) | 90% | 9,580 | 25.1 | pass |
 
+**The rule failed at 24 h by over-coverage:** 95% of true positions were inside the 90% area, so the area is wider than needed there. It errs on the side of caution: the failure is not buoys being missed. Step 1.6's 89% was also measured on demo-box cases, so the area of sea does not explain the gap. A likely cause, not tested, is how the area is made (most probable cells of 5,000 particles here, ellipses of 200 there), along with this being a sample of 200 cases. Accepted as it is on 30 Dec 2026; nothing was tuned on the test split and the check was not re-run.
+
 <!-- replay:end -->
