@@ -54,18 +54,21 @@ def fetch(
             "wind_speed_unit": "ms",
             "models": MODEL,
         }
-        body = _get(client, query, sleep)
+        body = get_json(client, URL, query, sleep)
         places += body if isinstance(body, list) else [body]
     if len(places) != len(lats):
         raise ValueError(f"asked for {len(lats)} wind points and got {len(places)}")
     return _cube(places)
 
 
-def _get(client: httpx.Client, query: dict, sleep: Callable[[float], None]) -> list | dict:
+def get_json(
+    client: httpx.Client, url: str, query: dict, sleep: Callable[[float], None]
+) -> list | dict:
+    """One Open-Meteo request, tried again past a rate limit or a lost connection."""
     for attempt in range(1, TRIES + 1):
         wait = RETRY_WAIT_S
         try:
-            reply = client.get(URL, params=query)
+            reply = client.get(url, params=query)
             if reply.status_code != 429 and reply.status_code < 500:
                 reply.raise_for_status()
                 return reply.json()
@@ -75,7 +78,7 @@ def _get(client: httpx.Client, query: dict, sleep: Callable[[float], None]) -> l
         except httpx.TransportError as error:
             problem = type(error).__name__
         if attempt < TRIES:
-            print(f"wind: {problem}; trying again in {wait:.0f} s", flush=True)
+            print(f"Open-Meteo: {problem}; trying again in {wait:.0f} s", flush=True)
             sleep(wait)
     raise RuntimeError(f"Open-Meteo did not answer after {TRIES} tries: {problem}")
 
