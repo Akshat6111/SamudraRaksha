@@ -1,0 +1,36 @@
+name: sea-risk
+
+# Each harbour's wave, wind and gust forecast for the sea-risk card. The website drops a forecast
+# older than 12 hours, so one missed run does no harm.
+# No pull_request trigger: the step uses secrets.
+on:
+  schedule:
+    - cron: "17 */6 * * *" # an odd minute, as the hour's start is crowded
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sea-risk
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Fetch and save the sea forecasts
+        run: python -m jobs.sea_risk
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
