@@ -230,14 +230,14 @@ The `docs/EVALUATION.md` table + charts on `/proof`: AI vs circle vs current-onl
 | Check | Result |
 |---|---|
 | Python tests | `ml` 86, `api` 200, design scripts 23, tile scripts 7, all passed |
-| Database tests (live, rolled back) | 123 passed |
-| Web unit tests | 169 passed |
+| Database tests (live, rolled back) | 135 passed |
+| Web unit tests | 176 passed |
 | ruff, typecheck, ESLint, Prettier, production build | clean |
-| Browser tests with a local drift API | 55 passed, 3 skipped (a download measurement run only on request) |
+| Browser tests with a local drift API | 59 passed, 3 skipped (a download measurement run only on request) |
 | Roles | every demo and real role stayed on its own page |
 | Layout at 1440, 1024, 390, 360 | no sideways scroll; four faults found and fixed (link inside a link on `/proof`, replay play bar at 1024, two header buttons wrapping at 360, small "Home" link) |
 | Secrets (tracked files, history, browser bundle) | none; the publishable Supabase key is in the bundle by design |
-| AI attribution | none; 125 commits, one author |
+| AI attribution | none; one commit author |
 
 Lighthouse (accessibility, best practices and SEO are 100 except best practices 96 on `/demo` laptop, from Chrome's cache error on map tile requests):
 
