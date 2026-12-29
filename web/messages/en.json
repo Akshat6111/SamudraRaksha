@@ -355,6 +355,7 @@
     "confirmTitle": "Nothing found in zone {letter}?",
     "confirmText": "This moves the search map. Confirm only if the whole zone was searched.",
     "notYet": "Not yet",
-    "confirm": "Yes, send"
+    "confirm": "Yes, send",
+    "loading": "Loading…"
   }
 }

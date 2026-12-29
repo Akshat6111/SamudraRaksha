@@ -40,6 +40,7 @@ import { useNow } from "@/lib/phone/use-now";
 import { NoticeBell } from "./bell";
 import { type CaseAction, CaseTab } from "./case-tab";
 import { AlertList, CaseLog } from "./feed";
+import { PlanTab, type Preview } from "./plan-tab";
 import { useProblemText } from "./problem";
 
 /** The opening globe is shown once per browser session. */
@@ -89,6 +90,7 @@ export function LiveControlRoom({
   const [arrived, setArrived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [runError, setRunError] = useState<{ caseId: string; error: ApiError } | null>(null);
   const [phones, setPhones] = useState<Record<string, string | null>>({});
 
@@ -268,7 +270,26 @@ export function LiveControlRoom({
     return out;
   }, [harbours, shownRegion, narrow, vessel, locale, t]);
 
-  const view = run ? liveDrift(run, hour, shown) : undefined;
+  // zones belong to the search plan tab; sightings are always on the map
+  const shownPreview = preview?.caseId === caseId ? preview : null;
+  const zones =
+    tab !== "plan"
+      ? []
+      : shownPreview
+        ? shownPreview.assignments.map((a, i) => ({
+            ring: a.area.map(([lat, lon]): LngLat => [lon, lat]),
+            letter: String.fromCharCode(65 + i),
+            searched: false,
+          }))
+        : (detail?.zones ?? []).map((z) => ({
+            ring: z.corners,
+            letter: z.letter,
+            searched: z.searched,
+          }));
+  const sightings = (detail?.reports ?? [])
+    .filter((r) => r.kind === "sighting" && !r.withdrawnAt)
+    .map((r) => r.points[0]);
+  const view = run ? { ...liveDrift(run, hour, shown), zones, sightings } : undefined;
   const area = vessel?.search && vessel.search.start.length > 2 ? vessel.search.start : undefined;
 
   const arrive = () => {
@@ -492,6 +513,27 @@ export function LiveControlRoom({
                 onChange={setTab}
                 tabs={[
                   { id: "case", label: c("tabCase"), content: caseTab },
+                  {
+                    id: "plan",
+                    label: c("tabPlan"),
+                    content: !caseId ? (
+                      noCase
+                    ) : detail ? (
+                      <PlanTab
+                        key={caseId}
+                        caseId={caseId}
+                        detail={detail}
+                        frame={frame}
+                        preview={shownPreview}
+                        onPreview={setPreview}
+                        onChanged={async () => {
+                          await Promise.all([reloadDetail(), loadRun(hour)]);
+                        }}
+                      />
+                    ) : (
+                      waiting
+                    ),
+                  },
                   {
                     id: "alerts",
                     label: c("tabAlerts"),
