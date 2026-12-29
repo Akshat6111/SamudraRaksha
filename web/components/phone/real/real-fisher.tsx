@@ -5,10 +5,11 @@ import { type ReactNode, useCallback, useState } from "react";
 
 import { AlertsSwitch } from "@/components/phone/alerts-switch";
 import { FisherFlow } from "@/components/phone/fisher/fisher-flow";
-import { SeaLinksCard } from "@/components/phone/sea-card";
+import { SeaForecastCard } from "@/components/phone/sea-card";
 import { useGps } from "@/lib/phone/use-gps";
 import { useLive } from "@/lib/phone/use-live";
 import { useNow } from "@/lib/phone/use-now";
+import { loadSea } from "@/lib/sea/data";
 import { endTrip, loadLive, startTrip } from "@/lib/trips/data";
 import { isOpen } from "@/lib/trips/logic";
 import type { NewTrip, Trip } from "@/lib/trips/types";
@@ -17,6 +18,8 @@ import { Waiting } from "./waiting";
 
 /** Which trip this phone is the boat's phone for. */
 const TRACKED = "sr-trip";
+/** The job makes a new forecast every few hours. */
+const SEA_EVERY_MS = 10 * 60_000;
 
 export function RealFisher({
   userId,
@@ -32,6 +35,7 @@ export function RealFisher({
   const t = useTranslations("phone");
   const now = useNow(start);
   const { data, failed, reload, change } = useLive(useCallback(() => loadLive(userId), [userId]));
+  const sea = useLive(loadSea, SEA_EVERY_MS);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -116,12 +120,13 @@ export function RealFisher({
       gps={gps}
       now={now}
       account={account}
-      seaCard={
+      seaCard={(boat) => (
         <>
-          <SeaLinksCard />
+          {/* never earlier than the server's clock, so a slow phone cannot make it look fresh */}
+          <SeaForecastCard forecast={sea.data?.get(boat.harbour.id)} now={Math.max(now, start)} />
           <AlertsSwitch />
         </>
-      }
+      )}
       extra={<AlertsSwitch />}
       busy={busy}
       problem={problem}

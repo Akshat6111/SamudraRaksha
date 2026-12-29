@@ -45,7 +45,8 @@ export function FisherFlow({
   tracked?: string;
   now: number;
   account: ReactNode;
-  seaCard: ReactNode;
+  /** for the harbour of the boat on screen */
+  seaCard: (boat: Boat) => ReactNode;
   extra?: ReactNode;
   busy?: boolean;
   problem?: string | null;
@@ -124,7 +125,7 @@ export function FisherFlow({
       <h1 className="mt-5 mb-3 text-xl font-semibold">
         {boat.harbour.name} · {t("seaToday")}
       </h1>
-      {seaCard}
+      {seaCard(boat)}
     </PhoneScreen>
   );
 }

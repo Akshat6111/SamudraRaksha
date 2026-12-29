@@ -26,7 +26,7 @@ export function DemoFisher({ start, account }: { start: number; account: ReactNo
       gps={signal === "on" ? "sent" : "offline"}
       now={now}
       account={account}
-      seaCard={<SeaLevelCard level={level} onLevel={setLevel} {...DEMO_SEA[level]} />}
+      seaCard={() => <SeaLevelCard level={level} onLevel={setLevel} {...DEMO_SEA[level]} />}
       extra={
         <div className="mt-5">
           <p className="text-grey mb-1.5 text-caption">{t("demoShow")}</p>
