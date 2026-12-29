@@ -1,0 +1,16 @@
+[
+  { "waveM": 0, "windKmh": 0, "gustKmh": 0, "level": "safe" },
+  { "waveM": 1.2, "windKmh": 35, "gustKmh": 35, "level": "safe" },
+  { "waveM": 1.21, "windKmh": 10, "gustKmh": 10, "level": "careful" },
+  { "waveM": 1.25, "windKmh": 10, "gustKmh": 10, "level": "careful" },
+  { "waveM": 0.5, "windKmh": 35.1, "gustKmh": 10, "level": "careful" },
+  { "waveM": 0.5, "windKmh": 36, "gustKmh": 10, "level": "careful" },
+  { "waveM": 0.5, "windKmh": 10, "gustKmh": 36, "level": "careful" },
+  { "waveM": 2.4, "windKmh": 44, "gustKmh": 44, "level": "careful" },
+  { "waveM": 2.41, "windKmh": 10, "gustKmh": 10, "level": "danger" },
+  { "waveM": 2.5, "windKmh": 10, "gustKmh": 10, "level": "danger" },
+  { "waveM": 0.5, "windKmh": 44.1, "gustKmh": 10, "level": "danger" },
+  { "waveM": 0.5, "windKmh": 45, "gustKmh": 10, "level": "danger" },
+  { "waveM": 0.5, "windKmh": 10, "gustKmh": 45, "level": "danger" },
+  { "waveM": 4.5, "windKmh": 90, "gustKmh": 120, "level": "danger" }
+]

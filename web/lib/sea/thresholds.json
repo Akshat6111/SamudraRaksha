@@ -1,0 +1,7 @@
+{
+  "careful": { "waveM": 1.25, "windKmh": 36 },
+  "danger": { "waveM": 2.5, "windKmh": 45 },
+  "windowHours": 24,
+  "maxAgeHours": 12,
+  "believable": { "waveM": 30, "windKmh": 400 }
+}
