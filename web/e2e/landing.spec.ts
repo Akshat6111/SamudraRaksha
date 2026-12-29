@@ -128,3 +128,20 @@ test("a phone opens the sections from a menu, and the keyboard lights a bar", as
   await bar.focus();
   await expect(bar).toBeFocused();
 });
+
+test("on a phone the live map waits for the first touch", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Control room, demo" });
+  await page.waitForTimeout(2500);
+  await expect(hero.locator("[data-drawn]")).toHaveCount(0);
+  await hero.scrollIntoViewIfNeeded();
+  await page.touchscreen.tap(200, 700);
+  await expect(hero.locator("[data-drawn]")).toBeVisible({ timeout: 45_000 });
+  await context.close();
+});

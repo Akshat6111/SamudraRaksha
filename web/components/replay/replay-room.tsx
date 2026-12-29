@@ -121,7 +121,10 @@ export function ReplayRoom() {
         <Link href="/proof" className="font-semibold underline max-lg:sr-only">
           {t("proof.link")}
         </Link>
-        <Link href="/" className="font-semibold underline">
+        <Link
+          href="/"
+          className="inline-flex items-center justify-center font-semibold underline touch:min-h-11 touch:min-w-11"
+        >
           {t("replay.back")}
         </Link>
       </TopBar>
@@ -190,7 +193,7 @@ export function ReplayRoom() {
               }
             />
           )}
-          <div className="shadow-float absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[22px] bg-white p-2.5 lg:inset-x-4 lg:bottom-4 lg:flex-nowrap lg:rounded-full">
+          <div className="shadow-float absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[22px] bg-white p-2.5 lg:inset-x-4 lg:bottom-4 xl:flex-nowrap xl:rounded-full">
             <Button
               variant="dark"
               disabled={!current}

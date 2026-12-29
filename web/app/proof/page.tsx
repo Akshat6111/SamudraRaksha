@@ -81,10 +81,8 @@ export default async function ProofPage() {
   return (
     <>
       <header className={`${WRAP} flex h-16 items-center justify-between gap-3`}>
-        <Link href="/" aria-label={t("proof.home")} className="inline-flex min-h-11 items-center">
-          <Brand className="text-lead" />
-        </Link>
-        <ButtonLink href="/demo" variant="dark" size="small">
+        <Brand className="text-lead" />
+        <ButtonLink href="/demo" variant="dark" size="small" className="whitespace-nowrap">
           {t("common.tryDemo")}
         </ButtonLink>
       </header>

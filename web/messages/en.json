@@ -548,7 +548,6 @@
   },
   "proof": {
     "title": "How accurate is it?",
-    "home": "Home",
     "badge": "Tested on real buoys",
     "intro": "Hide where a drifting buoy went, forecast it, then compare. The truth here is NOAA drifting buoys, not missing boats.",
     "mainTitle": "Water to search to reach half of the test buoys, 48 hours ahead",

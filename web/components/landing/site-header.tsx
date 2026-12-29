@@ -31,7 +31,7 @@ export async function SiteHeader() {
           href="/signin"
           variant="dark"
           size="small"
-          className="justify-self-end max-lg:mr-2 max-lg:ml-auto"
+          className="justify-self-end whitespace-nowrap max-lg:mr-2 max-lg:ml-auto"
         >
           {t("common.signIn")}
         </ButtonLink>

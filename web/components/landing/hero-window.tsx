@@ -17,20 +17,32 @@ import type { LngLat } from "@/lib/map/geometry";
 
 const OPEN_AT = 48;
 
-/** True once the page has loaded and settled, so the live map never competes with first paint. */
-function useSettled() {
-  const [settled, setSettled] = useState(false);
+/** a phone that is never touched still gets its map after this */
+const PHONE_WAIT_MS = 8000;
+const TOUCHES = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
+
+/**
+ * True when the live map should start: after the page has settled on a laptop. On a phone the map
+ * is mostly below the first screen and costs seconds of a slow processor, so it waits for the first
+ * touch or scroll.
+ */
+function useWanted() {
+  const [wanted, setWanted] = useState(false);
   useEffect(() => {
+    const phone = window.matchMedia("(max-width: 900px)").matches;
     let timer: ReturnType<typeof setTimeout>;
-    const wait = () => (timer = setTimeout(() => setSettled(true), 600));
+    const go = () => setWanted(true);
+    const wait = () => (timer = setTimeout(go, phone ? PHONE_WAIT_MS : 600));
     if (document.readyState === "complete") wait();
     else window.addEventListener("load", wait, { once: true });
+    if (phone) TOUCHES.forEach((type) => window.addEventListener(type, go, { passive: true }));
     return () => {
       clearTimeout(timer);
       window.removeEventListener("load", wait);
+      TOUCHES.forEach((type) => window.removeEventListener(type, go));
     };
   }, []);
-  return settled;
+  return wanted;
 }
 
 /** The control room in a window: the same map, drift and timeline as the demo. */
@@ -38,16 +50,16 @@ export function HeroWindow() {
   const t = useTranslations();
   const locale = useLocale();
   const narrow = useMedia("(max-width: 900px)");
-  const settled = useSettled();
+  const wanted = useWanted();
   const [data, setData] = useState<DemoData>();
   const [shown, setShown] = useState<Shown>({ p50: true, p90: true });
   const { at, playing, play, scrub } = usePlayback(LAST_HOUR, OPEN_AT);
   const hour = Math.round(at);
 
   useEffect(() => {
-    if (!settled) return;
+    if (!wanted) return;
     loadDemo().then(setData, (error) => console.warn(error));
-  }, [settled]);
+  }, [wanted]);
 
   const forecast = data?.ai;
   const home = data?.harbours.find((h) => h.name === "Kakinada")?.at;
