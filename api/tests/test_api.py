@@ -257,3 +257,42 @@ def test_a_deleted_run_says_to_run_the_drift_again(api: TestClient) -> None:
     (results.folder / f"{job}.npz").unlink()
     got = api.get(f"/drift/{job}", headers=auth())
     assert got.status_code == 410 and "run the drift again" in got.json()["detail"]
+
+
+def test_frames_cover_the_run_and_follow_the_reports(api: TestClient) -> None:
+    job = run(api)
+    got = api.get(f"/drift/{job}/frames", headers=auth()).json()
+    assert [f["hour"] for f in got["frames"]] == list(range(25))
+    assert got["hours"] == 24 and got["mode"] == "physics"
+    last = got["frames"][-1]
+    assert last["rings50"] and last["rings90"] and 0 < last["area50_km2"] < last["area90_km2"]
+    assert last["area90_km2"] == api.get(f"/drift/{job}", headers=auth()).json()["area90_km2"]
+    assert update(api, sorties=[sortie()]).status_code == 200
+    after = api.get(f"/drift/{job}/frames?hour=24", headers=auth()).json()["frames"]
+    assert len(after) == 1 and after[0]["centre"] != last["centre"]
+
+
+def test_frames_are_for_the_controller_and_a_finished_run(api: TestClient) -> None:
+    job = api.post("/drift", json={"case_id": "c1", "hours": 6}, headers=auth()).json()["job_id"]
+    assert api.get(f"/drift/{job}/frames", headers=auth()).status_code == 409
+    api.app.state.worker.run_once()
+    assert api.get(f"/drift/{job}/frames", headers=auth("sea")).status_code == 403
+    assert api.get(f"/drift/{job}/frames?hour=7", headers=auth()).status_code == 422
+    assert api.get("/drift/nothing/frames", headers=auth()).status_code == 404
+
+
+def test_a_long_run_has_a_frame_every_six_hours(tmp_path: Path) -> None:
+    store = MemoryStore(roles=dict(ROLES))
+    store.add_cases([Case("c1", (10.0, 85.0), T0)])
+    forcing = Forcing(uniform(0.3, 0.0, hours=300), uniform(4.0, 0.0, hours=300))
+    app = create_app(
+        Settings(results_dir=tmp_path),
+        store=store,
+        verifier=Verifier(URL, SECRET),
+        forcing=forcing,
+        start_worker=False,
+    )
+    api = TestClient(app)
+    job = run(api, hours=80)
+    got = api.get(f"/drift/{job}/frames", headers=auth()).json()
+    assert [f["hour"] for f in got["frames"]] == [*range(0, 79, 6), 80]

@@ -59,6 +59,53 @@ def outline(grid: Grid, mask: np.ndarray) -> dict:
     }
 
 
+def rings(grid: Grid, mask: np.ndarray) -> list[list[list[float]]]:
+    """The edges of the masked cells as closed loops of (lon, lat), so a map can fill them.
+
+    Holes come as loops of their own: fill with the even-odd rule. The last point is not a
+    repeat of the first.
+    """
+    lats, lons = _edges(grid.lats), _edges(grid.lons)
+    padded = np.pad(mask, 1)
+    inside = padded[1:-1, 1:-1]
+    # each side of a masked cell that faces an unmasked one, walked with the cell on the left
+    sides = (
+        (padded[:-2, 1:-1], (0, 0), (0, 1)),  # south
+        (padded[1:-1, 2:], (0, 1), (1, 1)),  # east
+        (padded[2:, 1:-1], (1, 1), (1, 0)),  # north
+        (padded[1:-1, :-2], (1, 0), (0, 0)),  # west
+    )
+    after: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    for neighbour, start, stop in sides:
+        for row, col in zip(*np.nonzero(inside & ~neighbour), strict=True):
+            corner = (int(row) + start[0], int(col) + start[1])
+            after.setdefault(corner, []).append((int(row) + stop[0], int(col) + stop[1]))
+    loops = []
+    while after:
+        first = corner = next(iter(after))
+        walked = []
+        while True:
+            walked.append(corner)
+            ahead = after[corner]
+            corner = ahead.pop()
+            if not ahead:
+                del after[walked[-1]]
+            if corner == first:
+                break
+        loops.append([[lons[col], lats[row]] for row, col in _turns(walked)])
+    return loops
+
+
+def _turns(loop: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Only the corners where a loop changes direction."""
+    kept = []
+    for i, here in enumerate(loop):
+        before, ahead = loop[i - 1], loop[(i + 1) % len(loop)]
+        if (here[0] - before[0], here[1] - before[1]) != (ahead[0] - here[0], ahead[1] - here[1]):
+            kept.append(here)
+    return kept
+
+
 def _edges(centres: np.ndarray) -> list[float]:
     """Cell boundaries from evenly spaced cell centres."""
     half = (centres[1] - centres[0]) / 2

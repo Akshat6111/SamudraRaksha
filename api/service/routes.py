@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sim.engine import EVALUATED_H, MAX_H, DriftResult
 from sim.forcing import GridSampler
 from sim.plan import Team, plan_search
-from sim.probability import prob_grid
+from sim.probability import area_km2, containment, prob_grid
 
 from service.auth import User, require_role
 from service.evidence import hour_index, reweight
-from service.geojson import probability_map
+from service.geojson import probability_map, rings
 from service.schemas import DriftRequest, PlanRequest, UpdateRequest, WithdrawRequest
 from service.store import (
     Case,
@@ -26,6 +26,7 @@ from service.store import (
 )
 
 router = APIRouter()
+LONG_RUN_STEP_H = 6  # a longer run is spread wide: hourly frames would be tens of MB
 controller = Depends(require_role("controller"))
 # a searcher is limited to the cases their team is assigned to
 field_report = Depends(require_role("controller", "searcher"))
@@ -77,6 +78,37 @@ def get_drift(job_id: str, request: Request, hour: int | None = Query(None, ge=0
         return out | {"error": job.error}
     run = _load(request, job.id)
     return out | _map(run, store.evidence(job.case_id), _check_hour(run, hour))
+
+
+@router.get("/drift/{job_id}/frames", dependencies=[controller])
+def get_frames(job_id: str, request: Request, hour: int | None = Query(None, ge=0)) -> dict:
+    """The 50% and 90% areas through the whole run, with all reports applied.
+
+    With ``hour``, only that frame: a quick refresh of what is on screen after a report.
+    """
+    store: Store = request.app.state.store
+    job = store.get_job(job_id)
+    if job is None:
+        raise HTTPException(404, "no such job")
+    if job.status != "done":
+        raise HTTPException(409, "this drift run is not finished")
+    run = _load(request, job.id)
+    update = reweight(run, store.evidence(job.case_id))
+    last = len(run.times) - 1
+    if hour is None:
+        step = 1 if last <= EVALUATED_H else LONG_RUN_STEP_H
+        hours = sorted({*range(0, last + 1, step), last})
+    else:
+        hours = [_check_hour(run, hour)]
+    return {
+        "job_id": job.id,
+        "case_id": job.case_id,
+        "hours": last,
+        "mode": run.mode,
+        "reason": run.reason,
+        "warnings": run.warnings + update.warnings,
+        "frames": [_frame(run, update.weights, h) for h in hours],
+    }
 
 
 @router.post("/search/plan", dependencies=[controller])
@@ -203,6 +235,23 @@ def _map(run: DriftResult, evidence: Evidence, hour: int) -> dict:
         "reason": run.reason,
         "warnings": run.warnings + update.warnings,
     } | probability_map(grid)
+
+
+def _frame(run: DriftResult, weights: np.ndarray, hour: int) -> dict:
+    grid = prob_grid(run.lat[hour], run.lon[hour], weights)
+    out = {
+        "hour": hour,
+        "at": _iso(run.times[hour]),
+        "centre": [
+            round(float(np.average(run.lon[hour], weights=weights)), 5),
+            round(float(np.average(run.lat[hour], weights=weights)), 5),
+        ],
+    }
+    for percent in (50, 90):
+        mask = containment(grid, percent)
+        out[f"rings{percent}"] = rings(grid, mask)
+        out[f"area{percent}_km2"] = area_km2(grid, mask)
+    return out
 
 
 def _iso(time: np.datetime64 | datetime) -> str:

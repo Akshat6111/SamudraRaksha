@@ -1,7 +1,8 @@
 """Tests for the map layers: the cells and outlines must match the masked cells."""
 
 import numpy as np
-from service.geojson import cells, outline, probability_map
+import pytest
+from service.geojson import cells, outline, probability_map, rings
 from sim.probability import Grid, prob_grid
 
 LATS = np.array([10.0, 11.0, 12.0])
@@ -55,3 +56,37 @@ def test_the_map_of_a_real_cloud_is_consistent() -> None:
     assert got["area50_km2"] < got["area90_km2"] <= len(got["cells"]["features"]) * 4
     shown = sum(f["properties"]["p"] for f in got["cells"]["features"])
     assert 0.99 <= shown <= 1
+
+
+def filled(mask: list[list[int]]) -> set[tuple[int, int]]:
+    """Which cells the loops of ``rings`` fill, by the even-odd rule, as a map would."""
+    loops = rings(grid(np.zeros((3, 3))), np.array(mask, dtype=bool))
+    out = set()
+    for row, lat in enumerate(LATS):
+        for col, lon in enumerate(LONS):
+            crossings = sum(
+                (a[1] > lat) != (b[1] > lat) and lon < a[0]
+                for loop in loops
+                for a, b in zip(loop, loop[1:] + loop[:1], strict=True)
+            )
+            if crossings % 2:
+                out.add((row, col))
+    return out
+
+
+@pytest.mark.parametrize(
+    "mask",
+    [
+        [[1, 0, 0], [0, 0, 0], [0, 0, 0]],
+        [[1, 1, 1], [1, 0, 1], [1, 1, 1]],  # a hole
+        [[1, 0, 1], [0, 1, 0], [1, 0, 1]],  # cells that touch only at corners
+        [[1, 1, 0], [0, 0, 0], [0, 0, 1]],  # two parts
+    ],
+)
+def test_rings_fill_exactly_the_masked_cells(mask: list[list[int]]) -> None:
+    assert filled(mask) == set(zip(*(i.tolist() for i in np.nonzero(mask)), strict=True))
+
+
+def test_a_straight_side_is_one_step_in_a_ring() -> None:
+    (loop,) = rings(grid(np.zeros((3, 3))), np.array([[1, 1, 1], [0, 0, 0], [0, 0, 0]], dtype=bool))
+    assert sorted(map(tuple, loop)) == [(79.5, 9.5), (79.5, 10.5), (82.5, 9.5), (82.5, 10.5)]

@@ -5,7 +5,7 @@
 
 // ids are limited to these characters, so a path cannot climb out with dots or slashes
 const ALLOWED: Record<string, RegExp> = {
-  GET: /^(live|health|drift\/[A-Za-z0-9_-]{1,64})$/,
+  GET: /^(live|health|drift\/[A-Za-z0-9_-]{1,64}(\/frames)?)$/,
   POST: /^(drift|search\/(plan|update|withdraw))$/,
 };
 const MAX_BODY_BYTES = 256 * 1024;

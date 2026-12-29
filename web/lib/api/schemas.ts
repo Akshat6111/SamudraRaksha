@@ -92,6 +92,31 @@ export const updateSchema = z.object({
 
 export const withdrawSchema = z.object({ job_id: z.string(), ...mapShape });
 
+const lngLats = z.array(lngLat);
+
+export const framesSchema = z.object({
+  job_id: z.string(),
+  case_id: z.string(),
+  hours: z.number(),
+  mode: z.string(),
+  reason: z.string().nullable(),
+  warnings: z.array(z.string()),
+  frames: z.array(
+    z.object({
+      hour: z.number(),
+      at: time,
+      centre: lngLat,
+      // closed loops along the engine's cells; holes are loops of their own (even-odd fill)
+      rings50: z.array(lngLats),
+      rings90: z.array(lngLats),
+      area50_km2: z.number(),
+      area90_km2: z.number(),
+    }),
+  ),
+});
+
+export type Frames = z.infer<typeof framesSchema>;
+export type Frame = Frames["frames"][number];
 export type Health = z.infer<typeof healthSchema>;
 export type DriftStarted = z.infer<typeof driftStartedSchema>;
 export type Drift = z.infer<typeof driftSchema>;

@@ -4,6 +4,7 @@ import { ApiError, detailOf, errorFor } from "./errors";
 import {
   driftSchema,
   driftStartedSchema,
+  framesSchema,
   healthSchema,
   liveSchema,
   planSchema,
@@ -139,6 +140,10 @@ export function createApi({
     drift: (jobId: string, hour?: number, call: Call = {}) => {
       const query = hour === undefined ? "" : `?hour=${hour}`;
       return read(`/drift/${encodeURIComponent(jobId)}${query}`, driftSchema, true, call);
+    },
+    frames: (jobId: string, hour?: number, call: Call = {}) => {
+      const query = hour === undefined ? "" : `?hour=${hour}`;
+      return read(`/drift/${encodeURIComponent(jobId)}/frames${query}`, framesSchema, true, call);
     },
     planSearch: (body: { case_id: string; at: string; teams: TeamIn[] }, call: Call = {}) =>
       write("/search/plan", planSchema, body, call),
