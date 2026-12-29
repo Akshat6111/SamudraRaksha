@@ -28,6 +28,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // not the demo, which needs no account, not the drift API, which takes a token, and not files
   matcher: [
-    "/((?!_next/static|_next/image|demo|drift-api|favicon.ico|sw\\.js|.*\\.(?:svg|png|webp|json|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|demo|drift-api|serwist|favicon.ico|.*\\.(?:svg|png|webp|json|webmanifest)$).*)",
   ],
 };

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { vapidPublicKey } from "@/lib/env";
+import { registerWorker } from "@/lib/offline/register";
 
 import { isOn, turnOff, turnOn } from "./push";
 import { pushStore } from "./push-store";
@@ -29,7 +30,7 @@ export function usePush() {
         return { found: null, state: missing() };
       }
       // registered now, so that the tap can ask for permission without waiting
-      await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+      await registerWorker();
       const found = await navigator.serviceWorker.ready;
       if (Notification.permission === "denied") return { found, state: "blocked" as const };
       // with no signal this cannot be checked: show it as off, so that a tap tries again

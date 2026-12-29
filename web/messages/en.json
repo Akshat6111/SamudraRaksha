@@ -171,7 +171,9 @@
     "notFoundText": "The address may be wrong, or the page has moved.",
     "goHome": "Go to the home page",
     "demoErrorTitle": "Couldn’t load the demo",
-    "demoErrorText": "The demo data did not arrive. Check your connection and try again."
+    "demoErrorText": "The demo data did not arrive. Check your connection and try again.",
+    "offlinePageTitle": "No connection",
+    "offlinePageText": "This page was not saved on this phone. Try again when there is a signal."
   },
   "room": {
     "region": "Region",

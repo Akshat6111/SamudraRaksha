@@ -5,7 +5,10 @@ import { expect, test } from "@playwright/test";
 test("the Home Screen app files are served", async ({ page, request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest).toMatchObject({ display: "standalone", start_url: "/home" });
-  for (const path of [...manifest.icons.map((icon: { src: string }) => icon.src), "/sw.js"]) {
+  for (const path of [
+    ...manifest.icons.map((icon: { src: string }) => icon.src),
+    "/serwist/sw.js",
+  ]) {
     expect((await request.get(path)).status(), path).toBe(200);
   }
   await page.goto("/signin");

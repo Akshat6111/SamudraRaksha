@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { AREA } from "@/lib/map/colours";
 import { addDriftCanvas, type DriftView } from "@/lib/map/drift-layer";
 import { fit, type LngLat, type Padding } from "@/lib/map/geometry";
+import { mapProtocol } from "@/lib/map/protocol";
 import { seaStyle, tilesBase } from "@/lib/map/style";
 
 export type MapMarker = {
@@ -44,6 +45,8 @@ type Props = {
    */
   beach?: { points: LngLat[]; from: LngLat; text: string };
   interactive?: boolean;
+  /** the map cannot be moved or zoomed past this: there is nothing saved beyond it */
+  limit?: { bounds: [LngLat, LngLat]; minZoom: number };
   /** draw once, keep the picture, give up the graphics context */
   still?: boolean;
   onDrawn?: () => void;
@@ -57,12 +60,12 @@ let liveMaps = 0;
 let protocolAdded = false;
 
 async function loadMapLibre() {
-  const [maplibre, { Protocol }] = await Promise.all([import("maplibre-gl"), import("pmtiles")]);
+  const [maplibre, protocol] = await Promise.all([import("maplibre-gl"), mapProtocol()]);
   if (!protocolAdded) {
     maplibre.setWorkerUrl(
       new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
     );
-    maplibre.addProtocol("pmtiles", new Protocol().tile);
+    maplibre.addProtocol("pmtiles", protocol.tile);
     protocolAdded = true;
   }
   return maplibre;
@@ -166,6 +169,7 @@ export function SeaMap({
   onArrive,
   beach,
   interactive = true,
+  limit,
   still = false,
   onDrawn,
   className,
@@ -178,7 +182,7 @@ export function SeaMap({
   const driftNow = useRef(drift);
   const areaNow = useRef(area);
   const tapNow = useRef(onTap);
-  const first = useRef({ points, padding, onDrawn, onArrive, flyIn });
+  const first = useRef({ points, padding, onDrawn, onArrive, flyIn, limit });
   const arriving = useRef(false);
   const beachNow = useRef(beach);
   const beachMark = useRef<Marker>(null);
@@ -206,6 +210,10 @@ export function SeaMap({
                 first.current.padding,
               )),
           maxZoom: 11,
+          ...(first.current.limit && {
+            maxBounds: first.current.limit.bounds,
+            minZoom: first.current.limit.minZoom,
+          }),
           interactive: interactive && !still,
           attributionControl: false,
           canvasContextAttributes: { preserveDrawingBuffer: still },

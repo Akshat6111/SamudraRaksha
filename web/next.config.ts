@@ -1,3 +1,4 @@
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -9,4 +10,4 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
 };
 
-export default createNextIntlPlugin()(nextConfig);
+export default withSerwist(createNextIntlPlugin()(nextConfig));
