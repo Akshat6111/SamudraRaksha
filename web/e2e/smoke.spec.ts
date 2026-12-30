@@ -44,3 +44,14 @@ test("an unknown address shows the 404 page", async ({ page }) => {
     page.getByRole("heading", { name: "This page drifted off the chart." }),
   ).toBeVisible();
 });
+
+for (const path of ["/", "/demo", "/signin"]) {
+  test(`${path} is sent with the security headers`, async ({ request }) => {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["permissions-policy"]).toContain("geolocation=(self)");
+  });
+}
