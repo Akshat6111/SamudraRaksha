@@ -158,6 +158,7 @@ export function ReplayRoom() {
         <section className="relative order-1 h-[max(420px,62dvh)] flex-none lg:order-2 lg:h-auto">
           {current ? (
             <SeaMap
+              waitOnPhone
               label={t("replay.map", { id: current.buoy })}
               unavailableLabel={t("common.noMap")}
               className="absolute! inset-0"

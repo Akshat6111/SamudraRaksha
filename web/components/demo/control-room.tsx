@@ -260,6 +260,7 @@ export function ControlRoom({ leave }: { leave?: ReactNode }) {
           <NarrowWatch narrow={panes.narrow} onChange={setNarrow} />
           {data && points.length > 0 ? (
             <SeaMap
+              waitOnPhone
               label={mapLabel}
               unavailableLabel={t("common.noMap")}
               className="absolute! inset-0 max-lg:[&_.maplibregl-ctrl-group]:hidden max-lg:[&_.maplibregl-ctrl-top-right]:top-16"

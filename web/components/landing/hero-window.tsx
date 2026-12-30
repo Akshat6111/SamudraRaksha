@@ -14,47 +14,22 @@ import { corners, driftAt, frameAt, LAST_HOUR } from "@/lib/demo/view";
 import { stamp } from "@/lib/i18n/stamp";
 import { HERO_CASES, HOME_KM } from "@/lib/landing/demo";
 import type { LngLat } from "@/lib/map/geometry";
+import { whenMapWanted } from "@/lib/map/when-wanted";
 
 const OPEN_AT = 48;
-
-/** a phone that is never touched still gets its map after this */
-const PHONE_WAIT_MS = 8000;
-const TOUCHES = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
-
-/**
- * True when the live map should start: after the page has settled on a laptop. On a phone the map
- * is mostly below the first screen and costs seconds of a slow processor, so it waits for the first
- * touch or scroll.
- */
-function useWanted() {
-  const [wanted, setWanted] = useState(false);
-  useEffect(() => {
-    const phone = window.matchMedia("(max-width: 900px)").matches;
-    let timer: ReturnType<typeof setTimeout>;
-    const go = () => setWanted(true);
-    const wait = () => (timer = setTimeout(go, phone ? PHONE_WAIT_MS : 600));
-    if (document.readyState === "complete") wait();
-    else window.addEventListener("load", wait, { once: true });
-    if (phone) TOUCHES.forEach((type) => window.addEventListener(type, go, { passive: true }));
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("load", wait);
-      TOUCHES.forEach((type) => window.removeEventListener(type, go));
-    };
-  }, []);
-  return wanted;
-}
 
 /** The control room in a window: the same map, drift and timeline as the demo. */
 export function HeroWindow() {
   const t = useTranslations();
   const locale = useLocale();
   const narrow = useMedia("(max-width: 900px)");
-  const wanted = useWanted();
+  const [wanted, setWanted] = useState(false);
   const [data, setData] = useState<DemoData>();
   const [shown, setShown] = useState<Shown>({ p50: true, p90: true });
   const { at, playing, play, scrub } = usePlayback(LAST_HOUR, OPEN_AT);
   const hour = Math.round(at);
+
+  useEffect(() => whenMapWanted(() => setWanted(true), 600), []);
 
   useEffect(() => {
     if (!wanted) return;
@@ -66,8 +41,10 @@ export function HeroWindow() {
   const points = useMemo<LngLat[]>(() => {
     if (!forecast || !home) return [];
     const rings = forecast.frames.flatMap((f) => f.ring90);
-    return corners([...rings, forecast.fix, home, [forecast.fix[0] + 0.9, forecast.fix[1]]]);
-  }, [forecast, home]);
+    // room to the north as well, for the place names
+    const north: LngLat = narrow ? [82.2, 17.15] : [83.3, 17.75];
+    return corners([...rings, forecast.fix, home, [forecast.fix[0] + 0.9, forecast.fix[1]], north]);
+  }, [forecast, home, narrow]);
   const padding = useMemo(
     () => (narrow ? { top: 40, bottom: 110, side: 30 } : { top: 24, bottom: 96, side: 60 }),
     [narrow],
@@ -88,6 +65,7 @@ export function HeroWindow() {
         anchor: "right",
         offset: [3, 0],
       })),
+      { kind: "region", text: t("room.andhraPradesh"), at: narrow ? [82.3, 17.45] : [81.2, 17.3] },
       { kind: "water", text: t("room.bay"), at: narrow ? [82.7, 15.9] : [83.8, 15.7] },
       { kind: "boat", at: forecast.fix },
       {

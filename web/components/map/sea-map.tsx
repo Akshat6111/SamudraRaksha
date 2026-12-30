@@ -12,11 +12,12 @@ import { addDriftCanvas, type DriftView } from "@/lib/map/drift-layer";
 import { fit, type LngLat, type Padding } from "@/lib/map/geometry";
 import { mapProtocol } from "@/lib/map/protocol";
 import { seaStyle, tilesBase } from "@/lib/map/style";
+import { whenMapWanted } from "@/lib/map/when-wanted";
 import { mapWorkerUrl } from "@/lib/map/worker";
 
 export type MapMarker = {
   /** the class in globals.css */
-  kind: "town" | "water" | "boat" | "tag" | "beach" | "me";
+  kind: "town" | "region" | "water" | "boat" | "tag" | "beach" | "me";
   text?: string;
   at: LngLat;
   anchor?: PositionAnchor;
@@ -50,6 +51,8 @@ type Props = {
   limit?: { bounds: [LngLat, LngLat]; minZoom: number };
   /** draw once, keep the picture, give up the graphics context */
   still?: boolean;
+  /** on a phone, leave the map until the first touch or scroll; decided when the map is made */
+  waitOnPhone?: boolean;
   onDrawn?: () => void;
   className?: string;
 };
@@ -179,6 +182,7 @@ export function SeaMap({
   interactive = true,
   limit,
   still = false,
+  waitOnPhone = false,
   onDrawn,
   className,
 }: Props) {
@@ -190,7 +194,7 @@ export function SeaMap({
   const driftNow = useRef(drift);
   const areaNow = useRef(area);
   const tapNow = useRef(onTap);
-  const first = useRef({ points, padding, onDrawn, onArrive, flyIn, limit });
+  const first = useRef({ points, padding, onDrawn, onArrive, flyIn, limit, waitOnPhone });
   const arriving = useRef(false);
   const beachNow = useRef(beach);
   const beachMark = useRef<Marker>(null);
@@ -335,9 +339,11 @@ export function SeaMap({
       beachMark.current.setLngLat(hit).getElement().textContent = wanted!.text;
     }
 
-    start(node);
+    const stopWaiting = first.current.waitOnPhone ? whenMapWanted(() => start(node)) : undefined;
+    if (!stopWaiting) start(node);
 
     return () => {
+      stopWaiting?.();
       cancelAnimationFrame(spin);
       clearTimeout(takeOff);
       arriving.current = false;

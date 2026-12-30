@@ -236,6 +236,12 @@
   background: var(--color-blue);
   box-shadow: 0 0 0 12px var(--color-blue-a28);
 }
+.mk-region {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-region-label);
+}
 .mk-water {
   font-size: 14px;
   letter-spacing: 0.12em;
