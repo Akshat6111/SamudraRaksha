@@ -1,5 +1,5 @@
 # ruff: noqa: F811  (pytest fixtures are imported, then named as arguments)
-"""The admin's rules. Where the migration is not applied yet, these tests apply it inside their own
+"""The admin's rules. Where a migration is not applied yet, these tests apply it inside their own
 transaction; everything is rolled back either way.
 
 Run from the repo root:  api/.venv/Scripts/python -m pytest supabase/tests/test_admin.py
@@ -20,7 +20,12 @@ from psycopg.errors import (
 from test_control import acting
 from test_rls import changed, one, seen, side, signed_in, user
 
-MIGRATION = ROOT / "supabase" / "migrations" / "20261230000200_admin_manage.sql"
+MIGRATIONS = ROOT / "supabase" / "migrations"
+# each file, with a query that finds something it adds
+ADDS = {
+    "20261230000200_admin_manage.sql": "to_regprocedure('public.admin_people()')",
+    "20261230000300_hold_while_out.sql": "to_regprocedure('private.is_boat_busy(uuid)')",
+}
 
 
 @pytest.fixture(scope="module")
@@ -33,13 +38,9 @@ def db() -> Iterator[psycopg.Connection]:
     try:
         # never wait behind the live app's own locks, and never make it wait long behind ours
         conn.execute("set local lock_timeout = '5s'")
-        applied = one(
-            conn,
-            "select count(*) from information_schema.columns where table_schema = 'public' "
-            "and table_name = 'profiles' and column_name = 'disabled_role'",
-        )
-        if not applied:
-            conn.execute(MIGRATION.read_text(encoding="utf-8"))
+        for file, added in ADDS.items():
+            if one(conn, f"select {added}") is None:
+                conn.execute((MIGRATIONS / file).read_text(encoding="utf-8"))
         yield conn
     finally:
         conn.rollback()
@@ -313,3 +314,46 @@ def test_a_disabled_person_writes_nothing(db: psycopg.Connection, world: SimpleN
         "update public.trips set status = 'cancelled' where boat_id = %s",
     ):
         assert changed(db, mine.fisher, query, mine.boat) == 0
+
+
+ROLE = "select public.admin_update_profile(%s, 'Name', %s, null)"
+MOVE = "select public.admin_save_boat(%s, %s, %s, %s, 'Fibre, outboard')"
+
+
+@pytest.mark.parametrize("who", ["fisher", "family", "officer", "searcher"])
+def test_no_role_change_while_in_an_open_case(
+    db: psycopg.Connection, world: SimpleNamespace, who: str
+) -> None:
+    person = getattr(world.a, who)
+    now = role_of(db, person)
+    refused(db, world.admin, ObjectNotInPrerequisiteState, ROLE, person, "public")
+    acting(db, world.admin, ROLE, person, now)  # other details may still be edited
+    settle(db, world.a)
+    acting(db, world.admin, ROLE, person, "public")
+    assert role_of(db, person) == "public"
+
+
+@pytest.mark.parametrize(
+    ("trip", "case"), [("at_sea", "closed"), ("overdue", "closed"), ("returned", "open")]
+)
+def test_no_new_owner_while_the_boat_is_out_or_searched_for(
+    db: psycopg.Connection, world: SimpleNamespace, trip: str, case: str
+) -> None:
+    mine = world.a
+    other = user(db, "fisher")
+    db.execute("update public.trips set status = %s where id = %s", (trip, mine.trip))
+    db.execute("update public.cases set status = %s where trip_id = %s", (case, mine.trip))
+    refused(
+        db,
+        world.admin,
+        ObjectNotInPrerequisiteState,
+        MOVE,
+        mine.boat,
+        "MOVE-1",
+        other,
+        mine.harbour,
+    )
+    acting(db, world.admin, MOVE, mine.boat, "MOVE-1", mine.fisher, mine.harbour)
+    settle(db, mine)
+    acting(db, world.admin, MOVE, mine.boat, "MOVE-1", other, mine.harbour)
+    assert one(db, "select owner_id::text from public.boats where id = %s", mine.boat) == other
