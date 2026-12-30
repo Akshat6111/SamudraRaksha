@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from main import create_app
 from service.auth import Verifier
+from service.rate_limit import PER_DEMO_LOGIN, PER_PERSON, WINDOW_S, RateLimiter
 from service.settings import Settings
 from service.store import Case, MemoryStore
 from sim.forcing import Forcing
@@ -22,8 +23,8 @@ EVERYWHERE = [[5, 75], [5, 95], [15, 95], [15, 75]]
 TEAM = {"name": "boat 1", "speed_kmh": 20, "hours": 5, "sweep_width_km": 1}
 
 
-def auth(user: str = "ctl") -> dict:
-    claims = {"sub": user, "aud": "authenticated", "iss": f"{URL}/auth/v1"}
+def auth(user: str = "ctl", email: str = "") -> dict:
+    claims = {"sub": user, "email": email, "aud": "authenticated", "iss": f"{URL}/auth/v1"}
     claims["exp"] = int(time.time()) + 600
     return {"Authorization": f"Bearer {jwt.encode(claims, SECRET, 'HS256')}"}
 
@@ -306,3 +307,39 @@ def test_a_report_can_be_sent_without_asking_for_the_map(api: TestClient) -> Non
     with_map = update(api, sorties=[found_nothing]).json()  # the same report again
     assert brief["warnings"] == with_map["warnings"]
     assert with_map["cells"]["features"]
+
+
+def start(api: TestClient, head: dict) -> object:
+    return api.post("/drift", json={"case_id": "c1", "hours": 24}, headers=head)
+
+
+@pytest.mark.parametrize(
+    ("email", "limit"),
+    [("", PER_PERSON), ("demo-controller@example.com", PER_DEMO_LOGIN)],
+)
+def test_drift_runs_are_limited_per_account(api: TestClient, email: str, limit: int) -> None:
+    api.app.state.store.roles["other"] = "controller"
+    head = auth(email=email)
+    assert {start(api, head).status_code for _ in range(limit)} == {202}
+    refused = start(api, head)
+    assert refused.status_code == 429 and "too many drift runs" in refused.json()["detail"]
+    assert 0 < int(refused.headers["Retry-After"]) <= WINDOW_S
+    assert start(api, auth("other")).status_code == 202
+
+
+def test_drift_is_allowed_again_after_the_window(api: TestClient) -> None:
+    now = [0.0]
+    api.app.state.limiter = RateLimiter(clock=lambda: now[0])
+    for _ in range(PER_PERSON):
+        start(api, auth())
+    now[0] = WINDOW_S - 1
+    assert start(api, auth()).status_code == 429
+    now[0] = WINDOW_S
+    assert start(api, auth()).status_code == 202
+
+
+def test_a_run_that_cannot_start_is_not_counted(api: TestClient) -> None:
+    for _ in range(PER_PERSON + 1):
+        got = api.post("/drift", json={"case_id": "nope"}, headers=auth())
+        assert got.status_code == 404
+    assert start(api, auth()).status_code == 202

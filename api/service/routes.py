@@ -56,13 +56,21 @@ def health(request: Request) -> dict:
     }
 
 
-@router.post("/drift", status_code=202, dependencies=[controller])
-def start_drift(body: DriftRequest, request: Request) -> dict:
+@router.post("/drift", status_code=202)
+def start_drift(body: DriftRequest, request: Request, user: User = controller) -> dict:
     store: Store = request.app.state.store
     case = store.get_case(body.case_id)
     if case is None:
         raise HTTPException(404, "no such case")
-    job = store.enqueue(body.case_id, body.hours or _default_hours(case))
+    hours = body.hours or _default_hours(case)
+    wait = request.app.state.limiter.take(user)
+    if wait is not None:
+        raise HTTPException(
+            429,
+            f"too many drift runs; try again in {math.ceil(wait / 60)} min",
+            headers={"Retry-After": str(wait)},
+        )
+    job = store.enqueue(body.case_id, hours)
     request.app.state.worker.wake()
     return {"job_id": job.id, "status": job.status, "hours": job.hours}
 

@@ -19,6 +19,8 @@ export function useProblemText() {
           return t("problemSignedOut");
         case "notAllowed":
           return t("problemNotAllowed");
+        case "busy":
+          return t("problemBusy");
         case "refused":
           return t("problemRefused", { detail: error.detail });
         default:

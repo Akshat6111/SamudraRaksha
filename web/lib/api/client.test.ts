@@ -55,6 +55,7 @@ describe("errors", () => {
     [403, "notAllowed"],
     [404, "refused"],
     [422, "refused"],
+    [429, "busy"],
     [500, "failed"],
   ])("calls HTTP %i %s", (status, expected) => {
     expect(errorFor(status, "why").problem).toBe(expected);

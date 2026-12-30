@@ -18,6 +18,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from service.auth import Verifier
 from service.bucket import FORCING_BUCKET, FORCING_FILE, Bucket, SupabaseBucket
 from service.postgres_store import PostgresStore
+from service.rate_limit import RateLimiter
 from service.results import Results
 from service.routes import router
 from service.settings import Settings
@@ -58,6 +59,7 @@ def create_app(
     app.state.store = store
     app.state.results = results
     app.state.worker = worker
+    app.state.limiter = RateLimiter()
     app.state.verifier = verifier or Verifier.from_settings(settings)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     if settings.cors_origins:

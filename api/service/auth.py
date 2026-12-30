@@ -27,6 +27,7 @@ class User:
 
     id: str
     role: str
+    email: str = ""  # from the signed token
 
 
 class Verifier:
@@ -46,8 +47,8 @@ class Verifier:
             return None
         return cls(settings.supabase_url, settings.jwt_secret)
 
-    def user_id(self, token: str) -> str:
-        """The token's subject; raises ``jwt.PyJWTError`` if the token cannot be trusted."""
+    def claims(self, token: str) -> dict:
+        """The token's claims; raises ``jwt.PyJWTError`` if the token cannot be trusted."""
         algorithm = jwt.get_unverified_header(token).get("alg")
         # the key and the allowed algorithms are chosen together, so one cannot pose as the other
         if algorithm == SECRET_ALGORITHM and self.secret:
@@ -66,7 +67,7 @@ class Verifier:
             leeway=CLOCK_LEEWAY_S,
             options={"require": ["exp", "sub", "aud", "iss"]},
         )
-        return claims["sub"]
+        return claims
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -88,15 +89,16 @@ def require_role(*roles: str) -> Callable[..., User]:
         if credentials is None:
             raise _unauthorised("sign in first")
         try:
-            user_id = verifier.user_id(credentials.credentials)
+            claims = verifier.claims(credentials.credentials)
         except jwt.PyJWKClientConnectionError:
             raise HTTPException(503, "cannot reach the login service; try again") from None
         except jwt.PyJWTError:
             raise _unauthorised("the sign-in is not valid or has expired") from None
+        user_id = claims["sub"]
         role = request.app.state.store.role_of(user_id)
         if role not in roles:
             raise HTTPException(403, "your role cannot do this")
-        return User(user_id, role)
+        return User(user_id, role, claims.get("email") or "")
 
     return check
 

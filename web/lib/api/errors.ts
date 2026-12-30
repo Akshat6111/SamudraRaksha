@@ -1,9 +1,10 @@
 /**
  * Why a call failed, in the terms a screen needs:
  * waking = the free server has not started yet; offline = this device has no network;
- * refused = the server understood and said no (see detail).
+ * refused = the server understood and said no (see detail); busy = asked too often.
  */
-export type ApiProblem = "waking" | "offline" | "signedOut" | "notAllowed" | "refused" | "failed";
+export type ApiProblem =
+  "waking" | "offline" | "signedOut" | "notAllowed" | "busy" | "refused" | "failed";
 
 export class ApiError extends Error {
   constructor(
@@ -38,6 +39,7 @@ export function errorFor(status: number, detail: string): ApiError {
   }
   if (status === 401) return new ApiError("signedOut", detail, status);
   if (status === 403) return new ApiError("notAllowed", detail, status);
+  if (status === 429) return new ApiError("busy", detail, status);
   if ([404, 409, 410, 422].includes(status)) return new ApiError("refused", detail, status);
   return new ApiError("failed", detail, status);
 }

@@ -343,6 +343,7 @@
     "problemOffline": "This computer is offline.",
     "problemSignedOut": "You are signed out. Sign in again.",
     "problemNotAllowed": "This account may not do that.",
+    "problemBusy": "Too many drift runs in a short time. Wait a few minutes and try again.",
     "problemRefused": "The drift service refused: {detail}",
     "problemFailed": "That did not work. Try again.",
     "loadFailed": "Could not load the control room.",
