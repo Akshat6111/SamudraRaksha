@@ -20,9 +20,8 @@ import { TITLE, WINDOW, WRAP } from "./layout";
 import { Planner } from "./planner";
 import { TripRegister } from "./trip-register";
 
-const CARD = "bg-wash rounded-card flex flex-col overflow-hidden px-4 pt-6 lg:px-8 lg:pt-8";
-const UI =
-  "border-line flex-1 rounded-t-2xl border border-b-0 bg-white p-4 shadow-sheet lg:p-[22px]";
+const CARD = "bg-wash rounded-card flex flex-col overflow-hidden px-4 py-6 lg:px-8 lg:py-8";
+const UI = "border-line flex-1 rounded-2xl border bg-white p-4 shadow-sheet lg:p-[22px]";
 const H3 = "mb-1.5 text-2xl font-semibold tracking-tight";
 const BOAT = "DEMO-007";
 
@@ -101,7 +100,7 @@ export async function HowSection() {
         <article data-reveal data-lift className={CARD}>
           <h3 className={H3}>{t("registerTitle")}</h3>
           <p className="text-grey mb-6">{t("registerText")}</p>
-          <div className={`${UI} flex flex-col pb-6`}>
+          <div className={`${UI} flex flex-col`}>
             <TripRegister towns={towns(["Kakinada", "Uppada"])} />
           </div>
         </article>
