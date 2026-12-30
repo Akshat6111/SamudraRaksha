@@ -109,6 +109,8 @@
 | 2026-12-30 | The sea forecast is a new table that only the job writes, filled every 6 hours by its own workflow | The website decides the level, so the age check also works while a page stays open |
 | 2026-12-30 | The thresholds are one JSON file, `web/lib/sea/thresholds.json`, read by the website and by the job's dry-run table | One place to change; both are tested on the same cases |
 | 2026-12-30 | The real card says "Not an official warning" inside the coloured panel as well as with the links | On a small phone the links are below the first screen |
+| 2026-12-31 | `POST /drift` is limited to 10 runs per account in 10 minutes, and 60 for the shared demo logins (`demo-*@example.com`) | Demo logins are shared by many visitors. Counting per visitor would rely on a forwarded address, which anyone calling Render directly can fake |
+| 2026-12-31 | No full content-security policy yet; only `frame-ancestors 'none'` | A wrong policy stops the map's workers and tiles; it needs testing on the deployed site |
 
 ## Sea-risk thresholds (Step 3.7)
 
@@ -140,3 +142,19 @@ we found no cut-off numbers for it and do not copy it.
 **The card does not include** official or cyclone warnings, lightning, sudden squalls, fog or the
 harbour mouth. No free official warnings feed was found. The thresholds have not been tested
 against incidents at sea, and the forecasts have not been checked against measurements here.
+
+## Security checklist (Step 4.4)
+
+Checked on the night of 30 Dec 2026. A box is ticked only if it was checked then.
+
+- [x] Row-level security is on for all 18 public tables of the live database (read-only query).
+- [x] The photo bucket takes only JPEG up to 2 MB; `sightings`, `forcing` and `drift-results` are private, `map` is public map files only.
+- [x] No secret from `.env` is in git history or in the built browser files. No env file except the two examples was ever committed. (`VAPID_SUBJECT` is in history on purpose: a public web address written in `scripts/push_setup.py`.)
+- [x] The leaked Supabase secret key was replaced and the legacy keys disabled (Step A).
+- [x] `POST /drift` is rate limited (tests in `api/tests/test_api.py`). **Live only after a push redeploys Render.**
+- [x] Security headers: no framing, no type sniffing, referrer policy, camera and location for this site only (`web/e2e/smoke.spec.ts`). **Live only after the Vercel deploy.**
+- [x] `npm audit`: nothing high or critical; 2 moderate (`semver` inside `@serwist/turbopack`, no fix available).
+- [ ] The secret key is set only where it is needed: look at the Render, GitHub and Vercel settings. Vercel must never get it.
+- [ ] Run the live database tests again (`supabase/tests`, `api/tests/test_postgres_*.py`); they write rows, so they were not run.
+
+Known limits: the drift limit is kept in memory, so a restart clears it; other API calls are not limited; there is no full content-security policy.
