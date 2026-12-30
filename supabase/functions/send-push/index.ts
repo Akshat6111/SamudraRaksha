@@ -39,7 +39,10 @@ function env(name: string): string {
 
 function secretKey(): string {
   const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
-  return keys ? JSON.parse(keys).default : env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!keys) return env("SUPABASE_SERVICE_ROLE_KEY");
+  // "server" replaces "default", which leaked and is deleted
+  const all = JSON.parse(keys);
+  return all.server ?? all.default;
 }
 
 async function sameToken(given: string, wanted: string): Promise<boolean> {
