@@ -280,14 +280,20 @@ Env vars: Supabase URL + publishable key, API URL, Web Push public key. Add the 
 - Every API error is shown to the user in plain words; no silent failures.
 ✅ After 20 min idle, the first drift still succeeds, with the banner shown.
 
+**Outcome (31 Dec 2026):** sign-in and the control room wake the server early, the notice shows above every tab, and failed loads say so. Tested with a fake sleeping server. **Still open:** the 20-minute idle check on the real server (it writes a live job).
+
 ### Step 4.3 🟥 Tests + CI
 - GitHub Action on push: `pytest` (ml + api), `tsc --noEmit`, `eslint`, Playwright smoke test (login as controller → open demo case → run drift → map shows cells).
 ✅ CI green.
+
+**Outcome (31 Dec 2026):** `.github/workflows/ci.yml` runs ruff, pytest, prettier, typecheck, ESLint, unit tests, the build and a browser smoke test on `/demo` and public pages. The "sign in, run drift" test stays run-by-hand, because it writes to the live database. Its commands passed in a clean clone on the laptop. **Still open:** "CI green" needs a push; add the repository variable `NEXT_PUBLIC_SUPABASE_URL` for the map test.
 
 ### Step 4.4 🟥 Security pass
 RLS for every table, service key only on Render/Actions, rate-limit `/drift` per user, file-type and size check on photo uploads, no secrets in git (`git log -p | grep -i key` check).
 - Rotate the Supabase secret key, then update `.env`, the GitHub secret `SUPABASE_SECRET_KEY` and the API host.
 ✅ Checklist in `docs/DECISIONS.md` all ticked.
+
+**Outcome (31 Dec 2026):** checklist in `docs/DECISIONS.md`, two items left for the dashboards and the live database tests.
 
 ### Step 4.5 🟥 README + demo video
 - README: problem (Kerala's official death/missing numbers; phones lose signal 12–15 km out), what it does, architecture diagram, **evaluation table**, honest limits, how to run, credits (NOAA, Open-Meteo, Copernicus Marine currents and wind, OpenStreetMap/Protomaps, OpenDrift/USCG).
