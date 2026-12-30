@@ -2,8 +2,9 @@
 -- them without deleting. Writes go only through these functions, which check the role and write
 -- the audit log. New logins are not covered: making one needs the Auth admin API.
 
--- A disabled person is given the role 'public', so every existing check (policies, functions and
--- the drift API) refuses them with no change of its own. Enabling gives the old role back.
+-- A disabled person is given the role 'public', which the drift API and the role checks refuse.
+-- Rules that only ask "is this row yours" do not look at the role, so the end of this file also
+-- shuts a disabled account out of every table. Enabling gives the old role back.
 alter table public.profiles add column disabled_role public.app_role;
 alter table public.boats add column disabled_at timestamptz;
 alter table public.harbours add column disabled_at timestamptz;
@@ -35,6 +36,43 @@ language sql security definer set search_path = '' as $$
   values (auth.uid(), action, item::text, reason)
 $$;
 
+-- At sea, or part of a search that is still open: taking their access away could stop a boat
+-- reporting back safe, or a search hearing from them.
+create function private.is_busy(who uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.trips t join public.boats b on b.id = t.boat_id
+    where b.owner_id = who and t.status in ('at_sea', 'overdue')
+  ) or exists (
+    select 1 from public.cases c
+    left join public.trips t on t.id = c.trip_id
+    left join public.boats b on b.id = t.boat_id
+    where c.status = 'open' and (
+      b.owner_id = who
+      or exists (
+        select 1 from public.boat_family f where f.boat_id = b.id and f.user_id = who
+      )
+      or exists (
+        select 1 from public.profiles p
+        where p.id = who and p.role = 'harbour_officer' and p.harbour_id = t.harbour_id
+      )
+      or exists (
+        select 1 from public.assignments a
+        join public.team_members m on m.team_id = a.team_id
+        where a.case_id = c.id and a.status <> 'cancelled' and m.user_id = who
+      )
+      or exists (
+        select 1 from public.sightings s where s.case_id = c.id and s.reported_by = who
+      )
+      or exists (
+        select 1 from public.search_sorties s where s.case_id = c.id and s.reported_by = who
+      )
+      or exists (select 1 from public.sweeps s where s.case_id = c.id and s.reported_by = who)
+      or exists (select 1 from public.audit_log l where l.case_id = c.id and l.actor = who)
+    )
+  )
+$$;
+
 create function public.admin_update_profile(
   user_id uuid, name text, role public.app_role, harbour_id uuid
 ) returns void language plpgsql security definer set search_path = '' as $$
@@ -46,6 +84,11 @@ begin
   for update;
   if person.id is null or role is null or char_length(coalesce(name, '')) > 100 then
     raise exception 'unknown person, no role or too long a name' using errcode = '22023';
+  end if;
+  -- only the database (the seed) makes an admin
+  if admin_update_profile.role = 'admin'
+    and coalesce(person.disabled_role, person.role) <> 'admin' then
+    raise exception 'the admin role cannot be given here' using errcode = '42501';
   end if;
   -- the last admin must not be able to lock the page for good
   if person.id = auth.uid() and admin_update_profile.role <> 'admin' then
@@ -77,6 +120,9 @@ begin
   end if;
   if disabled = (person.disabled_role is not null) then
     return;
+  end if;
+  if disabled and private.is_busy(person.id) then
+    raise exception 'this person has an open trip or case' using errcode = '55000';
   end if;
   if disabled then
     update public.profiles set disabled_role = role, role = 'public' where id = person.id;
@@ -218,9 +264,69 @@ end $$;
 create trigger refuse_disabled_trip before insert on public.trips
 for each row execute function private.refuse_disabled_trip();
 
+create function private.is_active() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not exists (
+    select 1 from public.profiles where id = auth.uid() and disabled_role is not null
+  )
+$$;
+
+-- A restrictive policy must pass on top of every other one. Harbours stay readable: they are
+-- public, to signed-out visitors too.
+do $$
+declare
+  name text;
+begin
+  for name in
+    select tablename from pg_catalog.pg_tables
+    where schemaname = 'public' and rowsecurity and tablename <> 'harbours'
+  loop
+    execute format(
+      'create policy active_only on public.%I as restrictive for all to authenticated '
+      'using (private.is_active()) with check (private.is_active())', name
+    );
+  end loop;
+end $$;
+create policy active_only on storage.objects as restrictive for all to authenticated
+  using (private.is_active()) with check (private.is_active());
+
+-- The one function that writes on "you reported it" alone, so no policy or role check stops it.
+create or replace function public.attach_photo(case_id uuid, sighting_id text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  path text := case_id::text || '/' || sighting_id || '.jpg';
+  found_row public.sightings;
+begin
+  select * into found_row from public.sightings s
+  where s.case_id = attach_photo.case_id and s.id = attach_photo.sighting_id
+    and s.reported_by = auth.uid() and private.is_active();
+  if not found then
+    raise exception 'no such sighting of yours' using errcode = '42501';
+  end if;
+  if found_row.photo_path is not null or found_row.withdrawn_at is not null then
+    return;
+  end if;
+  if not exists (
+    select 1 from storage.objects o where o.bucket_id = 'sightings' and o.name = path
+  ) then
+    raise exception 'the photo has not been uploaded' using errcode = '22023';
+  end if;
+  update public.sightings s set photo_path = path
+  where s.case_id = attach_photo.case_id and s.id = attach_photo.sighting_id;
+end $$;
+
+-- lets the website say why a disabled person sees nothing
+create function public.account_disabled() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not private.is_active()
+$$;
+
 revoke all on function
-  private.require_admin(), private.log_admin(text, uuid, text), private.refuse_disabled_trip()
+  private.require_admin(), private.log_admin(text, uuid, text), private.refuse_disabled_trip(),
+  private.is_busy(uuid)
 from public, anon, authenticated;
+revoke all on function private.is_active(), public.account_disabled() from public, anon;
+grant execute on function private.is_active(), public.account_disabled() to authenticated;
 revoke all on function
   public.admin_update_profile(uuid, text, public.app_role, uuid),
   public.admin_set_person_disabled(uuid, boolean), public.admin_people(),

@@ -13,7 +13,8 @@
     "coming": "Coming in Step {step}",
     "noMap": "Map unavailable.",
     "comingLater": "Coming later.",
-    "noScreen": "This account has no screen yet."
+    "noScreen": "This account has no screen yet.",
+    "accountDisabled": "This account is disabled."
   },
   "status": {
     "overdue": "Late",

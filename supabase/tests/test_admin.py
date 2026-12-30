@@ -11,9 +11,14 @@ from types import SimpleNamespace
 import psycopg
 import pytest
 from local_env import ROOT, require
-from psycopg.errors import CheckViolation, InsufficientPrivilege, InvalidParameterValue
+from psycopg.errors import (
+    CheckViolation,
+    InsufficientPrivilege,
+    InvalidParameterValue,
+    ObjectNotInPrerequisiteState,
+)
 from test_control import acting
-from test_rls import one, seen, side, signed_in, user
+from test_rls import changed, one, seen, side, signed_in, user
 
 MIGRATION = ROOT / "supabase" / "migrations" / "20261230000200_admin_manage.sql"
 
@@ -62,6 +67,12 @@ def refused(db: psycopg.Connection, who: str, error: type, query: str, *args: ob
         acting(db, who, query, *args)
 
 
+def settle(db: psycopg.Connection, mine: SimpleNamespace) -> None:
+    """Bring the boat in and close its case, so that its people may be disabled."""
+    db.execute("update public.trips set status = 'returned' where id = %s", (mine.trip,))
+    db.execute("update public.cases set status = 'closed' where id = %s", (mine.case,))
+
+
 DISABLE = "select public.admin_set_person_disabled(%s, %s)"
 BOAT = "select public.admin_save_boat(%s, %s, %s, %s, 'Fibre, outboard')"
 HARBOUR = "select public.admin_save_harbour(%s, %s, 'Odisha', %s, %s, '+91 00000 00101')"
@@ -104,6 +115,7 @@ def test_disabling_takes_access_away_and_enabling_gives_it_back(
     db: psycopg.Connection, world: SimpleNamespace
 ) -> None:
     officer = world.a.officer
+    settle(db, world.a)
     assert seen(db, officer, "trips", "id") == {world.a.trip}
     acting(db, world.admin, DISABLE, officer, True)
     assert role_of(db, officer) == "public"
@@ -117,6 +129,7 @@ def test_disabling_takes_access_away_and_enabling_gives_it_back(
 def test_an_edit_does_not_enable_a_disabled_person(
     db: psycopg.Connection, world: SimpleNamespace
 ) -> None:
+    settle(db, world.a)
     acting(db, world.admin, DISABLE, world.a.searcher, True)
     acting(
         db,
@@ -171,3 +184,132 @@ def test_no_new_trip_for_a_disabled_boat_or_harbour(
     refused(db, world.a.fisher, CheckViolation, start, world.a.boat, world.a.harbour)
     acting(db, world.admin, f"select public.{call}(%s, false)", getattr(world.a, item))
     assert acting(db, world.a.fisher, start, world.a.boat, world.a.harbour)
+
+
+@pytest.mark.parametrize("who", ["fisher", "family", "officer", "searcher"])
+def test_nobody_in_an_open_case_can_be_disabled(
+    db: psycopg.Connection, world: SimpleNamespace, who: str
+) -> None:
+    person = getattr(world.a, who)
+    refused(db, world.admin, ObjectNotInPrerequisiteState, DISABLE, person, True)
+    settle(db, world.a)
+    acting(db, world.admin, DISABLE, person, True)
+    assert role_of(db, person) == "public"
+
+
+@pytest.mark.parametrize("status", ["at_sea", "overdue"])
+def test_a_fisher_with_a_boat_out_cannot_be_disabled(
+    db: psycopg.Connection, world: SimpleNamespace, status: str
+) -> None:
+    settle(db, world.a)
+    db.execute("update public.trips set status = %s where id = %s", (status, world.a.trip))
+    db.execute("update public.cases set status = 'closed' where trip_id = %s", (world.a.trip,))
+    refused(db, world.admin, ObjectNotInPrerequisiteState, DISABLE, world.a.fisher, True)
+
+
+def test_the_admin_role_cannot_be_given(db: psycopg.Connection, world: SimpleNamespace) -> None:
+    update = "select public.admin_update_profile(%s, 'Name', 'admin', null)"
+    refused(db, world.admin, InsufficientPrivilege, update, world.a.family)
+    refused(
+        db,
+        world.admin,
+        InsufficientPrivilege,
+        "update public.profiles set role = 'admin' where id = %s returning id",
+        world.a.family,
+    )
+    # an admin keeping the role can still be edited
+    other = user(db, "admin")
+    acting(db, world.admin, update, other)
+    assert role_of(db, other) == "admin"
+
+
+def test_a_disabled_account_reads_nothing(db: psycopg.Connection, world: SimpleNamespace) -> None:
+    settle(db, world.a)
+    mine = world.a
+    before = {
+        (mine.fisher, "boats"),
+        (mine.fisher, "profiles"),
+        (mine.family, "alerts"),
+        (mine.family, "profiles"),
+        (mine.searcher, "sightings"),
+        (mine.searcher, "search_sorties"),
+    }
+    for who, table in before:
+        assert seen(db, who, table, "1"), table
+    for who in (mine.fisher, mine.family, mine.officer, mine.searcher):
+        acting(db, world.admin, DISABLE, who, True)
+        with signed_in(db, who):
+            assert db.execute("select public.account_disabled()").fetchone() == (True,)
+            tables = db.execute(
+                "select tablename from pg_tables where schemaname = 'public' "
+                "and tablename <> 'harbours' "
+                "and has_table_privilege(format('public.%I', tablename), 'select')"
+            ).fetchall()
+            for (table,) in tables:
+                assert db.execute(f"select count(*) from public.{table}").fetchone() == (0,), table
+
+
+def test_every_table_and_the_photos_shut_out_disabled_accounts(db: psycopg.Connection) -> None:
+    missing = db.execute(
+        "select tablename from pg_tables t where schemaname = 'public' and tablename <> 'harbours' "
+        "and not exists (select 1 from pg_policies p where p.schemaname = 'public' "
+        "and p.tablename = t.tablename and p.policyname = 'active_only' "
+        "and p.permissive = 'RESTRICTIVE')"
+    ).fetchall()
+    assert missing == []
+    assert one(
+        db,
+        "select count(*) from pg_policies where schemaname = 'storage' "
+        "and tablename = 'objects' and policyname = 'active_only' and permissive = 'RESTRICTIVE'",
+    )
+
+
+def test_a_disabled_person_writes_nothing(db: psycopg.Connection, world: SimpleNamespace) -> None:
+    mine = world.a
+    settle(db, mine)
+    for who in (mine.fisher, mine.family, mine.searcher):
+        acting(db, world.admin, DISABLE, who, True)
+    refused(
+        db,
+        mine.searcher,
+        InsufficientPrivilege,
+        "select public.attach_photo(%s, %s)",
+        mine.case,
+        mine.report,
+    )
+    refused(
+        db,
+        mine.searcher,
+        InsufficientPrivilege,
+        "insert into storage.objects (bucket_id, name) values ('sightings', %s) returning id",
+        f"{mine.case}/{mine.report}.jpg",
+    )
+    refused(
+        db,
+        mine.family,
+        InsufficientPrivilege,
+        "select public.report_problem(%s, 'no_contact', '')",
+        mine.trip,
+    )
+    refused(
+        db,
+        mine.fisher,
+        InsufficientPrivilege,
+        "insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) "
+        "values (%s, 'https://example.com/x', 'k', 'a') returning user_id",
+        mine.fisher,
+    )
+    refused(
+        db,
+        mine.fisher,
+        InsufficientPrivilege,
+        "insert into public.boats (owner_id, harbour_id, reg_no) values (%s, %s, 'D-1') "
+        "returning id",
+        mine.fisher,
+        mine.harbour,
+    )
+    for query in (
+        "update public.boats set name = 'x' where id = %s",
+        "update public.trips set status = 'cancelled' where boat_id = %s",
+    ):
+        assert changed(db, mine.fisher, query, mine.boat) == 0

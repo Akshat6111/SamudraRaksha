@@ -5,12 +5,12 @@ import { Brand } from "@/components/ui/brand";
 import { requireRole } from "@/lib/auth/account";
 
 export default async function NoAccessPage() {
-  await requireRole("public");
+  const account = await requireRole("public");
   const t = await getTranslations("common");
   return (
     <main className="mx-auto grid max-w-md justify-items-start gap-4 p-6">
       <Brand />
-      <p>{t("noScreen")}</p>
+      <p>{t(!account.demo && account.disabled ? "accountDisabled" : "noScreen")}</p>
       <SignOutButton />
     </main>
   );

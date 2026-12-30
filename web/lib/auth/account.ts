@@ -11,7 +11,7 @@ import { isRole, redirectFor, type Role } from "./roles";
 
 /** A demo visitor has no id, so nothing can be read or written in their name. */
 export type Account =
-  | { demo: false; id: string; role: Role; name: string }
+  | { demo: false; id: string; role: Role; name: string; disabled?: true }
   | { demo: true; id: null; role: DemoRole; name: "" };
 
 /**
@@ -32,6 +32,13 @@ export const getAccount = cache(async (): Promise<Account | null> => {
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`cannot read the profile: ${error.message}`);
+  // a disabled account cannot read even its own profile, so the database is asked why
+  if (!data) {
+    const asked = await supabase.rpc("account_disabled");
+    if (asked.data === true) {
+      return { demo: false, id, role: "public", name: "", disabled: true };
+    }
+  }
   // a role this version does not know gets no screen
   return {
     demo: false,
