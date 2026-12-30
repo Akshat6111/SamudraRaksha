@@ -258,7 +258,7 @@ Still to do at this gate: the click-through on the deployed site, and the hand c
 ### Harbour officer and admin pages (30 Dec 2026)
 - `/harbour`: today's boats of the officer's harbour, read only, on the existing access rules. Checked on the live project with a late demo trip, removed afterwards.
 - `/admin`: users, boats and harbours on made-up data. A real admin account is told it is not switched on.
-- **Not applied to the live project:** `supabase/migrations/20261230000200_admin_manage.sql` (admin reads and writes, disabling, control room phone). Its 12 tests apply it inside a transaction and roll back. **The next `python scripts/db_push.py` will apply it**, so read it first. After that the screen still has to be connected to it, and adding a new login needs the Auth admin API on a server.
+- **Applied to the live project (30 Dec 2026):** `supabase/migrations/20261230000200_admin_manage.sql` (admin reads and writes, disabling, control room phone). A person with a boat out or in an open case cannot be disabled, the admin role cannot be given, and a disabled account reads and writes none of its data and sees "This account is disabled". All 145 database tests passed against live. The screen still has to be connected to it, and adding a new login needs the Auth admin API on a server. A role change or a new boat owner is not refused while a boat is out.
 
 ---
 

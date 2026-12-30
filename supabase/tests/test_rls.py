@@ -309,10 +309,11 @@ def test_every_table_has_row_level_security(db: psycopg.Connection) -> None:
     assert open_tables == []
 
 
-def test_an_admin_reads_no_more_than_their_own_profile(
+def test_an_admin_reads_people_and_boats_but_no_trips_or_cases(
     db: psycopg.Connection, world: SimpleNamespace
 ) -> None:
     admin = user(db, "admin")
-    for table in ("boats", "trips", "trip_fixes", "cases", "search_sorties", "sightings", "alerts"):
+    for table in ("trips", "trip_fixes", "cases", "search_sorties", "sightings", "alerts"):
         assert seen(db, admin, table, "1") == set(), table
-    assert seen(db, admin, "profiles", "id") == {admin}
+    assert {admin, world.a.fisher} <= seen(db, admin, "profiles", "id")
+    assert world.a.boat in seen(db, admin, "boats", "id")

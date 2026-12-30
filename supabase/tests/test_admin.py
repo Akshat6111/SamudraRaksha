@@ -1,6 +1,6 @@
 # ruff: noqa: F811  (pytest fixtures are imported, then named as arguments)
-"""The admin's rules. The migration may not be applied to the project yet, so these tests apply it
-inside their own transaction and roll everything back.
+"""The admin's rules. Where the migration is not applied yet, these tests apply it inside their own
+transaction; everything is rolled back either way.
 
 Run from the repo root:  api/.venv/Scripts/python -m pytest supabase/tests/test_admin.py
 """
