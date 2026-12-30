@@ -253,6 +253,8 @@ The 90 target is missed on `/` for phones and on the two map-first pages. There 
 
 Still to do at this gate: the click-through on the deployed site, and the hand checks (a real iPhone among them).
 
+**Fix round (30 Dec 2026), on the laptop.** On a phone the map of `/replay` and `/demo` now waits for the first touch or scroll, or 8 s. Lighthouse phone performance: `/replay` 44 → 91–92, `/demo` 43–48 → 88–89 (two runs each after). The map's work is put off, not removed. `/` read 82–85 over five runs (85 before). `npm audit`: nothing high or critical; 2 moderate (`semver` inside `@serwist/turbopack`, no fix available). 180 web unit tests and the 42 landing, replay, playback, smoke and role browser tests passed.
+
 ### Harbour officer and admin pages (30 Dec 2026)
 - `/harbour`: today's boats of the officer's harbour, read only, on the existing access rules. Checked on the live project with a late demo trip, removed afterwards.
 - `/admin`: users, boats and harbours on made-up data. A real admin account is told it is not switched on.
