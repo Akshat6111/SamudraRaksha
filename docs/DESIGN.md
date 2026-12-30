@@ -133,13 +133,21 @@ Little, slow, and never needed to understand the page.
   boat, current particles on the art, sections fading in once, a short slide for a new alert or a
   reordered list row, the phone sheet sliding.
 - On a phone the landing page's live map starts at the first touch or scroll (or after 8 s), so the
-  first screen is not slowed by it.
+  first screen is not slowed by it. Until the live map is drawn, a still picture of it without
+  labels stands in (`public/art/hero-map.webp`, made by `scripts/build-hero-poster.ts`). The
+  picture stays if the map or its tiles cannot be had.
 - The landing page adds: sections fading and rising once, the big number counting up, the bars
   growing, a soft hover lift, smooth anchor scrolling and a shadow under the stuck header. All of it
   is in `web/components/landing/motion.tsx` and one marked block of `globals.css`
   (`docs/plans/step-3.9-animations.md`). No scroll-driven animation and no moving currents.
 - `prefers-reduced-motion` stops all of it: maps open settled, nothing loops, nothing is hidden.
 - Web app libraries: Motion, AutoAnimate and at most 2 or 3 React Bits effects on public pages.
+
+## Landing page boats
+The landing page's boats have made-up names (Sri Lakshmi is the late one), and one small grey
+"Sample data" note in the window's corner says they are made up. The demo keeps its DEMO ids and
+badge. Between 768 and 1100 px the headline's lines are further apart, so the two chips stay clear
+of each other.
 
 ## Phone and laptop
 | | Laptop | Phone (900 px and below) |

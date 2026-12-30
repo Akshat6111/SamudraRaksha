@@ -53,7 +53,8 @@ type Props = {
   still?: boolean;
   /** on a phone, leave the map until the first touch or scroll; decided when the map is made */
   waitOnPhone?: boolean;
-  onDrawn?: () => void;
+  /** the first picture is on screen; ``whole`` is false if any map tiles could not be had */
+  onDrawn?: (whole: boolean) => void;
   className?: string;
 };
 
@@ -261,6 +262,11 @@ export function SeaMap({
       map.once("load", () => map && addArea(map, areaNow.current));
       map.on("click", (event) => tapNow.current?.([event.lngLat.lng, event.lngLat.lat]));
       map.on("moveend", () => tidy(node));
+      let whole = true;
+      map.on("error", (event) => {
+        console.warn("map", event.error);
+        whole = false;
+      });
       live.current = { map, maplibre };
       setReady(true);
       if (first.current.flyIn && !reducedMotion()) flyHome(map, node);
@@ -269,7 +275,7 @@ export function SeaMap({
       map.once("idle", () => {
         tidy(node);
         node.dataset.drawn = "true";
-        first.current.onDrawn?.();
+        first.current.onDrawn?.(whole);
         if (still && map && !gone) {
           live.current = null;
           freeze(map, node);

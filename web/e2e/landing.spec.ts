@@ -53,6 +53,9 @@ test("the hero window plays the demo drift", async ({ page }) => {
   await page.goto("/");
   const window = page.getByRole("region", { name: "Control room, demo" });
   await expect(window.locator("[data-drawn]")).toBeVisible({ timeout: 45_000 });
+  await expect(window.getByRole("heading", { name: "Sri Lakshmi" })).toBeVisible();
+  await expect(window.getByText("Sample data")).toBeVisible();
+  await expect(page.getByText(/DEMO-\d/)).toHaveCount(0);
   await window.getByRole("slider").fill("24");
   await expect(window.getByText("Likely area (50%) at 13 Nov, 17:30")).toBeVisible();
 });
@@ -140,8 +143,28 @@ test("on a phone the live map waits for the first touch", async ({ browser }) =>
   const hero = page.getByRole("region", { name: "Control room, demo" });
   await page.waitForTimeout(2500);
   await expect(hero.locator("[data-drawn]")).toHaveCount(0);
+  // a still picture stands in until then
+  await expect(hero.locator("[data-poster]")).toBeVisible();
   await hero.scrollIntoViewIfNeeded();
   await page.touchscreen.tap(200, 700);
   await expect(hero.locator("[data-drawn]")).toBeVisible({ timeout: 45_000 });
+  await expect(hero.locator("[data-poster]")).toHaveCount(0);
+  await context.close();
+});
+
+test("a phone keeps the still picture when the map tiles cannot be had", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.route("**/storage/v1/object/public/map/**", (route) => route.abort());
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Control room, demo" });
+  await hero.scrollIntoViewIfNeeded();
+  await page.touchscreen.tap(200, 700);
+  await expect(hero.locator("[data-drawn]")).toBeVisible({ timeout: 45_000 });
+  await expect(hero.locator("[data-poster]")).toBeVisible();
   await context.close();
 });

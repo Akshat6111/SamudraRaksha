@@ -265,7 +265,7 @@
     "inLine": "{port} · in at {time}",
     "fixLine": "{time} · {km} km from {port}",
     "likelyAt": "Likely area (50%) at {time}",
-    "demoForecast": "AI forecast · demo data",
+    "sampleData": "Sample data",
     "aiTitle": "of water to search, to reach half of the test buoys at 48 hours.",
     "areasCaption": "Each area drawn to scale as a circle on one centre. Real search areas are irregular.",
     "areasLabel": "The four search areas drawn to the same scale",

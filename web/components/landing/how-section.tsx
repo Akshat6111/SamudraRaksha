@@ -13,6 +13,7 @@ import { getTranslations } from "next-intl/server";
 
 import demo from "@/public/demo/drift.json";
 import type { DemoPlan } from "@/lib/demo/data";
+import { LATE_BOAT } from "@/lib/landing/demo";
 import type { LngLat } from "@/lib/map/geometry";
 
 import { FamilyView } from "./family-view";
@@ -23,7 +24,7 @@ import { TripRegister } from "./trip-register";
 const CARD = "bg-wash rounded-card flex flex-col overflow-hidden px-4 py-6 lg:px-8 lg:py-8";
 const UI = "border-line flex-1 rounded-2xl border bg-white p-4 shadow-sheet lg:p-[22px]";
 const H3 = "mb-1.5 text-2xl font-semibold tracking-tight";
-const BOAT = "DEMO-007";
+const BOAT = LATE_BOAT;
 
 const ALERTS = [
   ["18:00", Bell, "alertDue"],

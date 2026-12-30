@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { LATE_BOAT } from "@/lib/landing/demo";
 import { line } from "@/lib/landing/shapes";
 import type { LngLat } from "@/lib/map/geometry";
 
@@ -32,7 +33,7 @@ export function TripRegister({ towns }: { towns: { name: string; at: LngLat }[] 
   const [stage, setStage] = useState(0);
   const [state, button] = STAGES[stage];
   const rows = [
-    [p("boat"), "DEMO-007"],
+    [p("boat"), LATE_BOAT],
     [p("crew"), "4"],
     [p("backBy"), "18:00"],
   ];

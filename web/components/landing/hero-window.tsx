@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { type DemoData, loadDemo } from "@/lib/demo/data";
 import { corners, driftAt, frameAt, LAST_HOUR } from "@/lib/demo/view";
 import { stamp } from "@/lib/i18n/stamp";
-import { HERO_CASES, HOME_KM } from "@/lib/landing/demo";
+import { HERO_CASES, HOME_KM, LATE_BOAT } from "@/lib/landing/demo";
 import type { LngLat } from "@/lib/map/geometry";
 import { whenMapWanted } from "@/lib/map/when-wanted";
 
@@ -24,6 +24,7 @@ export function HeroWindow() {
   const locale = useLocale();
   const narrow = useMedia("(max-width: 900px)");
   const [wanted, setWanted] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const [data, setData] = useState<DemoData>();
   const [shown, setShown] = useState<Shown>({ p50: true, p90: true });
   const { at, playing, play, scrub } = usePlayback(LAST_HOUR, OPEN_AT);
@@ -70,7 +71,7 @@ export function HeroWindow() {
       { kind: "boat", at: forecast.fix },
       {
         kind: "tag",
-        text: t("room.lastFixTag", { boat: "DEMO-007", time: fixTime }),
+        text: t("room.lastFixTag", { boat: LATE_BOAT, time: fixTime }),
         at: forecast.fix,
         anchor: narrow ? "top-right" : "left",
         offset: narrow ? [10, 12] : [14, 0],
@@ -96,13 +97,16 @@ export function HeroWindow() {
       aria-label={t("landing.windowLabel")}
       className="text-app flex flex-col overflow-hidden rounded-xl bg-white text-left lg:h-[clamp(500px,100svh-388px,700px)]"
     >
-      <div className="border-line text-grey relative border-b px-4 py-2 text-center text-small">
+      <div className="border-line text-grey relative border-b px-4 py-2 text-center text-small max-sm:text-left">
         <span aria-hidden="true" className="absolute left-4 flex gap-[7px] max-lg:hidden">
           {[0, 1, 2].map((dot) => (
             <i key={dot} className="bg-window-dot mt-1 size-[11px] rounded-full" />
           ))}
         </span>
         {t("landing.controlRoom")}
+        <span className="text-soft absolute top-1/2 right-3 -translate-y-1/2 text-xs">
+          {t("landing.sampleData")}
+        </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(290px,30%)_1fr]">
         <aside className="border-line flex min-h-0 flex-col max-lg:order-2 max-lg:border-t lg:border-r">
@@ -141,7 +145,7 @@ export function HeroWindow() {
             ))}
           </ul>
           <div className="border-line mt-auto px-[18px] py-2.5 lg:border-t">
-            <h2 className="text-body font-semibold">DEMO-007</h2>
+            <h2 className="text-body font-semibold">{LATE_BOAT}</h2>
             <dl className="mt-1 grid gap-1.5">
               <div>
                 <dt className="text-grey text-caption">{t("room.lastFix")}</dt>
@@ -163,13 +167,12 @@ export function HeroWindow() {
                 </dd>
               </div>
             </dl>
-            <p className="text-soft mt-1 text-caption">{t("landing.demoForecast")}</p>
           </div>
         </aside>
         <div className="bg-sea-map relative min-h-0 min-w-0 max-lg:order-1 max-lg:h-[max(440px,65svh)]">
           {forecast && points.length > 0 && (
             <SeaMap
-              label={t("room.mapLabel", { boat: "DEMO-007" })}
+              label={t("room.mapLabel", { boat: LATE_BOAT })}
               unavailableLabel={t("common.noMap")}
               className="absolute! inset-0 [&_.maplibregl-ctrl-group]:hidden"
               points={points}
@@ -177,6 +180,15 @@ export function HeroWindow() {
               markers={markers}
               drift={driftAt(forecast, at, shown)}
               interactive={false}
+              onDrawn={(whole) => setDrawn(whole)}
+            />
+          )}
+          {/* phones: a still picture of the finished map until the live one is all there */}
+          {!drawn && (
+            <div
+              aria-hidden="true"
+              data-poster
+              className="absolute inset-0 bg-[url(/art/hero-map.webp)] bg-cover bg-center min-[901px]:hidden"
             />
           )}
           <Timeline
