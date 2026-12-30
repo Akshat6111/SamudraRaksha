@@ -14,6 +14,7 @@ test("the sign-in page loads", async ({ page }) => {
 
 // needs the map tiles in Supabase Storage, so it needs the network
 test("the demo control room draws the map without signing in", async ({ page }) => {
+  test.skip(process.env.NO_MAP_TILES === "1", "no project address: the map was NOT tested");
   const calls: string[] = [];
   page.on("request", (request) => calls.push(request.url()));
   await page.goto("/demo");

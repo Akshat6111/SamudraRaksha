@@ -1,0 +1,74 @@
+name: ci
+
+# Lint and tests on every push. No secrets and no live writes: database tests skip themselves,
+# and the signed-in browser tests stay run-by-hand (they write to the live project).
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            api/requirements*.txt
+            ml/requirements.txt
+      - run: pip install -r api/requirements-dev.txt -r ml/requirements.txt ruff==0.8.4
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: API tests
+        run: python -m pytest -q
+        working-directory: api
+      - name: ML tests
+        run: python -m pytest -q ml
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # The map test needs the public project address (repository variable, not a secret).
+      # Without it everything else still runs against a placeholder.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.invalid' }}
+      NO_MAP_TILES: ${{ vars.NEXT_PUBLIC_SUPABASE_URL == '' && '1' || '' }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder
+      NEXT_PUBLIC_API_URL: https://api.invalid
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      # after the build, so the secrets test also reads the files a browser downloads
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Browser smoke test (public pages and the demo)
+        run: npx playwright test smoke.spec.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-results
+          path: web/test-results/
+          retention-days: 7

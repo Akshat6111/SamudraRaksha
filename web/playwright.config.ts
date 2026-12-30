@@ -8,7 +8,8 @@ export default defineConfig({
   use: { baseURL: "http://localhost:3100" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run build && npm run start -- --port 3100",
+    // CI builds in its own step
+    command: `${process.env.CI ? "" : "npm run build && "}npm run start -- --port 3100`,
     url: "http://localhost:3100",
     reuseExistingServer: false,
     timeout: 300_000,
