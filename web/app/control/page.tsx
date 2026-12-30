@@ -1,3 +1,4 @@
+import { WakeUp } from "@/components/api/wake-up";
 import { LiveControlRoom } from "@/components/control/live/control-room";
 import { LeaveDemoButton, SignOutButton } from "@/components/auth/sign-out-button";
 import { ControlRoom } from "@/components/demo/control-room";
@@ -9,15 +10,18 @@ export default async function ControlPage() {
   // demo visitors get the made-up control room; only a real controller reaches live data
   if (account.demo) return <ControlRoom leave={<LeaveDemoButton />} />;
   return (
-    <LiveControlRoom
-      userId={account.id}
-      start={serverClock()}
-      account={
-        <>
-          <span className="text-grey max-xl:sr-only">{account.name}</span>
-          <SignOutButton />
-        </>
-      }
-    />
+    <>
+      <WakeUp />
+      <LiveControlRoom
+        userId={account.id}
+        start={serverClock()}
+        account={
+          <>
+            <span className="text-grey max-xl:sr-only">{account.name}</span>
+            <SignOutButton />
+          </>
+        }
+      />
+    </>
   );
 }

@@ -37,6 +37,13 @@ export function ReportList({
     }
   }
 
+  /** our codes in words; anything else is the drift service's own sentence */
+  function why(reason = "") {
+    if (reason === "notAllowed") return t("reasonNotAllowed");
+    if (reason === "badData" || reason === "refused") return t("reasonBadData");
+    return reason;
+  }
+
   function state(report: Report) {
     if (report.id === sendingId) return t("stateSending");
     switch (report.state) {
@@ -45,7 +52,7 @@ export function ReportList({
       case "sent":
         return t("stateSent");
       case "refused":
-        return t("stateRefused", { reason: report.reason ?? "" });
+        return t("stateRefused", { reason: why(report.reason) });
       case "radio":
         return t("stateRadio");
     }

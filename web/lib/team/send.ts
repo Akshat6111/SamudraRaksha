@@ -24,11 +24,12 @@ export function dbOutcome(error: DbError): Outcome {
   // already there: an earlier try got through but its answer did not
   if (error.code === "23505" || error.statusCode === "409") return { sent: true };
   if (error.code === "42501" || error.statusCode === "403") {
-    return { refused: error.message };
+    // a code, not the database's own words: the report list puts it into words
+    return { refused: "notAllowed" };
   }
   // 22…: bad input, 23…: a rule of the table
-  if (/^2[23]/.test(error.code ?? "")) return { refused: error.message };
-  if (error.statusCode === "413" || error.statusCode === "415") return { refused: error.message };
+  if (/^2[23]/.test(error.code ?? "")) return { refused: "badData" };
+  if (error.statusCode === "413" || error.statusCode === "415") return { refused: "badData" };
   return { retry: "failed" };
 }
 

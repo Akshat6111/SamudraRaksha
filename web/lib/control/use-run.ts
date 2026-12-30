@@ -17,7 +17,7 @@ const SETTLED_MS = 5_000;
  */
 export function useRun(jobId: string | null, reports: string | null) {
   const [run, setRun] = useState<Frames | null>(null);
-  const [problem, setProblem] = useState<ApiError | null>(null);
+  const [problem, setProblem] = useState<{ jobId: string; error: ApiError } | null>(null);
   const newest = useRef(0);
   const started = useRef(0);
 
@@ -40,7 +40,7 @@ export function useRun(jobId: string | null, reports: string | null) {
         setProblem(null);
       } catch (error) {
         if (mine !== newest.current) return;
-        setProblem(error instanceof ApiError ? error : new ApiError("failed"));
+        setProblem({ jobId, error: error instanceof ApiError ? error : new ApiError("failed") });
       }
     },
     [jobId],
@@ -64,5 +64,6 @@ export function useRun(jobId: string | null, reports: string | null) {
     if (changed && Date.now() - started.current > SETTLED_MS) void load();
   }, [jobId, reports, load]);
 
-  return { run: current, problem: current ? null : problem, load };
+  // also with a map on screen: that map may now be old
+  return { run: current, problem: problem?.jobId === jobId ? problem.error : null, load };
 }

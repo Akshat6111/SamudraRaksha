@@ -4,7 +4,6 @@ import { Phone } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
-import { WakingNotice } from "@/components/api/waking-notice";
 import { Row } from "@/components/demo/case-panel";
 import { KindBadge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -145,7 +144,6 @@ export function CaseTab({
             </p>
           )}
           <p role="status">{running && t(job.status === "queued" ? "queued" : "running")}</p>
-          <WakingNotice />
           <Button
             variant={run && !stale ? "outline" : "dark"}
             disabled={busy || running}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
+import { WakingNotice } from "@/components/api/waking-notice";
 import { CaseList, useStatusLabel } from "@/components/control/case-list";
 import { MapChip, RoomFrame } from "@/components/control/room-frame";
 import { type Shown, Timeline } from "@/components/control/timeline";
@@ -336,12 +337,18 @@ export function LiveControlRoom({
   const title = vessel?.regNo ?? "";
   const mapLabel = c("mapLabel", { boat: title });
   const phone = boatId ? phones[boatId] : undefined;
-  const problem =
-    runError?.caseId === caseId && runError
-      ? problemText(runError.error)
-      : drift.problem
-        ? problemText(drift.problem)
-        : null;
+  const problem = runError?.caseId === caseId && runError ? problemText(runError.error) : null;
+  // shown above the tabs, so a failed load is seen from every one of them
+  const loadProblems = [
+    drift.problem && {
+      id: "map",
+      text: run
+        ? c("notRefreshed", { why: problemText(drift.problem) })
+        : problemText(drift.problem),
+      again: () => void drift.load(),
+    },
+    loaded.failed && { id: "case", text: c("caseLoadFailed"), again: () => void reloadDetail() },
+  ].filter((item) => !!item);
 
   return (
     <RoomFrame
@@ -509,6 +516,19 @@ export function LiveControlRoom({
               <h2 className="text-[1.375rem] font-semibold tracking-tight">{vessel.regNo}</h2>
               <StatusTag status={vessel.status} label={status(vessel.status)} pill />
             </header>
+            <div className="px-5 empty:hidden">
+              <WakingNotice />
+              {loadProblems.map((item) => (
+                <div key={item.id} className="flex flex-wrap items-center gap-2 py-1">
+                  <p role="alert" className="text-accent-deep">
+                    {item.text}
+                  </p>
+                  <Button size="small" onClick={item.again}>
+                    {t("common.retry")}
+                  </Button>
+                </div>
+              ))}
+            </div>
             {collapsed ? (
               caseTab
             ) : (

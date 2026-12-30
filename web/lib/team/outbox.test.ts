@@ -132,7 +132,8 @@ describe("what an answer means", () => {
   it("counts a repeat as sent", () => {
     expect(dbOutcome({ code: "23505", message: "duplicate" })).toEqual({ sent: true });
     expect(dbOutcome({ statusCode: "409", message: "exists" })).toEqual({ sent: true });
-    expect(dbOutcome({ code: "42501", message: "no" })).toEqual({ refused: "no" });
+    expect(dbOutcome({ code: "42501", message: "no" })).toEqual({ refused: "notAllowed" });
+    expect(dbOutcome({ code: "23514", message: "raw text" })).toEqual({ refused: "badData" });
     expect(dbOutcome({ message: "Failed to fetch" })).toEqual({ retry: "failed" });
   });
 });

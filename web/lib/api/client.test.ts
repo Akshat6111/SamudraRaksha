@@ -106,6 +106,25 @@ describe("reading", () => {
 });
 
 describe("changing", () => {
+  it("shows the notice while the server wakes, then sends the change once", async () => {
+    const seen: boolean[] = [];
+    const answers = [asleep(), asleep(), json({ status: "ok" }), json(STARTED, 202)];
+    const methods: string[] = [];
+    const api = createApi({
+      baseUrl: "https://api.example",
+      getToken: async () => "t",
+      fetch: async (_url, init) => {
+        methods.push(init!.method!);
+        return answers.shift()!;
+      },
+      sleep: async () => void seen.push(isWaking()),
+    });
+    await expect(api.startDrift({ case_id: "c1" })).resolves.toEqual(STARTED);
+    expect(seen).toEqual([true, true]);
+    expect(isWaking()).toBe(false);
+    expect(methods.filter((method) => method === "POST")).toHaveLength(1);
+  });
+
   it("wakes the server first, then sends once", async () => {
     const { api, calls } = fake([asleep(), json({ status: "ok" }), json(STARTED, 202)]);
     await expect(api.startDrift({ case_id: "c1" })).resolves.toEqual(STARTED);

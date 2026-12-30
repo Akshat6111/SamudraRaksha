@@ -332,6 +332,8 @@
     "undo": "Undo the report"
   },
   "control": {
+    "notRefreshed": "Could not refresh the map. {why}",
+    "caseLoadFailed": "Could not load this case. Check your signal.",
     "runDrift": "Run drift",
     "runAgain": "Run drift again",
     "running": "Running the drift forecast…",
@@ -437,6 +439,8 @@
     "photo": "Photo"
   },
   "team": {
+    "reasonNotAllowed": "this account may not send it",
+    "reasonBadData": "the server could not take it as it is",
     "map": "Map of your search zone",
     "zone": "Zone {letter} · {boat}",
     "none": "No search zone is assigned to your team.",

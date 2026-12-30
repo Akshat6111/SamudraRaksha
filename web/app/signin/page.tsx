@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { WakeUp } from "@/components/api/wake-up";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { TryAs } from "@/components/auth/try-as";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
@@ -19,6 +20,8 @@ export default async function SignInPage() {
   const t = await getTranslations();
   return (
     <main className="bg-wash grid min-h-dvh place-items-center max-sm:block max-sm:bg-white">
+      {/* officers go on to the control room, which needs the drift server */}
+      <WakeUp />
       <Sheet className="my-4 w-[min(420px,calc(100%-32px))] max-sm:m-0 max-sm:w-full max-sm:rounded-none max-sm:shadow-none">
         <div
           aria-hidden="true"
