@@ -56,3 +56,33 @@ for (const path of ["/", "/demo", "/signin"]) {
     expect(headers["permissions-policy"]).toContain("geolocation=(self)");
   });
 }
+
+test("the service worker may control the whole site", async ({ request }) => {
+  const reply = await request.get("/serwist/sw.js");
+  expect(reply.status()).toBe(200);
+  expect(reply.headers()["content-type"]).toContain("javascript");
+  expect(reply.headers()["service-worker-allowed"]).toBe("/");
+});
+
+test("the app can be added to a home screen", async ({ request }) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({ display: "standalone", start_url: "/home" });
+});
+
+test("the drift proxy refuses a path it does not know", async ({ request }) => {
+  expect((await request.get("/drift-api/anything-else")).status()).toBe(404);
+});
+
+// only a deployed site has a real API behind it
+test("the drift proxy reaches the API", async ({ request }) => {
+  test.skip(!process.env.SITE_URL, "no SITE_URL: the real drift API was NOT tested");
+  test.setTimeout(150_000);
+  // a sleeping server answers 502 until it has started
+  await expect(async () => {
+    expect((await request.get("/drift-api/live")).status()).toBe(200);
+  }).toPass({ timeout: 120_000 });
+});
+
+test("the design check pages are not public", async ({ request }) => {
+  expect((await request.get("/styleguide")).status()).toBe(404);
+});

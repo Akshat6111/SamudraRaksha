@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "buildCommand": "NEXT_TELEMETRY_DISABLED=1 npm run build",
+  "git": { "deploymentEnabled": { "**": false, "main": true } }
+}

@@ -155,7 +155,7 @@ Schema in `supabase/migrations/`, seed in `scripts/seed.py`.
 | Service | Limit | Our use |
 |---|---|---|
 | Render free, Singapore (API host now, `render.yaml`) | 512 MB RAM, 0.15 CPU on the dashboard (0.1 in the docs), sleeps after 15 min idle, no memory graph | Peak 194 MB on the laptop, not measured on the host; woke in 28 s once; the UI shows a "waking up" banner and job progress |
-| Heroku Basic, EU (planned, once the student credit is approved) | 512 MB RAM, shared CPU, always on; $7/month from the credit | Files ready, not in use |
+| Oracle Cloud Always Free, Mumbai (planned, after Vercel) | Limits to be checked when the move is planned | Not in use. The Heroku files in the repo are unused |
 | Supabase free | 500 MB DB, 1 GB storage, 5 GB egress, pauses after 1 week idle, 200 realtime clients | Daily Action writes → never idle; PMTiles extract < 200 MB |
 | Vercel Hobby | non-commercial, 100 GB transfer | Fine |
 | Open-Meteo | 10,000 calls/day non-commercial; each location and each 14 days counts as a call | Forecasts, plus a small one-off ERA5 comparison |

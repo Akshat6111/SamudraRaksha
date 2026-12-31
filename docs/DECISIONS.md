@@ -111,6 +111,9 @@
 | 2026-12-30 | The real card says "Not an official warning" inside the coloured panel as well as with the links | On a small phone the links are below the first screen |
 | 2026-12-31 | `POST /drift` is limited to 10 runs per account in 10 minutes, and 60 for the shared demo logins (`demo-*@example.com`) | Demo logins are shared by many visitors. Counting per visitor would rely on a forwarded address, which anyone calling Render directly can fake |
 | 2026-12-31 | No full content-security policy yet; only `frame-ancestors 'none'` | A wrong policy stops the map's workers and tiles; it needs testing on the deployed site |
+| 2026-12-31 | The site is on Vercel Hobby with its server code in Mumbai (`bom1`), only `main` deploys, and Node is pinned to 22 | Next to the database; the laptop and CI use Node 22 |
+| 2026-12-31 | Planned, not done: move the drift API from Render to Oracle Cloud Always Free, Mumbai (`ap-mumbai-1`). This replaces the Heroku plan above. The new address changes `NEXT_PUBLIC_API_URL`, so set it in Vercel and **redeploy** | Same city as the database, no monthly charge and no sleeping expected. The account is being set up; the move is planned after Vercel, with HTTPS on the new host because sign-in tokens pass to it |
+| 2026-12-31 | The 20-minute cold-start check on Render was not run | The API is planned to leave Render, so the result would not carry over |
 
 ## Sea-risk thresholds (Step 3.7)
 

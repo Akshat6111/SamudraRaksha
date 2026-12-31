@@ -271,6 +271,7 @@ A fisher-side button that says the boat is in trouble before it is late. Not bui
 
 ### Step 4.1 🟥 Deploy web to Vercel (Hobby)
 Env vars: Supabase URL + publishable key, API URL, Web Push public key. Add the Vercel domain to Supabase Auth redirect URLs and to Storage CORS.
+Moving the drift API to another host changes `NEXT_PUBLIC_API_URL`. The value is built into the site, so change it in Vercel and then **redeploy**.
 ✅ Production URL works on a phone; Lighthouse PWA installable.
 ✅ Carried over from Step 3.5, on a real iPhone opened from the Home Screen: the team page opens in flight mode with its map, a sighting with a camera photo waits and is sent after the signal returns, a sweep records, and push alerts still arrive.
 ✅ Carried over from Step 3.6, same iPhone on weak mobile data: the fisher screen loads, "Start trip" shows its map, and after a site update the team page still opens in flight mode.
