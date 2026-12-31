@@ -18,7 +18,7 @@ export async function Hero() {
   const time = stamp(await getLocale(), new Date(), false);
   return (
     <div className={`${WRAP} pt-7 text-center lg:pt-3`}>
-      <h1 className="text-[2.3125rem] leading-[1.3] font-semibold tracking-[-0.035em] lg:text-[clamp(34px,4.1vw,58px)] min-[768px]:max-[1101px]:leading-[1.55]! lg:leading-[1.16]">
+      <h1 className="text-[2.3125rem] leading-[1.3] max-[768px]:leading-[1.44] font-semibold tracking-[-0.035em] lg:text-[clamp(34px,4.1vw,58px)] min-[768px]:max-[1101px]:leading-[1.55]! lg:leading-[1.16]">
         <span className="block">
           {t("landing.find")}{" "}
           <Chip className={CHIP}>
