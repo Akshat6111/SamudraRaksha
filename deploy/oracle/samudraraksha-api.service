@@ -1,0 +1,29 @@
+[Unit]
+Description=SamudraRaksha drift API
+Wants=network-online.target
+After=network-online.target
+# keep trying: a database or network outage must not leave the API stopped for good
+StartLimitIntervalSec=0
+
+[Service]
+User=samudra
+WorkingDirectory=/opt/samudraraksha/api
+EnvironmentFile=/etc/samudraraksha/api.env
+# one small CPU, where extra maths threads only get in each other's way
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=RESULTS_DIR=/var/cache/samudraraksha
+CacheDirectory=samudraraksha
+# one process only: the drift worker is a thread inside it. Caddy is the only way in.
+ExecStart=/opt/samudraraksha-venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+# the worker gets 30 s to finish the job it is running
+TimeoutStopSec=45
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

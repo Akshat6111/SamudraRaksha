@@ -1,0 +1,7 @@
+# setup.sh writes the real name in place of API_DOMAIN. Caddy gets and renews the certificate.
+API_DOMAIN {
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

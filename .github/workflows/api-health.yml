@@ -1,0 +1,26 @@
+name: api-health
+
+# Fails, so GitHub sends an email, when the drift API on Oracle is down or stale.
+# Skipped until the repository variable API_URL is set. No secrets.
+on:
+  schedule:
+    - cron: "53 */6 * * *" # an odd minute, as the hour's start is crowded
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-health
+
+jobs:
+  check:
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ask the API how it is
+        run: python3 scripts/check_api_health.py "$API_URL"
+        env:
+          API_URL: ${{ vars.API_URL }}

@@ -1,0 +1,2 @@
+# run on the Linux server, so never with Windows line endings
+deploy/oracle/** text eol=lf
