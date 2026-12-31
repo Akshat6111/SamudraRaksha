@@ -276,18 +276,32 @@ Moving the drift API to another host changes `NEXT_PUBLIC_API_URL`. The value is
 ✅ Carried over from Step 3.5, on a real iPhone opened from the Home Screen: the team page opens in flight mode with its map, a sighting with a camera photo waits and is sent after the signal returns, a sweep records, and push alerts still arrive.
 ✅ Carried over from Step 3.6, same iPhone on weak mobile data: the fisher screen loads, "Start trip" shows its map, and after a site update the team page still opens in flight mode.
 
+**Outcome (31 Dec 2026):** live at <https://samudraraksha.vercel.app>, server code in Mumbai, every push to `main` deploys. Only the four `NEXT_PUBLIC_` variables are set. Supabase's Site URL and redirect URLs point to it. No Storage CORS change was needed: the public map files already allow any address.
+- **Checked without signing in:** smoke test (all passed except waking a sleeping drift server, see `docs/DECISIONS.md`), HTTPS, security headers, no secret patterns in the browser files of five public pages, the "No connection" page offline, and no installability errors in desktop Chromium. Lighthouse no longer has a PWA category, so Chrome's own check stands in for it.
+- **Checked signed in:** the role tests (18 of 18, with all 7 demo accounts) and one full run (late demo boat, drift, plan, team offline, sweep and photo sighting, send on reconnect, control room). The test data was removed afterwards.
+- **Lighthouse performance, one run each from the laptop:** `/` 97 mobile and 83 desktop; `/demo` 92 mobile and 73 desktop. Accessibility and best practices 100 on all four.
+
+**Still open: iPhone checks, to be done after the API moves to Oracle**, so the server is always awake:
+- [ ] The site opens on the phone and is added to the Home Screen from the new address.
+- [ ] Alerts turned on again (they belong to one address), and a push alert arrives.
+- [ ] Flight mode: the team page opens with its map.
+- [ ] A camera photo sighting and a sweep made offline are sent when the signal returns.
+- [ ] On weak mobile data the fisher screen loads and "Start trip" shows its map.
+- [ ] After a site update the team page still opens in flight mode.
+- [ ] The control room shows a team's report without being reloaded (the live test reloads it).
+
 ### Step 4.2 🟥 Cold-start + failure handling
 - On the first page load, ping Render `/health`; if slow, show "Waking the drift engine (≈1 min)". Retry with backoff.
 - Every API error is shown to the user in plain words; no silent failures.
 ✅ After 20 min idle, the first drift still succeeds, with the banner shown.
 
-**Outcome (31 Dec 2026):** sign-in and the control room wake the server early, the notice shows above every tab, and failed loads say so. Tested with a fake sleeping server. **Still open:** the 20-minute idle check on the real server (it writes a live job).
+**Outcome (31 Dec 2026):** sign-in and the control room wake the server early, the notice shows above every tab, and failed loads say so. Tested with a fake sleeping server. The 20-minute idle check with a drift run was skipped, because the API is moving. **Still open:** on the live site a sleeping server may not wake within the app's wait (known limit, `docs/DECISIONS.md`); check again after the move.
 
 ### Step 4.3 🟥 Tests + CI
 - GitHub Action on push: `pytest` (ml + api), `tsc --noEmit`, `eslint`, Playwright smoke test (login as controller → open demo case → run drift → map shows cells).
 ✅ CI green.
 
-**Outcome (31 Dec 2026):** `.github/workflows/ci.yml` runs ruff, pytest, prettier, typecheck, ESLint, unit tests, the build and a browser smoke test on `/demo` and public pages. The "sign in, run drift" test stays run-by-hand, because it writes to the live database. Its commands passed in a clean clone on the laptop. **Still open:** "CI green" needs a push; add the repository variable `NEXT_PUBLIC_SUPABASE_URL` for the map test.
+**Outcome (31 Dec 2026):** `.github/workflows/ci.yml` runs ruff, pytest, prettier, typecheck, ESLint, unit tests, the build and a browser smoke test on `/demo` and public pages. The "sign in, run drift" test stays run-by-hand, because it writes to the live database. Its commands passed in a clean clone on the laptop. CI is green on GitHub, with the repository variable `NEXT_PUBLIC_SUPABASE_URL` set for the map test.
 
 ### Step 4.4 🟥 Security pass
 RLS for every table, service key only on Render/Actions, rate-limit `/drift` per user, file-type and size check on photo uploads, no secrets in git (`git log -p | grep -i key` check).

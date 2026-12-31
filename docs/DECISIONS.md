@@ -156,9 +156,9 @@ Checked on the night of 30 Dec 2026. A box is ticked only if it was checked then
 - [x] No secret from `.env` is in git history or in the built browser files. No env file except the two examples was ever committed. (`VAPID_SUBJECT` is in history on purpose: a public web address written in `scripts/push_setup.py`.)
 - [x] The leaked Supabase secret key was replaced and the legacy keys disabled (Step A).
 - [x] `POST /drift` is rate limited (tests in `api/tests/test_api.py`). **Live only after a push redeploys Render.**
-- [x] Security headers: no framing, no type sniffing, referrer policy, camera and location for this site only (`web/e2e/smoke.spec.ts`). **Live only after the Vercel deploy.**
+- [x] Security headers: no framing, no type sniffing, referrer policy, camera and location for this site only (`web/e2e/smoke.spec.ts`). Checked on the live site on 31 Dec 2026.
 - [x] `npm audit`: nothing high or critical; 2 moderate (`semver` inside `@serwist/turbopack`, no fix available).
-- [ ] The secret key is set only where it is needed: look at the Render, GitHub and Vercel settings. Vercel must never get it.
+- [ ] The secret key is set only where it is needed: look at the Render, GitHub and Vercel settings. Vercel must never get it. (Vercel checked on 31 Dec 2026: only the four `NEXT_PUBLIC_` variables. Render and GitHub still to be looked at.)
 - [ ] Run the live database tests again (`supabase/tests`, `api/tests/test_postgres_*.py`); they write rows, so they were not run.
 
 Known limits: the drift limit is kept in memory, so a restart clears it; other API calls are not limited; there is no full content-security policy.
