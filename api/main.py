@@ -37,6 +37,7 @@ def create_app(
     start_worker: bool = True,
 ) -> FastAPI:
     """Build the app; anything not given is made from the settings."""
+    _show_service_logs()
     settings = settings or Settings.from_env()
     store = store or _make_store(settings)
     results = Results(settings.results_dir, _make_bucket(settings))
@@ -71,6 +72,16 @@ def create_app(
         )
     app.include_router(router)
     return app
+
+
+def _show_service_logs() -> None:
+    """Print the service's info messages; uvicorn sets up only its own loggers."""
+    logger = logging.getLogger("service")
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s: %(name)s: %(message)s"))
+        logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
 
 def _make_store(settings: Settings) -> Store:

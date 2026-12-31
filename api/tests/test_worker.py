@@ -1,5 +1,6 @@
 """Tests for the worker: what it saves, and how failures are recorded."""
 
+import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -33,6 +34,14 @@ def test_a_job_is_run_and_its_paths_saved(tmp_path: Path) -> None:
     assert got.lat.shape == (25, 5000)
     assert got.times[0] == np.datetime64("2020-01-01T00", "ns")
     assert got.mode == "physics" and got.reason == "no track given"
+
+
+def test_a_finished_job_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    worker, store = make(tmp_path, FORCING)
+    job = store.enqueue("c1", 1)
+    with caplog.at_level(logging.INFO, logger="service.worker"):
+        worker.run_once()
+    assert f"drift job {job.id} finished in" in caplog.text
 
 
 @pytest.mark.parametrize(

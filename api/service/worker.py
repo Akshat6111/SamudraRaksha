@@ -79,6 +79,7 @@ class Worker:
         job = self.store.claim()
         if job is None:
             return False
+        began = time.monotonic()
         try:
             self.results.save(job.id, self._drift(job))
         except ValueError as error:  # bad input, such as forcing that does not reach the drift
@@ -88,6 +89,8 @@ class Worker:
             self.store.fail(job.id, job.attempts, "the drift run failed", retry=True)
         else:
             self.store.finish(job.id, job.attempts)
+            # also shows which server ran a job, when two share the queue
+            log.info("drift job %s finished in %.1f s", job.id, time.monotonic() - began)
         return True
 
     def _loop(self) -> None:
