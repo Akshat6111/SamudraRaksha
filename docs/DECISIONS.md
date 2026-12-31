@@ -114,6 +114,7 @@
 | 2026-12-31 | The site is on Vercel Hobby with its server code in Mumbai (`bom1`), only `main` deploys, and Node is pinned to 22 | Next to the database; the laptop and CI use Node 22 |
 | 2026-12-31 | Planned, not done: move the drift API from Render to Oracle Cloud Always Free, Mumbai (`ap-mumbai-1`). This replaces the Heroku plan above. The new address changes `NEXT_PUBLIC_API_URL`, so set it in Vercel and **redeploy** | Same city as the database, no monthly charge and no sleeping expected. The account is being set up; the move is planned after Vercel, with HTTPS on the new host because sign-in tokens pass to it |
 | 2026-12-31 | The 20-minute cold-start check on Render was not run | The API is planned to leave Render, so the result would not carry over |
+| 2026-12-31 | **Known limit:** the live site may not wake a sleeping drift server; left for the Oracle move | After 17 idle minutes, 12 calls through the site over about 100 s all got 502, as did one direct call; a direct call 16 s later answered after 23 s. The app waits 90 s, so a drift can fail after a quiet spell. Cause not found. Before a demo, open the API's `/live` address a few minutes early |
 
 ## Sea-risk thresholds (Step 3.7)
 

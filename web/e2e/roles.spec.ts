@@ -77,8 +77,8 @@ test.describe("try as a demo role", () => {
   });
 
   for (const value of ["public", "superuser"]) {
-    test(`a made-up pass "${value}" counts as signed out`, async ({ page, context }) => {
-      await context.addCookies([{ name: DEMO_COOKIE, value, url: "http://localhost:3100" }]);
+    test(`a made-up pass "${value}" counts as signed out`, async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: DEMO_COOKIE, value, url: baseURL! }]);
       for (const path of PAGES) {
         await page.goto(path);
         await expect(page).toHaveURL(/\/signin$/);
@@ -102,11 +102,13 @@ test.describe("real accounts", () => {
   test.skip(!password, "DEMO_PASSWORD is not in the root .env: real accounts were NOT checked");
 
   for (const [role, name] of Object.entries(ACCOUNTS) as [Role, string][]) {
-    test(`${role} signs in, opens its own page only, and signs out`, async ({ page, context }) => {
+    test(`${role} signs in, opens its own page only, and signs out`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
       // a demo pass left over from before must not outlive a real sign-in
-      await context.addCookies([
-        { name: DEMO_COOKIE, value: "admin", url: "http://localhost:3100" },
-      ]);
+      await context.addCookies([{ name: DEMO_COOKIE, value: "admin", url: baseURL! }]);
       // the page only ever holds a stand-in; the password is added as the request leaves,
       // so it cannot appear in Playwright's logs or page snapshots
       await page.route("**/auth/v1/token?grant_type=password", (route) =>
